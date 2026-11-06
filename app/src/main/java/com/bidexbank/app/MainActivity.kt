@@ -762,6 +762,7 @@ private fun AdminDashboardScreen(data: String, onRefresh: () -> Unit) {
     var depositEnabled by remember { mutableStateOf(true) }
     var withdrawEnabled by remember { mutableStateOf(true) }
     var confirmDelete by remember { mutableStateOf(false) }
+    var feeEdits by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     val tabs = listOf("Users", "Txs", "Fixed deposits", "Rates", "Settings")
     fun runAction(payload: org.json.JSONObject, success: String, close: (() -> Unit)? = null) {
         if (busy) return
@@ -884,12 +885,40 @@ private fun AdminDashboardScreen(data: String, onRefresh: () -> Unit) {
                         "store_markup_percent", "vtpass_airtime_markup_percent", "vtpass_data_markup_percent",
                         "vtpass_pin_markup_percent", "esim_markup_percent", "activestore_markup_percent",
                         "betting_markup_percent", "service_ngn_rate")
-                    feeKeys.forEach { key -> DataRow(key.replace("_", " ").uppercase(), "Current setting", settings.opt(key)?.toString() ?: "—") }
+                    feeKeys.forEach { key ->
+                        val current = feeEdits[key] ?: settings.opt(key)?.toString().orEmpty()
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            OutlinedTextField(
+                                value = current,
+                                onValueChange = { feeEdits = feeEdits + (key to it) },
+                                label = { Text(key.replace("_", " ").uppercase()) },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            Button(enabled = !busy, modifier = Modifier.fillMaxWidth(), onClick = {
+                                val value = current.toDoubleOrNull()
+                                val maximum = if (key.contains("percent")) 200.0 else 100000.0
+                                if (value == null || value < 0 || value > maximum) message = "Enter a valid value for ${key.replace("_", " ")}."
+                                else runAction(org.json.JSONObject().put("action", "update_settings")
+                                    .put("patch", org.json.JSONObject().put(key, value)), "${key.replace("_", " ")} saved")
+                            }) { Text("Save") }
+                        }
+                    }
                     val providerKeys = listOf("ngn_deposit_provider", "ngn_withdraw_provider", "foreign_deposit_provider", "foreign_withdraw_provider")
                     providerKeys.forEach { key ->
-                        DataRow(key.replace("_", " ").uppercase(), "Provider setting", settings.optString(key))
+                        DataRow(key.replace("_", " ").uppercase(), "Current provider", settings.optString(key))
                     }
-                    Text("Feature switches can be changed here. Fee and provider values are displayed for reference.", color = Muted, fontSize = 11.sp)
+                    Text("Betting provider", color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf("bigisub", "payvessel").forEach { provider ->
+                            Button(enabled = !busy, onClick = {
+                                runAction(org.json.JSONObject().put("action", "update_settings")
+                                    .put("patch", org.json.JSONObject().put("betting_provider", provider)),
+                                    "Betting provider set to $provider")
+                            }) { Text(provider.replaceFirstChar { it.uppercase() }) }
+                        }
+                    }
                 }
             }
         }
