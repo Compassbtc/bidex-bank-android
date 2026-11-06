@@ -83,8 +83,7 @@ jobs:
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/bidex-upload-key.jks"
           chmod 600 "$RUNNER_TEMP/bidex-upload-key.jks"
 
-      - name: Build signed Play Store AAB
-        if: steps.signing.outputs.ready == 'true'
+      - name: Build release AAB
         env:
           ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/bidex-upload-key.jks
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -92,11 +91,20 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: gradle --no-daemon :app:bundleRelease
 
-      - name: Upload signed AAB
+      - name: Upload signed Play Store AAB
         if: steps.signing.outputs.ready == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: bidex-bank-playstore-aab
+          name: bidex-bank-signed-playstore-aab
+          path: app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload unsigned AAB
+        if: steps.signing.outputs.ready != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: bidex-bank-unsigned-aab
           path: app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
           retention-days: 14
