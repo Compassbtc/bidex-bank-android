@@ -111,6 +111,33 @@ object SupabaseRepository {
         return loadDashboard()
     }
 
+    suspend fun loadAdminData(): String = withContext(Dispatchers.IO) {
+        val accessToken = client.auth.currentSessionOrNull()?.accessToken
+            ?: error("Your session has expired. Please sign in again.")
+        val connection = (URL("${BuildConfig.API_BASE_URL}/api/native/v1/admin")
+            .openConnection() as HttpURLConnection).apply {
+            requestMethod = "GET"
+            connectTimeout = 15_000
+            readTimeout = 25_000
+            setRequestProperty("Accept", "application/json")
+            setRequestProperty("Authorization", "Bearer $accessToken")
+        }
+        try {
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val responseText = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+            if (status !in 200..299) {
+                val message = runCatching {
+                    json.parseToJsonElement(responseText).jsonObject["message"]?.toString()?.trim('"')
+                }.getOrNull()
+                error(message ?: if (status == 403) "Admin access is not enabled for this account." else "Admin service returned HTTP $status.")
+            }
+            responseText
+        } finally {
+            connection.disconnect()
+        }
+    }
+
     suspend fun loadDashboard(): BidexDashboard = withContext(Dispatchers.IO) {
         val accessToken = client.auth.currentSessionOrNull()?.accessToken
             ?: error("Your session has expired. Please sign in again.")
