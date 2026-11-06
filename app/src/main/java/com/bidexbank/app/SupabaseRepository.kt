@@ -49,7 +49,7 @@ object SupabaseRepository {
 
     private val json = Json { ignoreUnknownKeys = true }
 
-    fun currentUserId(): String? = client.auth.currentSessionOrNull?.user?.id
+    fun currentUserId(): String? = client.auth.currentSessionOrNull()?.user?.id
 
     suspend fun signIn(email: String, password: String): BidexDashboard {
         require(email.isNotBlank() && password.isNotBlank()) { "Enter your email and password." }
@@ -61,7 +61,7 @@ object SupabaseRepository {
     }
 
     suspend fun loadDashboard(): BidexDashboard = withContext(Dispatchers.IO) {
-        val accessToken = client.auth.currentSessionOrNull?.accessToken
+        val accessToken = client.auth.currentSessionOrNull()?.accessToken
             ?: error("Your session has expired. Please sign in again.")
 
         val connection = (URL("${BuildConfig.API_BASE_URL}/api/native/v1/dashboard")
