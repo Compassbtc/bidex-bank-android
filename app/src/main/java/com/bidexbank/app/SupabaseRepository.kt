@@ -188,20 +188,25 @@ object SupabaseRepository {
         require(code.matches(Regex("[0-9]{6}"))) { "Enter the 6-digit verification code." }
         require(pin.matches(Regex("[0-9]{4}"))) { "PIN must be exactly 4 digits." }
 
-        val payload = org.json.JSONObject()
-            .put("action", "verify")
-            .put("email", email.trim().lowercase())
-            .put("code", code)
-            .put("password", password)
-            .put("fullName", fullName.trim())
-            .toString()
-        postNativeSignup(payload)
+        val signedInEmail = client.auth.currentSessionOrNull()?.user?.email
+        if (!signedInEmail.equals(email.trim(), ignoreCase = true)) {
+            val payload = org.json.JSONObject()
+                .put("action", "verify")
+                .put("email", email.trim().lowercase())
+                .put("code", code)
+                .put("password", password)
+                .put("fullName", fullName.trim())
+                .toString()
+            postNativeSignup(payload)
 
-        client.auth.signInWith(Email) {
-            this.email = email.trim()
-            this.password = password
+            client.auth.signInWith(Email) {
+                this.email = email.trim()
+                this.password = password
+            }
         }
 
+        // If PIN setup was interrupted after account creation, retry only the
+        // authenticated PIN RPC instead of consuming the email code a second time.
         setSignupPin(pin)
         return loadDashboard()
     }
