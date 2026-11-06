@@ -139,6 +139,10 @@ private fun BidexApp() {
                         .onSuccess {
                             profile = it.profile
                             transactions = it.transactions
+                            investments = it.investments
+                            beneficiaries = it.beneficiaries
+                            wallet = it.wallet
+                            socialOrders = it.socialOrders
                         }
                         .onFailure { errorMessage = it.message ?: "Sign in failed. Check your details." }
                     loading = false
