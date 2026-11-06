@@ -152,7 +152,10 @@ jobs:
                 f.write(subprocess.run(["adb", "exec-out", "screencap", "-p"], check=True, capture_output=True).stdout)
             with open("artifacts/deposit-screen.xml", "wb") as f:
                 f.write(ET.tostring(last_root, encoding="utf-8"))
-            print("Captured authenticated Deposit screen.")
+            deposit_texts = [(n.attrib.get("text", "") or n.attrib.get("content-desc", "")).strip() for n in nodes(last_root)]
+            if not any(t.upper().startswith("USD") for t in deposit_texts):
+                raise RuntimeError("Deposit page opened, but the authenticated currency configuration did not load USD. UI: " + " | ".join(deposit_texts))
+            print("Captured authenticated Deposit screen and confirmed deposit currencies loaded.")
 
             # Exercise the native Crypto tab and its authenticated wallet API.
             crypto_label = next((n for n in nodes(last_root) if n.attrib.get("text", "").strip().upper() == "CRYPTO"), None)
