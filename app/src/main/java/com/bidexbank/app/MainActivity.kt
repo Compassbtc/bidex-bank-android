@@ -41,6 +41,19 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import kotlinx.coroutines.launch
+import java.text.NumberFormat
+import java.util.Locale
+
 private val Ink = Color(0xFF000000)
 private val Paper = Color(0xFFFFFFFF)
 private val Muted = Color(0xFF777777)
@@ -70,36 +83,125 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun BidexApp() {
+    var email by rememberSaveable { mutableStateOf("") }
+    var password by rememberSaveable { mutableStateOf("") }
+    var profile by remember { mutableStateOf<BidexProfile?>(null) }
+    var transactions by remember { mutableStateOf<List<BidexTransaction>>(emptyList()) }
+    var loading by remember { mutableStateOf(false) }
+    var errorMessage by remember { mutableStateOf("") }
     var selectedTab by rememberSaveable { mutableStateOf(AppTab.Home.name) }
     var selectedAction by rememberSaveable { mutableStateOf("") }
-    val activeTab = AppTab.valueOf(selectedTab)
+    val scope = rememberCoroutineScope()
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Paper)
-    ) {
-        Header()
-        if (activeTab == AppTab.Home && selectedAction.isEmpty()) {
-            HomeScreen(onAction = { selectedAction = it })
-        } else {
-            SecondaryScreen(
-                title = if (selectedAction.isNotEmpty()) selectedAction else activeTab.label,
-                onBack = { selectedAction = "" }
-            )
+    LaunchedEffect(Unit) {
+        val userId = SupabaseRepository.currentUserId()
+        if (userId != null) {
+            loading = true
+            runCatching { SupabaseRepository.loadDashboard(userId) }
+                .onSuccess {
+                    profile = it.profile
+                    transactions = it.transactions
+                }
+                .onFailure { errorMessage = it.message ?: "Unable to load your BIDEX account." }
+            loading = false
         }
-        BottomNavigation(
-            selected = activeTab,
-            onSelect = {
-                selectedTab = it.name
-                selectedAction = ""
+    }
+
+    if (profile == null) {
+        LoginScreen(
+            email = email,
+            password = password,
+            loading = loading,
+            errorMessage = errorMessage,
+            onEmailChange = { email = it },
+            onPasswordChange = { password = it },
+            onLogin = {
+                errorMessage = ""
+                scope.launch {
+                    loading = true
+                    runCatching { SupabaseRepository.signIn(email.trim(), password) }
+                        .onSuccess {
+                            profile = it.profile
+                            transactions = it.transactions
+                        }
+                        .onFailure { errorMessage = it.message ?: "Sign in failed. Check your details." }
+                    loading = false
+                }
             }
         )
+    } else {
+        val activeTab = AppTab.valueOf(selectedTab)
+        Column(modifier = Modifier.fillMaxSize().background(Paper)) {
+            Header(profile?.fullName.orEmpty())
+            if (activeTab == AppTab.Home && selectedAction.isEmpty()) {
+                HomeScreen(profile!!, transactions, onAction = { selectedAction = it })
+            } else {
+                SecondaryScreen(
+                    title = if (selectedAction.isNotEmpty()) selectedAction else activeTab.label,
+                    onBack = { selectedAction = "" }
+                )
+            }
+            BottomNavigation(selected = activeTab, onSelect = {
+                selectedTab = it.name
+                selectedAction = ""
+            })
+        }
     }
 }
 
 @Composable
-private fun Header() {
+private fun LoginScreen(
+    email: String,
+    password: String,
+    loading: Boolean,
+    errorMessage: String,
+    onEmailChange: (String) -> Unit,
+    onPasswordChange: (String) -> Unit,
+    onLogin: () -> Unit
+) {
+    Column(
+        modifier = Modifier.fillMaxSize().background(Paper)
+            .verticalScroll(rememberScrollState()).padding(horizontal = 26.dp, vertical = 42.dp),
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text("BIDEX BANK", color = Ink, fontSize = 30.sp, fontWeight = FontWeight.Black, letterSpacing = (-1.5).sp)
+        Spacer(Modifier.height(7.dp))
+        Text("Empowering Finance", color = Muted, fontSize = 13.sp)
+        Spacer(Modifier.height(42.dp))
+        Text("Welcome back", color = Ink, fontSize = 27.sp, fontWeight = FontWeight.Bold)
+        Text("Sign in with your existing BIDEX account.", color = Muted, fontSize = 13.sp)
+        Spacer(Modifier.height(22.dp))
+        OutlinedTextField(
+            value = email, onValueChange = onEmailChange, modifier = Modifier.fillMaxWidth(),
+            label = { Text("Email address") }, singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email)
+        )
+        Spacer(Modifier.height(12.dp))
+        OutlinedTextField(
+            value = password, onValueChange = onPasswordChange, modifier = Modifier.fillMaxWidth(),
+            label = { Text("Password") }, singleLine = true,
+            visualTransformation = PasswordVisualTransformation()
+        )
+        if (errorMessage.isNotBlank()) {
+            Spacer(Modifier.height(12.dp))
+            Text(errorMessage, color = Color(0xFFB00020), fontSize = 12.sp)
+        }
+        Spacer(Modifier.height(20.dp))
+        Button(
+            onClick = onLogin,
+            enabled = !loading && email.isNotBlank() && password.isNotBlank(),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            if (loading) CircularProgressIndicator(modifier = Modifier.size(18.dp), color = Paper, strokeWidth = 2.dp)
+            else Text("Sign in")
+        }
+        Spacer(Modifier.height(12.dp))
+        Text("Use the same email and password as your BIDEX web account.", color = Muted, fontSize = 11.sp)
+    }
+}
+
+@Composable
+private fun Header(accountName: String) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -112,14 +214,14 @@ private fun Header() {
             Text("APP", modifier = Modifier.padding(start = 6.dp), color = Ink, fontSize = 24.sp, fontWeight = FontWeight.Black, letterSpacing = (-1.5).sp)
         }
         Column(horizontalAlignment = Alignment.End) {
-            Text("Welcome", color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            Text(accountName.ifBlank { "Welcome" }, color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
             Text("Empowering Finance", color = Muted, fontSize = 10.sp)
         }
     }
 }
 
 @Composable
-private fun ColumnScope.HomeScreen(onAction: (String) -> Unit) {
+private fun ColumnScope.HomeScreen(profile: BidexProfile, transactions: List<BidexTransaction>, onAction: (String) -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxHeight(0.78f)
@@ -145,7 +247,7 @@ private fun ColumnScope.HomeScreen(onAction: (String) -> Unit) {
                 )
                 Spacer(Modifier.height(7.dp))
                 Text(
-                    "$0.00",
+                    NumberFormat.getCurrencyInstance(Locale.US).format(profile.balance),
                     color = Paper,
                     fontSize = 34.sp,
                     fontWeight = FontWeight.ExtraBold,
@@ -154,7 +256,7 @@ private fun ColumnScope.HomeScreen(onAction: (String) -> Unit) {
                 )
                 Spacer(Modifier.height(14.dp))
                 Text(
-                    "Welcome Back 👋",
+                    "Welcome back, ${profile.fullName}",
                     color = Paper,
                     fontSize = 20.sp,
                     fontWeight = FontWeight.ExtraBold,
@@ -218,9 +320,26 @@ private fun ColumnScope.HomeScreen(onAction: (String) -> Unit) {
                 .background(Soft)
                 .padding(16.dp)
         ) {
-            Text("No transactions yet.", color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-            Spacer(Modifier.height(4.dp))
-            Text("Fund your USD balance to get started.", color = Muted, fontSize = 12.sp)
+            if (transactions.isEmpty()) {
+                Text("No transactions yet.", color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.height(4.dp))
+                Text("Your account activity will appear here.", color = Muted, fontSize = 12.sp)
+            } else {
+                transactions.take(5).forEachIndexed { index, item ->
+                    if (index > 0) Spacer(Modifier.height(12.dp))
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(item.description.ifBlank { item.type }, color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                            Text(item.status, color = Muted, fontSize = 11.sp)
+                        }
+                        Text(
+                            (if (item.direction.equals("credit", true)) "+" else "−") +
+                                NumberFormat.getCurrencyInstance(Locale.US).format(item.amount),
+                            color = Ink, fontSize = 12.sp, fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+            }
         }
     }
 }
