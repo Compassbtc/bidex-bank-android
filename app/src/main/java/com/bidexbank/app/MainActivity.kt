@@ -97,7 +97,7 @@ private fun BidexApp() {
         val userId = SupabaseRepository.currentUserId()
         if (userId != null) {
             loading = true
-            runCatching { SupabaseRepository.loadDashboard(userId) }
+            runCatching { SupabaseRepository.loadDashboard() }
                 .onSuccess {
                     profile = it.profile
                     transactions = it.transactions
