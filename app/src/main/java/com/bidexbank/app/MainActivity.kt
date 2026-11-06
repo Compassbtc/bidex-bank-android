@@ -114,7 +114,21 @@ private fun WebAppScreen(
                 settings.databaseEnabled = true
                 settings.loadsImagesAutomatically = true
                 settings.javaScriptCanOpenWindowsAutomatically = true
+                val storageKey = "sb-oazghlxerfvghbtpdine-auth-token"
+                val quotedSession = org.json.JSONObject.quote(sessionJson)
+                var sessionInjected = false
                 webViewClient = object : WebViewClient() {
+                    override fun onPageFinished(view: WebView, url: String?) {
+                        if (!sessionInjected && url?.startsWith("https://app.bidexbank.com") == true) {
+                            sessionInjected = true
+                            view.evaluateJavascript(
+                                "window.localStorage.setItem('$storageKey', $quotedSession);"
+                            ) {
+                                view.loadUrl(startUrl)
+                            }
+                        }
+                    }
+
                     override fun shouldOverrideUrlLoading(
                         view: WebView,
                         request: android.webkit.WebResourceRequest
@@ -124,7 +138,14 @@ private fun WebAppScreen(
                             onSignOut()
                             return true
                         }
-                        if (uri.scheme == "https" && uri.host != "app.bidexbank.com") {
+                        if (uri.scheme == "http" || uri.scheme == "https") {
+                            if (uri.host != "app.bidexbank.com") {
+                                runCatching {
+                                    context.startActivity(Intent(Intent.ACTION_VIEW, uri))
+                                }
+                                return true
+                            }
+                        } else {
                             runCatching {
                                 context.startActivity(Intent(Intent.ACTION_VIEW, uri))
                             }
@@ -133,8 +154,6 @@ private fun WebAppScreen(
                         return false
                     }
                 }
-                val storageKey = "sb-oazghlxerfvghbtpdine-auth-token"
-                val quotedSession = org.json.JSONObject.quote(sessionJson)
                 tag = startUrl
                 loadDataWithBaseURL(
                     "https://app.bidexbank.com",
@@ -143,11 +162,6 @@ private fun WebAppScreen(
                     "UTF-8",
                     null
                 )
-                evaluateJavascript(
-                    "window.localStorage.setItem('$storageKey', $quotedSession);",
-                    null
-                )
-                postDelayed({ loadUrl(startUrl) }, 100)
             }
         },
         update = { webView ->
