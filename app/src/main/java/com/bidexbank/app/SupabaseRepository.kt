@@ -10,6 +10,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.JsonElement
 import java.net.HttpURLConnection
 import java.net.URL
 
@@ -19,7 +20,12 @@ data class BidexProfile(
     @SerialName("full_name") val fullName: String,
     val email: String,
     val balance: Double,
-    val frozen: Boolean
+    val frozen: Boolean,
+    @SerialName("created_at") val createdAt: String? = null,
+    val country: String? = null,
+    val phone: String? = null,
+    @SerialName("biometrics_enabled") val biometricsEnabled: Boolean = false,
+    @SerialName("referral_code") val referralCode: String? = null
 )
 
 @Serializable
@@ -34,9 +40,54 @@ data class BidexTransaction(
 )
 
 @Serializable
+data class BidexInvestment(
+    val id: String,
+    val amount: Double,
+    @SerialName("term_days") val termDays: Int,
+    val apy: Double,
+    @SerialName("total_return") val totalReturn: Double,
+    @SerialName("start_at") val startAt: String? = null,
+    @SerialName("maturity_at") val maturityAt: String? = null,
+    val status: String
+)
+
+@Serializable
+data class BidexBeneficiary(
+    val id: String,
+    val label: String,
+    @SerialName("account_name") val accountName: String,
+    @SerialName("account_number") val accountNumber: String,
+    @SerialName("bank_name") val bankName: String,
+    val currency: String,
+    val country: String? = null
+)
+
+@Serializable
+data class BidexWallet(
+    val address: String,
+    @SerialName("token_accounts") val tokenAccounts: JsonElement? = null
+)
+
+@Serializable
+data class BidexSocialOrder(
+    val id: String,
+    @SerialName("service_name") val serviceName: String,
+    val platform: String? = null,
+    val target: String? = null,
+    val quantity: Int,
+    val status: String,
+    @SerialName("charged_usd") val chargedUsd: Double,
+    @SerialName("created_at") val createdAt: String
+)
+
+@Serializable
 data class BidexDashboard(
     val profile: BidexProfile,
-    val transactions: List<BidexTransaction>
+    val transactions: List<BidexTransaction>,
+    val investments: List<BidexInvestment> = emptyList(),
+    val beneficiaries: List<BidexBeneficiary> = emptyList(),
+    val wallet: BidexWallet? = null,
+    @SerialName("social_orders") val socialOrders: List<BidexSocialOrder> = emptyList()
 )
 
 object SupabaseRepository {
