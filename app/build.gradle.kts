@@ -82,6 +82,7 @@ dependencies {
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
+    implementation("io.coil-kt:coil-compose:2.7.0")
 
     // Supabase Kotlin client; 3.0.1 supports this repository's Kotlin 2.0.21 toolchain.
     implementation(platform("io.github.jan-tennert.supabase:bom:3.0.1"))
