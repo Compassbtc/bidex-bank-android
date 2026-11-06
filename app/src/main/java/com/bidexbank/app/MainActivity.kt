@@ -12,6 +12,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.webkit.WebChromeClient
+import android.webkit.CookieManager
 import androidx.compose.ui.layout.ContentScale
 import coil.compose.AsyncImage
 import androidx.activity.ComponentActivity
@@ -120,6 +122,10 @@ private fun WebAppScreen(
                 settings.databaseEnabled = true
                 settings.loadsImagesAutomatically = true
                 settings.javaScriptCanOpenWindowsAutomatically = true
+                settings.setSupportMultipleWindows(true)
+                CookieManager.getInstance().setAcceptCookie(true)
+                CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
+                webChromeClient = object : WebChromeClient() {}
                 val storageKey = "sb-oazghlxerfvghbtpdine-auth-token"
                 val quotedSession = org.json.JSONObject.quote(sessionJson)
                 var sessionInjected = false
@@ -140,6 +146,10 @@ private fun WebAppScreen(
                         request: android.webkit.WebResourceRequest
                     ): Boolean {
                         val uri = request.url
+                        // Payment providers render checkout inside cross-origin iframes.
+                        // Keep subframe requests inside WebView; only hand off top-level
+                        // external navigation to the Android browser.
+                        if (!request.isForMainFrame) return false
                         if (uri.host == "app.bidexbank.com" && uri.path == "/auth") {
                             onSignOut()
                             return true
