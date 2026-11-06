@@ -15,6 +15,7 @@ import android.webkit.WebViewClient
 import androidx.compose.ui.layout.ContentScale
 import coil.compose.AsyncImage
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -104,10 +105,15 @@ private fun WebAppScreen(
 ) {
     val context = LocalContext.current
     val startUrl = "https://app.bidexbank.com" + path
+    var activeWebView by remember { mutableStateOf<WebView?>(null) }
+    BackHandler(enabled = activeWebView?.canGoBack() == true) {
+        activeWebView?.goBack()
+    }
     AndroidView(
         modifier = Modifier.fillMaxSize().background(Paper),
         factory = { ctx ->
             WebView(ctx).apply {
+                activeWebView = this
                 setBackgroundColor(android.graphics.Color.WHITE)
                 settings.javaScriptEnabled = true
                 settings.domStorageEnabled = true
