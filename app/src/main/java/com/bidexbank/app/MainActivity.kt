@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
@@ -121,7 +122,7 @@ private fun Header() {
 private fun ColumnScope.HomeScreen(onAction: (String) -> Unit) {
     Column(
         modifier = Modifier
-            .weight(1f)
+            .fillMaxHeight(0.78f)
             .fillMaxWidth()
             .verticalScroll(rememberScrollState())
             .padding(bottom = 18.dp)
