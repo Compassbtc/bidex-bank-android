@@ -1397,6 +1397,8 @@ private fun NativeDepositScreen(profile: BidexProfile, onRefresh: (BidexDashboar
     var success by remember { mutableStateOf(false) }
     var pendingTxRef by rememberSaveable { mutableStateOf("") }
     var transfer by remember { mutableStateOf<org.json.JSONObject?>(null) }
+    var transferTimeLeft by remember { mutableStateOf(0) }
+    var liveRate by remember { mutableStateOf<Double?>(null) }
     var ngnAccount by remember { mutableStateOf<org.json.JSONObject?>(null) }
     var idNumber by rememberSaveable { mutableStateOf("") }
     var walletAddress by remember { mutableStateOf("") }
@@ -1447,7 +1449,7 @@ private fun NativeDepositScreen(profile: BidexProfile, onRefresh: (BidexDashboar
                 if (!row.optBoolean("deposit_enabled", true)) continue
                 val code = row.optString("code").uppercase()
                 val rate = row.optDouble("deposit_rate", 0.0)
-                if (code.isNotBlank() && rate > 0) parsed.add(DepositCurrency(code, row.optString("name", code), row.optString("symbol", code), rate))
+                if (code.isNotBlank()) parsed.add(DepositCurrency(code, row.optString("name", code), row.optString("symbol", code), rate))
             }
             val order = listOf("USD", "EUR", "GBP", "NGN", "BRL", "MXN", "COP")
             currencies = parsed.sortedBy { val index = order.indexOf(it.code); if (index < 0) 99 else index }
@@ -1478,6 +1480,40 @@ private fun NativeDepositScreen(profile: BidexProfile, onRefresh: (BidexDashboar
             }
         }
     }
+    LaunchedEffect(pendingTxRef, transfer?.optString("txRef")) {
+        if (pendingTxRef.isBlank()) return@LaunchedEffect
+        while (true) {
+            delay(5000)
+            if (!busy) {
+                runCatching {
+                    SupabaseRepository.depositAction("check_payment", org.json.JSONObject().put("txRef", pendingTxRef))
+                }.onSuccess { result ->
+                    if (result.optBoolean("ok")) {
+                        pendingTxRef = ""
+                        transfer = null
+                        amount = ""
+                        message = "Payment received — your USD balance has been topped up."
+                        success = true
+                        refreshDashboard()
+                    }
+                }
+            }
+        }
+    }
+    LaunchedEffect(transfer?.optString("expiresAt")) {
+        val expiryText = transfer?.optString("expiresAt").orEmpty()
+        if (expiryText.isBlank()) {
+            transferTimeLeft = 0
+            return@LaunchedEffect
+        }
+        val expiry = runCatching { java.time.Instant.parse(expiryText).toEpochMilli() }.getOrDefault(0L)
+        if (expiry <= 0L) return@LaunchedEffect
+        while (true) {
+            transferTimeLeft = ((expiry - System.currentTimeMillis()) / 1000L).coerceAtLeast(0L).toInt()
+            if (transferTimeLeft <= 0) break
+            delay(1000)
+        }
+    }
     LaunchedEffect(ngnAccount?.optString("account_number")) {
         if (ngnAccount == null) return@LaunchedEffect
         while (true) {
@@ -1496,7 +1532,7 @@ private fun NativeDepositScreen(profile: BidexProfile, onRefresh: (BidexDashboar
     val isNgn = selectedCurrency == "NGN"
     val entered = amount.toDoubleOrNull() ?: 0.0
     val validAmount = entered.isFinite() && entered > 0
-    val rate = selected?.rate ?: 1.0
+    val rate = selected?.rate?.takeIf { it > 0 } ?: liveRate ?: if (selectedCurrency == "USD") 1.0 else 0.0
     val feePercent = settings?.optDouble("deposit_fee_percent", 0.0) ?: 0.0
     val feeFlat = settings?.optDouble("deposit_fee_flat", 0.0) ?: 0.0
     val fee = if (validAmount && !isNgn) entered * feePercent / 100.0 + feeFlat else 0.0
@@ -1505,6 +1541,18 @@ private fun NativeDepositScreen(profile: BidexProfile, onRefresh: (BidexDashboar
     val foreignProvider = settings?.optString("foreign_deposit_provider", "bridge") ?: "bridge"
     val ngnProvider = settings?.optString("ngn_deposit_provider", "flutterwave") ?: "flutterwave"
     val useBridge = !isNgn && foreignProvider != "flutterwave" && selectedCurrency in listOf("USD", "EUR", "GBP", "BRL", "MXN", "COP")
+
+    LaunchedEffect(selectedCurrency, activeTab, selected) {
+        if (activeTab != "fiat" || selectedCurrency == "USD" || (selected?.rate ?: 0.0) > 0) {
+            liveRate = null
+            return@LaunchedEffect
+        }
+        runCatching {
+            SupabaseRepository.depositAction("rate", org.json.JSONObject().put("currency", selectedCurrency))
+        }.onSuccess { result ->
+            liveRate = result.optDouble("rate", 0.0).takeIf { it > 0 }
+        }
+    }
 
     LaunchedEffect(selectedCurrency, activeTab, useBridge) {
         if (activeTab != "fiat" || !useBridge) {
@@ -1666,6 +1714,13 @@ private fun NativeDepositScreen(profile: BidexProfile, onRefresh: (BidexDashboar
             if (transfer != null) {
                 Column(Modifier.fillMaxWidth().border(1.dp, Rule, RoundedCornerShape(8.dp)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("BANK TRANSFER DETAILS", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                    if (transferTimeLeft > 0) {
+                        val mins = transferTimeLeft / 60
+                        val secs = transferTimeLeft % 60
+                        Text("TRANSFER SESSION  " + String.format(Locale.US, "%02d:%02d", mins, secs), color = Color(0xFF9A4B00), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    } else {
+                        Text("The session timer has expired. Payment checks will continue while this screen remains open.", color = Muted, fontSize = 11.sp)
+                    }
                     Text("₦" + String.format(Locale.US, "%,.2f", transfer!!.optDouble("amount")), color = Ink, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                     DepositInfoRow("Account number", transfer!!.optString("accountNumber")) { copy(transfer!!.optString("accountNumber"), "Account number") }
                     DepositInfoRow("Bank name", transfer!!.optString("bankName")) { copy(transfer!!.optString("bankName"), "Bank name") }
