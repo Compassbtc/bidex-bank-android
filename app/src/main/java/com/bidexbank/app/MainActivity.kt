@@ -180,7 +180,10 @@ private fun BidexApp() {
             selectedAction = ""
         }
         Column(
-            modifier = Modifier.fillMaxSize().background(Paper)
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Paper)
+                .offset(y = (-12).dp)
         ) {
             Header(profile!!.fullName, profile!!.country.orEmpty())
             if (selectedAction.isBlank()) {
