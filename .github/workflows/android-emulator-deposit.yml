@@ -75,7 +75,7 @@ jobs:
                 return ET.parse("artifacts/window.xml").getroot()
             def bounds_center(node):
                 b = node.attrib.get("bounds", "")
-                nums = [int(x) for x in __import__("re").findall(r"-?\\d+", b)]
+                nums = [int(x) for x in __import__("re").findall(r"-?\d+", b)]
                 if len(nums) != 4: return None
                 return ((nums[0]+nums[2])//2, (nums[1]+nums[3])//2)
             def tap_node(node):
@@ -84,7 +84,7 @@ jobs:
                 run("shell", "input", "tap", str(p[0]), str(p[1]))
             def type_text(value):
                 # adb input text uses %s for spaces; quote the remote shell argument.
-                escaped = value.replace("%", r"\\%").replace(" ", "%s")
+                escaped = value.replace("\\", "\\\\").replace(" ", "%s")
                 run("shell", "input", "text", shlex.quote(escaped))
             def nodes(root):
                 return list(root.iter("node"))
@@ -139,7 +139,6 @@ jobs:
                 raise RuntimeError("Deposit page did not render recognizable Bank Deposit/Crypto content.")
             run("shell", "input", "keyevent", "4", check=False) if False else None
             time.sleep(3)
-            run("exec-out", "screencap", "-p", ">", "artifacts/deposit-screen.png", check=False)
             # Use shell redirection for the PNG capture.
             with open("artifacts/deposit-screen.png", "wb") as f:
                 f.write(subprocess.run(["adb", "exec-out", "screencap", "-p"], check=True, capture_output=True).stdout)
