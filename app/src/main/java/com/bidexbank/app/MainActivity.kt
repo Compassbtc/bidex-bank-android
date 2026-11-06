@@ -767,6 +767,11 @@ private fun ColumnScope.SecondaryScreen(
 ) {
     val context = LocalContext.current
     val actionScope = rememberCoroutineScope()
+    fun refreshAccountQuietly() {
+        actionScope.launch {
+            runCatching { SupabaseRepository.loadDashboard() }.onSuccess(onRefresh)
+        }
+    }
     var transferEmail by remember { mutableStateOf("") }
     var transferAmount by remember { mutableStateOf("") }
     var transferNote by remember { mutableStateOf("") }
@@ -852,8 +857,8 @@ private fun ColumnScope.SecondaryScreen(
                             actionScope.launch {
                                 runCatching {
                                     SupabaseRepository.internalTransfer(transferEmail, amount!!, transferPin, transferNote)
-                                }.onSuccess { dashboard ->
-                                    onRefresh(dashboard)
+                                }.onSuccess {
+                                    refreshAccountQuietly()
                                     transferAmount = ""
                                     transferNote = ""
                                     transferPin = ""
@@ -934,8 +939,8 @@ private fun ColumnScope.SecondaryScreen(
                             actionScope.launch {
                                 runCatching {
                                     SupabaseRepository.subscribeInvestment(amount!!, investmentTerm, investmentPin)
-                                }.onSuccess { dashboard ->
-                                    onRefresh(dashboard)
+                                }.onSuccess {
+                                    refreshAccountQuietly()
                                     investmentAmount = ""
                                     investmentPin = ""
                                     transactionMessage = "Fixed deposit created successfully."
@@ -977,7 +982,7 @@ private fun ColumnScope.SecondaryScreen(
                                 actionScope.launch {
                                     runCatching { SupabaseRepository.withdrawInvestment(item.id, investmentPin) }
                                         .onSuccess {
-                                            onRefresh(it)
+                                            refreshAccountQuietly()
                                             investmentPin = ""
                                             transactionMessage = "Investment maturity payout completed."
                                             transactionSucceeded = true
