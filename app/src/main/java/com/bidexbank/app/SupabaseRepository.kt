@@ -102,6 +102,33 @@ object SupabaseRepository {
 
     fun currentUserId(): String? = client.auth.currentSessionOrNull()?.user?.id
 
+    fun webAuthSessionJson(): String {
+        val session = client.auth.currentSessionOrNull()
+            ?: error("Your session has expired. Please sign in again.")
+        val user = session.user
+            ?: error("Your signed-in user could not be loaded.")
+        val expiresIn = session.expiresIn.toLong()
+        val expiresAt = System.currentTimeMillis() / 1000L + expiresIn
+        val providers = org.json.JSONArray().put("email")
+        val userJson = org.json.JSONObject()
+            .put("id", user.id)
+            .put("email", user.email)
+            .put("aud", "authenticated")
+            .put("role", "authenticated")
+            .put("app_metadata", org.json.JSONObject()
+                .put("provider", "email")
+                .put("providers", providers))
+            .put("user_metadata", org.json.JSONObject())
+        return org.json.JSONObject()
+            .put("access_token", session.accessToken)
+            .put("refresh_token", session.refreshToken)
+            .put("token_type", session.tokenType)
+            .put("expires_in", expiresIn)
+            .put("expires_at", expiresAt)
+            .put("user", userJson)
+            .toString()
+    }
+
     suspend fun signIn(email: String, password: String): BidexDashboard {
         require(email.isNotBlank() && password.isNotBlank()) { "Enter your email and password." }
         client.auth.signInWith(Email) {
