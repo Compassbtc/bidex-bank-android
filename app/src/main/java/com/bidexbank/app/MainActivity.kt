@@ -9,6 +9,9 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.viewinterop.AndroidView
+import android.webkit.WebView
+import android.webkit.WebViewClient
 import androidx.compose.ui.layout.ContentScale
 import coil.compose.AsyncImage
 import androidx.activity.ComponentActivity
@@ -94,6 +97,69 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
+private fun WebAppScreen(
+    sessionJson: String,
+    path: String,
+    onSignOut: () -> Unit
+) {
+    val context = LocalContext.current
+    val startUrl = "https://app.bidexbank.com" + path
+    AndroidView(
+        modifier = Modifier.fillMaxSize().background(Paper),
+        factory = { ctx ->
+            WebView(ctx).apply {
+                setBackgroundColor(android.graphics.Color.WHITE)
+                settings.javaScriptEnabled = true
+                settings.domStorageEnabled = true
+                settings.databaseEnabled = true
+                settings.loadsImagesAutomatically = true
+                settings.javaScriptCanOpenWindowsAutomatically = true
+                webViewClient = object : WebViewClient() {
+                    override fun shouldOverrideUrlLoading(
+                        view: WebView,
+                        request: android.webkit.WebResourceRequest
+                    ): Boolean {
+                        val uri = request.url
+                        if (uri.host == "app.bidexbank.com" && uri.path == "/auth") {
+                            onSignOut()
+                            return true
+                        }
+                        if (uri.scheme == "https" && uri.host != "app.bidexbank.com") {
+                            runCatching {
+                                context.startActivity(Intent(Intent.ACTION_VIEW, uri))
+                            }
+                            return true
+                        }
+                        return false
+                    }
+                }
+                val storageKey = "sb-oazghlxerfvghbtpdine-auth-token"
+                val quotedSession = org.json.JSONObject.quote(sessionJson)
+                tag = startUrl
+                loadDataWithBaseURL(
+                    "https://app.bidexbank.com",
+                    "<html><head><meta name='viewport' content='width=device-width, initial-scale=1'></head><body></body></html>",
+                    "text/html",
+                    "UTF-8",
+                    null
+                )
+                evaluateJavascript(
+                    "window.localStorage.setItem('$storageKey', $quotedSession);",
+                    null
+                )
+                postDelayed({ loadUrl(startUrl) }, 100)
+            }
+        },
+        update = { webView ->
+            if (webView.tag != startUrl) {
+                webView.tag = startUrl
+                webView.loadUrl(startUrl)
+            }
+        }
+    )
+}
+
+@Composable
 private fun BidexApp() {
     var email by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
@@ -166,51 +232,24 @@ private fun BidexApp() {
             }
         )
     } else {
-        val activeTab = AppTab.valueOf(selectedTab)
-        Column(modifier = Modifier.fillMaxSize().background(Paper)) {
-            Header(profile?.fullName.orEmpty(), profile?.country.orEmpty())
-            if (activeTab == AppTab.Home && selectedAction.isEmpty()) {
-                HomeScreen(profile!!, transactions, showAdmin = adminData.isNotBlank(), onAction = { selectedAction = it })
-            } else {
-                SecondaryScreen(
-                    title = if (selectedAction.isNotEmpty()) selectedAction else activeTab.label,
-                    profile = profile!!,
-                    transactions = transactions,
-                    investments = investments,
-                    beneficiaries = beneficiaries,
-                    wallet = wallet,
-                    socialOrders = socialOrders,
-                    adminData = adminData,
-                    onAdminRefresh = { scope.launch { adminData = runCatching { SupabaseRepository.loadAdminData() }.getOrDefault(adminData) } },
-                    onRefresh = { dashboard ->
-                        profile = dashboard.profile
-                        transactions = dashboard.transactions
-                        investments = dashboard.investments
-                        beneficiaries = dashboard.beneficiaries
-                        wallet = dashboard.wallet
-                        socialOrders = dashboard.socialOrders
-                    },
-                    onBack = { selectedAction = "" },
-                    onSignOut = {
-                        scope.launch {
-                            SupabaseRepository.signOut()
-                            profile = null
-                            transactions = emptyList()
-                            investments = emptyList()
-                            beneficiaries = emptyList()
-                            wallet = null
-                            socialOrders = emptyList()
-                            adminData = ""
-                            selectedTab = AppTab.Home.name
-                        }
-                    }
-                )
+        WebAppScreen(
+            sessionJson = runCatching { SupabaseRepository.webAuthSessionJson() }.getOrDefault(""),
+            path = "/home",
+            onSignOut = {
+                scope.launch {
+                    SupabaseRepository.signOut()
+                    profile = null
+                    transactions = emptyList()
+                    investments = emptyList()
+                    beneficiaries = emptyList()
+                    wallet = null
+                    socialOrders = emptyList()
+                    adminData = ""
+                    selectedTab = AppTab.Home.name
+                    selectedAction = ""
+                }
             }
-            BottomNavigation(selected = activeTab, onSelect = {
-                selectedTab = it.name
-                selectedAction = ""
-            })
-        }
+        )
     }
 }
 
