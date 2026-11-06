@@ -147,6 +147,14 @@ private fun BidexApp() {
                         .onFailure { errorMessage = it.message ?: "Sign in failed. Check your details." }
                     loading = false
                 }
+            },
+            onRegistered = { dashboard ->
+                profile = dashboard.profile
+                transactions = dashboard.transactions
+                investments = dashboard.investments
+                beneficiaries = dashboard.beneficiaries
+                wallet = dashboard.wallet
+                socialOrders = dashboard.socialOrders
             }
         )
     } else {
@@ -195,7 +203,8 @@ private fun LoginScreen(
     errorMessage: String,
     onEmailChange: (String) -> Unit,
     onPasswordChange: (String) -> Unit,
-    onLogin: () -> Unit
+    onLogin: () -> Unit,
+    onRegistered: (BidexDashboard) -> Unit
 ) {
     val context = LocalContext.current
     val preferences = remember { context.getSharedPreferences("bidex_auth", android.content.Context.MODE_PRIVATE) }
@@ -382,31 +391,177 @@ private fun LoginScreen(
                 )
             }
         } else {
+            var fullName by rememberSaveable { mutableStateOf("") }
+            var registerEmail by rememberSaveable { mutableStateOf("") }
+            var registerPassword by rememberSaveable { mutableStateOf("") }
+            var confirmPassword by rememberSaveable { mutableStateOf("") }
+            var transactionPin by rememberSaveable { mutableStateOf("") }
+            var confirmPin by rememberSaveable { mutableStateOf("") }
+            var verificationCode by rememberSaveable { mutableStateOf("") }
+            var registerStep by rememberSaveable { mutableStateOf("DETAILS") }
+            var registerBusy by rememberSaveable { mutableStateOf(false) }
+            var registerError by rememberSaveable { mutableStateOf("") }
+            val registerScope = rememberCoroutineScope()
+
             Column(
-                modifier = Modifier.fillMaxWidth().padding(top = 27.dp, bottom = 30.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                modifier = Modifier.fillMaxWidth().padding(top = 25.dp, bottom = 30.dp),
+                verticalArrangement = Arrangement.spacedBy(11.dp)
             ) {
-                Text("Open your BIDEX account", color = Ink, fontSize = 23.sp, fontWeight = FontWeight.Bold)
                 Text(
-                    "Create an account with your email, set your 4-digit transaction PIN, and verify your email with a 6-digit code.",
-                    color = Muted,
-                    fontSize = 14.sp,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                    if (registerStep == "DETAILS") "Open your BIDEX account" else "Verify your email",
+                    color = Ink, fontSize = 23.sp, fontWeight = FontWeight.Bold
                 )
-                Button(
-                    onClick = { openWeb("/auth") },
-                    modifier = Modifier.fillMaxWidth().height(44.dp),
-                    shape = RoundedCornerShape(5.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Ink, contentColor = Paper)
-                ) {
-                    Text("CONTINUE TO CREATE ACCOUNT", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    if (registerStep == "DETAILS")
+                        "Create your account and choose a secure 4-digit transaction PIN."
+                    else "Enter the 6-digit code sent to $registerEmail. The code expires in 10 minutes.",
+                    color = Muted, fontSize = 13.sp
+                )
+
+                if (registerStep == "DETAILS") {
+                    OutlinedTextField(
+                        value = fullName, onValueChange = { fullName = it },
+                        modifier = Modifier.fillMaxWidth(), singleLine = true,
+                        label = { Text("Full name") }, shape = RoundedCornerShape(5.dp)
+                    )
+                    OutlinedTextField(
+                        value = registerEmail, onValueChange = { registerEmail = it.trim() },
+                        modifier = Modifier.fillMaxWidth(), singleLine = true,
+                        label = { Text("Email address") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                        shape = RoundedCornerShape(5.dp)
+                    )
+                    OutlinedTextField(
+                        value = registerPassword, onValueChange = { registerPassword = it },
+                        modifier = Modifier.fillMaxWidth(), singleLine = true,
+                        label = { Text("Password (minimum 6 characters)") },
+                        visualTransformation = PasswordVisualTransformation(), shape = RoundedCornerShape(5.dp)
+                    )
+                    OutlinedTextField(
+                        value = confirmPassword, onValueChange = { confirmPassword = it },
+                        modifier = Modifier.fillMaxWidth(), singleLine = true,
+                        label = { Text("Confirm password") },
+                        visualTransformation = PasswordVisualTransformation(), shape = RoundedCornerShape(5.dp)
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                        OutlinedTextField(
+                            value = transactionPin, onValueChange = { transactionPin = it.filter(Char::isDigit).take(4) },
+                            modifier = Modifier.weight(1f), singleLine = true,
+                            label = { Text("4-digit PIN") },
+                            visualTransformation = PasswordVisualTransformation(),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                            shape = RoundedCornerShape(5.dp)
+                        )
+                        OutlinedTextField(
+                            value = confirmPin, onValueChange = { confirmPin = it.filter(Char::isDigit).take(4) },
+                            modifier = Modifier.weight(1f), singleLine = true,
+                            label = { Text("Confirm PIN") },
+                            visualTransformation = PasswordVisualTransformation(),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                            shape = RoundedCornerShape(5.dp)
+                        )
+                    }
+                    Button(
+                        onClick = {
+                            registerError = when {
+                                fullName.isBlank() -> "Enter your full name."
+                                !registerEmail.contains("@") -> "Enter a valid email address."
+                                registerPassword.length < 6 -> "Password must be at least 6 characters."
+                                registerPassword != confirmPassword -> "Passwords do not match."
+                                !transactionPin.matches(Regex("[0-9]{4}")) -> "PIN must be exactly 4 digits."
+                                transactionPin != confirmPin -> "PINs do not match."
+                                else -> ""
+                            }
+                            if (registerError.isBlank() && !registerBusy) {
+                                registerBusy = true
+                                registerScope.launch {
+                                    runCatching { SupabaseRepository.sendSignupOtp(registerEmail.trim()) }
+                                        .onSuccess {
+                                            verificationCode = ""
+                                            registerStep = "CODE"
+                                            registerError = ""
+                                        }
+                                        .onFailure { registerError = it.message ?: "Could not send your verification code." }
+                                    registerBusy = false
+                                }
+                            }
+                        },
+                        enabled = !registerBusy,
+                        modifier = Modifier.fillMaxWidth().height(46.dp),
+                        shape = RoundedCornerShape(5.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Ink, contentColor = Paper)
+                    ) {
+                        if (registerBusy) CircularProgressIndicator(modifier = Modifier.size(18.dp), color = Paper, strokeWidth = 2.dp)
+                        else Text("SEND VERIFICATION CODE", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    }
+                } else {
+                    OutlinedTextField(
+                        value = verificationCode,
+                        onValueChange = { verificationCode = it.filter(Char::isDigit).take(6) },
+                        modifier = Modifier.fillMaxWidth(), singleLine = true,
+                        label = { Text("6-digit verification code") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                        shape = RoundedCornerShape(5.dp)
+                    )
+                    Button(
+                        onClick = {
+                            registerError = if (!verificationCode.matches(Regex("[0-9]{6}"))) "Enter the 6-digit code from your email." else ""
+                            if (registerError.isBlank() && !registerBusy) {
+                                registerBusy = true
+                                registerScope.launch {
+                                    runCatching {
+                                        SupabaseRepository.completeSignup(
+                                            email = registerEmail.trim(),
+                                            code = verificationCode,
+                                            password = registerPassword,
+                                            fullName = fullName.trim(),
+                                            pin = transactionPin
+                                        )
+                                    }.onSuccess { dashboard ->
+                                        onRegistered(dashboard)
+                                    }.onFailure {
+                                        registerError = it.message ?: "Could not complete registration."
+                                    }
+                                    registerBusy = false
+                                }
+                            }
+                        },
+                        enabled = !registerBusy,
+                        modifier = Modifier.fillMaxWidth().height(46.dp),
+                        shape = RoundedCornerShape(5.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Ink, contentColor = Paper)
+                    ) {
+                        if (registerBusy) CircularProgressIndicator(modifier = Modifier.size(18.dp), color = Paper, strokeWidth = 2.dp)
+                        else Text("VERIFY EMAIL AND CREATE ACCOUNT", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Text(
+                        "Resend code",
+                        modifier = Modifier.fillMaxWidth().clickable(enabled = !registerBusy) {
+                            registerBusy = true
+                            registerScope.launch {
+                                runCatching { SupabaseRepository.sendSignupOtp(registerEmail.trim()) }
+                                    .onSuccess { registerError = "A new verification code has been sent." }
+                                    .onFailure { registerError = it.message ?: "Could not resend the code." }
+                                registerBusy = false
+                            }
+                        }.padding(vertical = 6.dp),
+                        color = Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        "Change account details",
+                        modifier = Modifier.fillMaxWidth().clickable { registerStep = "DETAILS"; registerError = "" },
+                        color = Muted, fontSize = 12.sp
+                    )
+                }
+
+                if (registerError.isNotBlank()) {
+                    Text(registerError, color = if (registerError.startsWith("A new")) Muted else Color(0xFFB00020), fontSize = 12.sp)
+                }
+                if (errorMessage.isNotBlank() && activeTab == "CREATE ACCOUNT") {
+                    Text(errorMessage, color = Color(0xFFB00020), fontSize = 12.sp)
                 }
                 Text(
-                    "Registration uses BIDEX secure email verification.",
-                    color = Muted,
-                    fontSize = 11.sp,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                    "Your PIN is securely hashed by BIDEX and is never stored in plain text.",
+                    color = Muted, fontSize = 11.sp
                 )
             }
         }
