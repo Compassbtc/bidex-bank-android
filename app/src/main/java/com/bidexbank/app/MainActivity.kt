@@ -617,7 +617,7 @@ private fun Header(accountName: String, country: String) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .offset(y = (-8).dp)
+            .offset(y = (-16).dp)
             .padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 16.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
@@ -640,7 +640,7 @@ private fun ColumnScope.HomeScreen(profile: BidexProfile, transactions: List<Bid
         modifier = Modifier
             .weight(1f)
             .fillMaxWidth()
-            .offset(y = (-8).dp)
+            .offset(y = (-16).dp)
             .verticalScroll(rememberScrollState())
             .padding(bottom = 18.dp)
     ) {
