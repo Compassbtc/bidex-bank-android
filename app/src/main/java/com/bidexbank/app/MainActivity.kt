@@ -8,6 +8,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -117,7 +118,7 @@ private fun Header() {
 }
 
 @Composable
-private fun HomeScreen(onAction: (String) -> Unit) {
+private fun ColumnScope.HomeScreen(onAction: (String) -> Unit) {
     Column(
         modifier = Modifier
             .weight(1f)
@@ -248,7 +249,7 @@ private fun ActionTile(label: String, glyph: String, modifier: Modifier = Modifi
 }
 
 @Composable
-private fun SecondaryScreen(title: String, onBack: () -> Unit) {
+private fun ColumnScope.SecondaryScreen(title: String, onBack: () -> Unit) {
     Column(
         modifier = Modifier
             .weight(1f)
