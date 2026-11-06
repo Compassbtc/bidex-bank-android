@@ -393,11 +393,11 @@ private fun LoginScreen(
         } else {
             var fullName by rememberSaveable { mutableStateOf("") }
             var registerEmail by rememberSaveable { mutableStateOf("") }
-            var registerPassword by rememberSaveable { mutableStateOf("") }
-            var confirmPassword by rememberSaveable { mutableStateOf("") }
-            var transactionPin by rememberSaveable { mutableStateOf("") }
-            var confirmPin by rememberSaveable { mutableStateOf("") }
-            var verificationCode by rememberSaveable { mutableStateOf("") }
+            var registerPassword by remember { mutableStateOf("") }
+            var confirmPassword by remember { mutableStateOf("") }
+            var transactionPin by remember { mutableStateOf("") }
+            var confirmPin by remember { mutableStateOf("") }
+            var verificationCode by remember { mutableStateOf("") }
             var registerStep by rememberSaveable { mutableStateOf("DETAILS") }
             var registerBusy by rememberSaveable { mutableStateOf(false) }
             var registerError by rememberSaveable { mutableStateOf("") }
