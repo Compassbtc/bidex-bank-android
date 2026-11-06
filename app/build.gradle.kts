@@ -20,6 +20,7 @@ android {
         // Never put a service-role key or provider secret in this APK.
         buildConfigField("String", "SUPABASE_URL", "\"https://oazghlxerfvghbtpdine.supabase.co\"")
         buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", "\"sb_publishable_zjp4Sbxi6nbBfBfwWyazcw_lxiV_-i1\"")
+        buildConfigField("String", "API_BASE_URL", "\"https://app.bidexbank.com\"")
     }
 
     // Release credentials are supplied only by the CI environment.
