@@ -34,6 +34,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -616,6 +617,7 @@ private fun Header(accountName: String, country: String) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .offset(y = (-8).dp)
             .padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 16.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
@@ -638,6 +640,7 @@ private fun ColumnScope.HomeScreen(profile: BidexProfile, transactions: List<Bid
         modifier = Modifier
             .weight(1f)
             .fillMaxWidth()
+            .offset(y = (-8).dp)
             .verticalScroll(rememberScrollState())
             .padding(bottom = 18.dp)
     ) {
