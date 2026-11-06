@@ -393,6 +393,43 @@ object SupabaseRepository {
         }
     }
 
+    private suspend fun depositHttp(method: String, payload: org.json.JSONObject? = null): org.json.JSONObject = withContext(Dispatchers.IO) {
+        val accessToken = client.auth.currentSessionOrNull()?.accessToken
+            ?: error("Your session has expired. Please sign in again.")
+        val connection = (URL("${BuildConfig.API_BASE_URL}/api/native/v1/deposit")
+            .openConnection() as HttpURLConnection).apply {
+            requestMethod = method
+            connectTimeout = 20_000
+            readTimeout = 45_000
+            setRequestProperty("Accept", "application/json")
+            setRequestProperty("Content-Type", "application/json")
+            setRequestProperty("Authorization", "Bearer $accessToken")
+            if (method == "POST") doOutput = true
+        }
+        try {
+            if (method == "POST" && payload != null) {
+                connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
+            }
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val responseText = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+            val result = runCatching { org.json.JSONObject(responseText) }.getOrElse { org.json.JSONObject() }
+            if (status !in 200..299) {
+                error(result.optString("message").ifBlank { "Deposit service returned HTTP $status." })
+            }
+            result
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    suspend fun loadDepositConfig(): org.json.JSONObject = depositHttp("GET")
+
+    suspend fun depositAction(action: String, values: org.json.JSONObject = org.json.JSONObject()): org.json.JSONObject {
+        val payload = org.json.JSONObject(values.toString()).put("action", action)
+        return depositHttp("POST", payload)
+    }
+
     suspend fun signOut() {
         client.auth.signOut()
     }
