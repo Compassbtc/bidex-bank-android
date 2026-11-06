@@ -14,6 +14,7 @@ import coil.compose.AsyncImage
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -167,7 +168,7 @@ private fun BidexApp() {
     } else {
         val activeTab = AppTab.valueOf(selectedTab)
         Column(modifier = Modifier.fillMaxSize().background(Paper)) {
-            Header(profile?.fullName.orEmpty())
+            Header(profile?.fullName.orEmpty(), profile?.country.orEmpty())
             if (activeTab == AppTab.Home && selectedAction.isEmpty()) {
                 HomeScreen(profile!!, transactions, showAdmin = adminData.isNotBlank(), onAction = { selectedAction = it })
             } else {
@@ -595,7 +596,7 @@ private fun LoginScreen(
     }
 }
 @Composable
-private fun Header(accountName: String) {
+private fun Header(accountName: String, country: String) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -608,17 +609,18 @@ private fun Header(accountName: String) {
             Text("APP", modifier = Modifier.padding(start = 6.dp), color = Ink, fontSize = 24.sp, fontWeight = FontWeight.Black, letterSpacing = (-1.5).sp)
         }
         Column(horizontalAlignment = Alignment.End) {
-            Text(accountName.ifBlank { "Welcome" }, color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-            Text("Empowering Finance", color = Muted, fontSize = 10.sp)
+            Text(accountName.substringBefore(" ").ifBlank { "Welcome" }, color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            if (country.isNotBlank()) Text(country, color = Muted, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
         }
     }
 }
 
 @Composable
 private fun ColumnScope.HomeScreen(profile: BidexProfile, transactions: List<BidexTransaction>, showAdmin: Boolean, onAction: (String) -> Unit) {
+    var balanceVisible by rememberSaveable { mutableStateOf(true) }
     Column(
         modifier = Modifier
-            .fillMaxHeight(0.78f)
+            .weight(1f)
             .fillMaxWidth()
             .verticalScroll(rememberScrollState())
             .padding(bottom = 18.dp)
@@ -640,17 +642,26 @@ private fun ColumnScope.HomeScreen(profile: BidexProfile, transactions: List<Bid
                     letterSpacing = (-0.6).sp
                 )
                 Spacer(Modifier.height(7.dp))
-                Text(
-                    NumberFormat.getCurrencyInstance(Locale.US).format(profile.balance),
-                    color = Paper,
-                    fontSize = 34.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = (-1.1).sp,
-                    fontFamily = FontFamily.SansSerif
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        if (balanceVisible) NumberFormat.getCurrencyInstance(Locale.US).format(profile.balance) else "••••••",
+                        modifier = Modifier.weight(1f),
+                        color = Paper,
+                        fontSize = 27.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = (-0.9).sp,
+                        fontFamily = FontFamily.SansSerif
+                    )
+                    Text(
+                        if (balanceVisible) "◉" else "○",
+                        modifier = Modifier.clickable { balanceVisible = !balanceVisible }.padding(8.dp),
+                        color = Paper,
+                        fontSize = 19.sp
+                    )
+                }
                 Spacer(Modifier.height(14.dp))
                 Text(
-                    "Welcome back, ${profile.fullName}",
+                    "Welcome Back👋",
                     color = Paper,
                     fontSize = 20.sp,
                     fontWeight = FontWeight.ExtraBold,
@@ -661,9 +672,10 @@ private fun ColumnScope.HomeScreen(profile: BidexProfile, transactions: List<Bid
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(6.dp))
-                        .background(Color(0xFF292929))
+                        .border(1.dp, Color(0x40FFFFFF), RoundedCornerShape(6.dp))
+                        .background(Color(0x1AFFFFFF))
                         .clickable { onAction("Deposit") }
-                        .padding(vertical = 9.dp),
+                        .padding(vertical = 7.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Text("+  Add Money", color = Paper, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
@@ -671,7 +683,7 @@ private fun ColumnScope.HomeScreen(profile: BidexProfile, transactions: List<Bid
             }
         }
 
-        Spacer(Modifier.height(22.dp))
+        Spacer(Modifier.height(32.dp))
         val actions = listOf(
             Triple("Deposit", "↓", "Deposit"),
             Triple("Transfer", "↗", "Transfer"),
@@ -693,7 +705,7 @@ private fun ColumnScope.HomeScreen(profile: BidexProfile, transactions: List<Bid
             }
         }
 
-        Spacer(Modifier.height(27.dp))
+        Spacer(Modifier.height(12.dp))
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -710,9 +722,6 @@ private fun ColumnScope.HomeScreen(profile: BidexProfile, transactions: List<Bid
             modifier = Modifier
                 .padding(horizontal = 20.dp)
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(10.dp))
-                .background(Soft)
-                .padding(16.dp)
         ) {
             if (transactions.isEmpty()) {
                 Text("No transactions yet.", color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
@@ -720,8 +729,8 @@ private fun ColumnScope.HomeScreen(profile: BidexProfile, transactions: List<Bid
                 Text("Your account activity will appear here.", color = Muted, fontSize = 12.sp)
             } else {
                 transactions.take(5).forEachIndexed { index, item ->
-                    if (index > 0) Spacer(Modifier.height(12.dp))
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    if (index > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(Rule))
+                    Row(modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(item.description.ifBlank { item.type }, color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                             Text(item.status, color = Muted, fontSize = 11.sp)
@@ -1031,14 +1040,15 @@ private fun ActionTile(label: String, glyph: String, modifier: Modifier = Modifi
         modifier = modifier
             .clip(RoundedCornerShape(11.dp))
             .background(Paper)
+            .border(1.dp, Rule, RoundedCornerShape(11.dp))
             .clickable(onClick = onClick)
-            .padding(vertical = 11.dp),
+            .padding(vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Box(
             modifier = Modifier
-                .size(42.dp)
+                .size(40.dp)
                 .clip(RoundedCornerShape(11.dp))
                 .background(Ink),
             contentAlignment = Alignment.Center
