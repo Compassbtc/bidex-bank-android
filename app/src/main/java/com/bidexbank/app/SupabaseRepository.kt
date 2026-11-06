@@ -141,6 +141,102 @@ object SupabaseRepository {
         }
     }
 
+    private suspend fun postNativeSignup(payload: String): String = withContext(Dispatchers.IO) {
+        val connection = (URL("${BuildConfig.API_BASE_URL}/api/native/v1/signup")
+            .openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"
+            connectTimeout = 15_000
+            readTimeout = 20_000
+            doOutput = true
+            setRequestProperty("Accept", "application/json")
+            setRequestProperty("Content-Type", "application/json")
+            setRequestProperty("apikey", BuildConfig.SUPABASE_PUBLISHABLE_KEY)
+        }
+        try {
+            connection.outputStream.use { it.write(payload.toByteArray(Charsets.UTF_8)) }
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val responseText = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+            if (status !in 200..299) {
+                val message = runCatching {
+                    json.parseToJsonElement(responseText).jsonObject["message"]?.toString()?.trim('"')
+                }.getOrNull()
+                error(message ?: "Registration service returned HTTP $status.")
+            }
+            responseText
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    suspend fun sendSignupOtp(email: String) {
+        require(email.isNotBlank() && email.contains("@")) { "Enter a valid email address." }
+        val payload = org.json.JSONObject()
+            .put("action", "send")
+            .put("email", email.trim().lowercase())
+            .toString()
+        postNativeSignup(payload)
+    }
+
+    suspend fun completeSignup(
+        email: String,
+        code: String,
+        password: String,
+        fullName: String,
+        pin: String
+    ): BidexDashboard {
+        require(code.matches(Regex("[0-9]{6}"))) { "Enter the 6-digit verification code." }
+        require(pin.matches(Regex("[0-9]{4}"))) { "PIN must be exactly 4 digits." }
+
+        val payload = org.json.JSONObject()
+            .put("action", "verify")
+            .put("email", email.trim().lowercase())
+            .put("code", code)
+            .put("password", password)
+            .put("fullName", fullName.trim())
+            .toString()
+        postNativeSignup(payload)
+
+        client.auth.signInWith(Email) {
+            this.email = email.trim()
+            this.password = password
+        }
+
+        setSignupPin(pin)
+        return loadDashboard()
+    }
+
+    private suspend fun setSignupPin(pin: String) = withContext(Dispatchers.IO) {
+        val accessToken = client.auth.currentSessionOrNull()?.accessToken
+            ?: error("Sign-in completed, but your session is missing. Please sign in again.")
+        val connection = (URL("${BuildConfig.SUPABASE_URL}/rest/v1/rpc/set_signup_pin")
+            .openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"
+            connectTimeout = 15_000
+            readTimeout = 15_000
+            doOutput = true
+            setRequestProperty("Accept", "application/json")
+            setRequestProperty("Content-Type", "application/json")
+            setRequestProperty("apikey", BuildConfig.SUPABASE_PUBLISHABLE_KEY)
+            setRequestProperty("Authorization", "Bearer $accessToken")
+        }
+        try {
+            connection.outputStream.use {
+                it.write(org.json.JSONObject().put("_pin", pin).toString().toByteArray(Charsets.UTF_8))
+            }
+            val status = connection.responseCode
+            if (status !in 200..299) {
+                val responseText = connection.errorStream?.bufferedReader()?.use { it.readText() }.orEmpty()
+                val message = runCatching {
+                    json.parseToJsonElement(responseText).jsonObject["message"]?.toString()?.trim('"')
+                }.getOrNull()
+                error(message ?: "Your account was created, but PIN setup failed. Sign in and contact support before making transactions.")
+            }
+        } finally {
+            connection.disconnect()
+        }
+    }
+
     suspend fun signOut() {
         client.auth.signOut()
     }
