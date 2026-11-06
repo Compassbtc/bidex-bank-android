@@ -172,6 +172,14 @@ private fun BidexApp() {
                     beneficiaries = beneficiaries,
                     wallet = wallet,
                     socialOrders = socialOrders,
+                    onRefresh = { dashboard ->
+                        profile = dashboard.profile
+                        transactions = dashboard.transactions
+                        investments = dashboard.investments
+                        beneficiaries = dashboard.beneficiaries
+                        wallet = dashboard.wallet
+                        socialOrders = dashboard.socialOrders
+                    },
                     onBack = { selectedAction = "" },
                     onSignOut = {
                         scope.launch {
@@ -753,10 +761,22 @@ private fun ColumnScope.SecondaryScreen(
     beneficiaries: List<BidexBeneficiary>,
     wallet: BidexWallet?,
     socialOrders: List<BidexSocialOrder>,
+    onRefresh: (BidexDashboard) -> Unit,
     onBack: () -> Unit,
     onSignOut: () -> Unit
 ) {
     val context = LocalContext.current
+    val actionScope = rememberCoroutineScope()
+    var transferEmail by remember { mutableStateOf("") }
+    var transferAmount by remember { mutableStateOf("") }
+    var transferNote by remember { mutableStateOf("") }
+    var transferPin by remember { mutableStateOf("") }
+    var investmentAmount by remember { mutableStateOf("") }
+    var investmentTerm by rememberSaveable { mutableStateOf(90) }
+    var investmentPin by remember { mutableStateOf("") }
+    var transactionBusy by remember { mutableStateOf(false) }
+    var transactionMessage by remember { mutableStateOf("") }
+    var transactionSucceeded by remember { mutableStateOf(false) }
     val pagePath = when (title) {
         "Deposit" -> "/deposit"
         "Transfer" -> "/transfer"
@@ -786,13 +806,192 @@ private fun ColumnScope.SecondaryScreen(
                         (if (item.direction.equals("credit", true)) "+" else "−") + NumberFormat.getCurrencyInstance(Locale.US).format(item.amount))
                 }
             }
+            "Transfer" -> {
+                Text("BIDEX-TO-BIDEX TRANSFER", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text("Available balance: " + NumberFormat.getCurrencyInstance(Locale.US).format(profile.balance),
+                    color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                OutlinedTextField(
+                    value = transferEmail, onValueChange = { transferEmail = it.trim() },
+                    modifier = Modifier.fillMaxWidth(), singleLine = true,
+                    label = { Text("Recipient's BIDEX email") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                    shape = RoundedCornerShape(5.dp)
+                )
+                OutlinedTextField(
+                    value = transferAmount, onValueChange = { transferAmount = it.filter { ch -> ch.isDigit() || ch == '.' }.take(14) },
+                    modifier = Modifier.fillMaxWidth(), singleLine = true,
+                    label = { Text("Amount (USD)") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    shape = RoundedCornerShape(5.dp)
+                )
+                OutlinedTextField(
+                    value = transferNote, onValueChange = { transferNote = it.take(120) },
+                    modifier = Modifier.fillMaxWidth(), singleLine = true,
+                    label = { Text("Note (optional)") }, shape = RoundedCornerShape(5.dp)
+                )
+                OutlinedTextField(
+                    value = transferPin, onValueChange = { transferPin = it.filter(Char::isDigit).take(4) },
+                    modifier = Modifier.fillMaxWidth(), singleLine = true,
+                    label = { Text("4-digit transaction PIN") },
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                    shape = RoundedCornerShape(5.dp)
+                )
+                Button(
+                    onClick = {
+                        val amount = transferAmount.toDoubleOrNull()
+                        transactionMessage = when {
+                            !transferEmail.contains("@") -> "Enter the recipient's BIDEX email."
+                            amount == null || !amount.isFinite() || amount <= 0 -> "Enter a valid amount."
+                            !transferPin.matches(Regex("[0-9]{4}")) -> "Enter your 4-digit transaction PIN."
+                            else -> ""
+                        }
+                        transactionSucceeded = false
+                        if (transactionMessage.isBlank() && !transactionBusy) {
+                            transactionBusy = true
+                            actionScope.launch {
+                                runCatching {
+                                    SupabaseRepository.internalTransfer(transferEmail, amount!!, transferPin, transferNote)
+                                }.onSuccess { dashboard ->
+                                    onRefresh(dashboard)
+                                    transferAmount = ""
+                                    transferNote = ""
+                                    transferPin = ""
+                                    transactionMessage = "Transfer completed successfully."
+                                    transactionSucceeded = true
+                                }.onFailure {
+                                    transactionMessage = it.message ?: "Transfer could not be completed."
+                                }
+                                transactionBusy = false
+                            }
+                        }
+                    },
+                    enabled = !transactionBusy,
+                    modifier = Modifier.fillMaxWidth().height(46.dp),
+                    shape = RoundedCornerShape(5.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Ink, contentColor = Paper)
+                ) {
+                    if (transactionBusy) CircularProgressIndicator(modifier = Modifier.size(18.dp), color = Paper, strokeWidth = 2.dp)
+                    else Text("SEND MONEY", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                }
+                if (transactionMessage.isNotBlank()) {
+                    Text(transactionMessage, color = if (transactionSucceeded) Ink else Color(0xFFB00020), fontSize = 12.sp)
+                }
+                Text("Transfers are validated by BIDEX and processed instantly between eligible accounts.",
+                    color = Muted, fontSize = 12.sp)
+            }
             "Investment" -> {
+                Text("OPEN A FIXED DEPOSIT", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text("Available balance: " + NumberFormat.getCurrencyInstance(Locale.US).format(profile.balance),
+                    color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                OutlinedTextField(
+                    value = investmentAmount, onValueChange = { investmentAmount = it.filter { ch -> ch.isDigit() || ch == '.' }.take(14) },
+                    modifier = Modifier.fillMaxWidth(), singleLine = true,
+                    label = { Text("Investment amount (minimum $100)") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    shape = RoundedCornerShape(5.dp)
+                )
+                Text("Choose term", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(90, 180, 365).forEach { term ->
+                        Box(
+                            modifier = Modifier.weight(1f).clip(RoundedCornerShape(5.dp))
+                                .background(if (investmentTerm == term) Ink else Soft)
+                                .clickable { investmentTerm = term }
+                                .padding(vertical = 12.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text("$term DAYS", color = if (investmentTerm == term) Paper else Ink,
+                                fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+                val plannedAmount = investmentAmount.toDoubleOrNull()
+                if (plannedAmount != null && plannedAmount >= 100) {
+                    val estimatedReturn = plannedAmount * (1.0 + 0.10 * investmentTerm / 365.0)
+                    Text("Estimated maturity value: " + NumberFormat.getCurrencyInstance(Locale.US).format(estimatedReturn),
+                        color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                }
+                OutlinedTextField(
+                    value = investmentPin, onValueChange = { investmentPin = it.filter(Char::isDigit).take(4) },
+                    modifier = Modifier.fillMaxWidth(), singleLine = true,
+                    label = { Text("4-digit transaction PIN") },
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                    shape = RoundedCornerShape(5.dp)
+                )
+                Button(
+                    onClick = {
+                        val amount = investmentAmount.toDoubleOrNull()
+                        transactionMessage = when {
+                            amount == null || !amount.isFinite() || amount < 100 -> "The minimum investment is $100."
+                            !investmentPin.matches(Regex("[0-9]{4}")) -> "Enter your 4-digit transaction PIN."
+                            else -> ""
+                        }
+                        transactionSucceeded = false
+                        if (transactionMessage.isBlank() && !transactionBusy) {
+                            transactionBusy = true
+                            actionScope.launch {
+                                runCatching {
+                                    SupabaseRepository.subscribeInvestment(amount!!, investmentTerm, investmentPin)
+                                }.onSuccess { dashboard ->
+                                    onRefresh(dashboard)
+                                    investmentAmount = ""
+                                    investmentPin = ""
+                                    transactionMessage = "Fixed deposit created successfully."
+                                    transactionSucceeded = true
+                                }.onFailure {
+                                    transactionMessage = it.message ?: "Investment could not be created."
+                                }
+                                transactionBusy = false
+                            }
+                        }
+                    },
+                    enabled = !transactionBusy,
+                    modifier = Modifier.fillMaxWidth().height(46.dp),
+                    shape = RoundedCornerShape(5.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Ink, contentColor = Paper)
+                ) {
+                    if (transactionBusy) CircularProgressIndicator(modifier = Modifier.size(18.dp), color = Paper, strokeWidth = 2.dp)
+                    else Text("CREATE FIXED DEPOSIT", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                }
+                if (transactionMessage.isNotBlank()) {
+                    Text(transactionMessage, color = if (transactionSucceeded) Ink else Color(0xFFB00020), fontSize = 12.sp)
+                }
+                Spacer(Modifier.height(12.dp))
                 Text("YOUR INVESTMENTS", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 if (investments.isEmpty()) EmptyState("No investments yet", "Your fixed deposits and returns will appear here.")
                 investments.forEach { item ->
                     DataRow(NumberFormat.getCurrencyInstance(Locale.US).format(item.amount),
                         item.termDays.toString() + "-day term · " + item.apy + "% APY · " + item.status,
                         "Return " + NumberFormat.getCurrencyInstance(Locale.US).format(item.totalReturn))
+                    val matured = item.maturityAt?.let { maturity ->
+                        runCatching { java.time.Instant.parse(maturity).isBefore(java.time.Instant.now()) }.getOrDefault(false)
+                    } ?: false
+                    if (item.status.equals("active", true) && matured) {
+                        Button(
+                            onClick = {
+                                transactionBusy = true
+                                transactionMessage = ""
+                                transactionSucceeded = false
+                                actionScope.launch {
+                                    runCatching { SupabaseRepository.withdrawInvestment(item.id, investmentPin) }
+                                        .onSuccess {
+                                            onRefresh(it)
+                                            investmentPin = ""
+                                            transactionMessage = "Investment maturity payout completed."
+                                            transactionSucceeded = true
+                                        }.onFailure {
+                                            transactionMessage = it.message ?: "Investment withdrawal failed."
+                                        }
+                                    transactionBusy = false
+                                }
+                            },
+                            enabled = !transactionBusy,
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.buttonColors(containerColor = Ink, contentColor = Paper)
+                        ) { Text("WITHDRAW MATURED PLAN") }
+                    }
                 }
             }
             "Socials" -> {
