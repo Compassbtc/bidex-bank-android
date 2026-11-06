@@ -1,6 +1,14 @@
 package com.bidexbank.app
 
 import android.os.Bundle
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.layout.ContentScale
+import coil.compose.AsyncImage
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -159,47 +167,224 @@ private fun LoginScreen(
     onPasswordChange: (String) -> Unit,
     onLogin: () -> Unit
 ) {
+    val context = LocalContext.current
+    val preferences = remember { context.getSharedPreferences("bidex_auth", android.content.Context.MODE_PRIVATE) }
+    var activeTab by rememberSaveable { mutableStateOf("LOGIN") }
+    var showPassword by rememberSaveable { mutableStateOf(false) }
+    var rememberMe by rememberSaveable { mutableStateOf(true) }
+
+    fun openWeb(path: String) {
+        runCatching {
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://app.bidexbank.com$path")))
+        }
+    }
+
     Column(
-        modifier = Modifier.fillMaxSize().background(Paper)
-            .verticalScroll(rememberScrollState()).padding(horizontal = 26.dp, vertical = 42.dp),
-        verticalArrangement = Arrangement.Center
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Paper)
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text("BIDEX BANK", color = Ink, fontSize = 30.sp, fontWeight = FontWeight.Black, letterSpacing = (-1.5).sp)
-        Spacer(Modifier.height(7.dp))
-        Text("Empowering Finance", color = Muted, fontSize = 13.sp)
-        Spacer(Modifier.height(42.dp))
-        Text("Welcome back", color = Ink, fontSize = 27.sp, fontWeight = FontWeight.Bold)
-        Text("Sign in with your existing BIDEX account.", color = Muted, fontSize = 13.sp)
-        Spacer(Modifier.height(22.dp))
-        OutlinedTextField(
-            value = email, onValueChange = onEmailChange, modifier = Modifier.fillMaxWidth(),
-            label = { Text("Email address") }, singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email)
-        )
-        Spacer(Modifier.height(12.dp))
-        OutlinedTextField(
-            value = password, onValueChange = onPasswordChange, modifier = Modifier.fillMaxWidth(),
-            label = { Text("Password") }, singleLine = true,
-            visualTransformation = PasswordVisualTransformation()
-        )
-        if (errorMessage.isNotBlank()) {
-            Spacer(Modifier.height(12.dp))
-            Text(errorMessage, color = Color(0xFFB00020), fontSize = 12.sp)
-        }
-        Spacer(Modifier.height(20.dp))
-        Button(
-            onClick = onLogin,
-            enabled = !loading && email.isNotBlank() && password.isNotBlank(),
-            modifier = Modifier.fillMaxWidth()
+        Spacer(Modifier.height(6.dp))
+        Box(Modifier.fillMaxWidth().height(6.dp).background(Paper))
+        Box(
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+            contentAlignment = Alignment.Center
         ) {
-            if (loading) CircularProgressIndicator(modifier = Modifier.size(18.dp), color = Paper, strokeWidth = 2.dp)
-            else Text("Sign in")
+            Text(
+                "BIDEX BANK",
+                color = Ink,
+                fontSize = 27.sp,
+                fontWeight = FontWeight.Black,
+                letterSpacing = (-1.4).sp
+            )
+            AsyncImage(
+                model = "https://app.bidexbank.com/login-logo.webp",
+                contentDescription = "Bidex Bank",
+                modifier = Modifier.size(220.dp),
+                contentScale = ContentScale.Fit
+            )
         }
-        Spacer(Modifier.height(12.dp))
-        Text("Use the same email and password as your BIDEX web account.", color = Muted, fontSize = 11.sp)
+
+        Spacer(Modifier.height(2.dp))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(44.dp)
+                .clip(RoundedCornerShape(6.dp))
+                .background(Color(0xFFF2F2F2))
+                .padding(3.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            listOf("LOGIN", "CREATE ACCOUNT").forEach { tab ->
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .clip(RoundedCornerShape(5.dp))
+                        .background(if (activeTab == tab) Paper else Color.Transparent)
+                        .clickable { activeTab = tab },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        tab,
+                        color = Ink,
+                        fontSize = 13.sp,
+                        fontWeight = if (activeTab == tab) FontWeight.Bold else FontWeight.Medium
+                    )
+                }
+            }
+        }
+
+        if (activeTab == "LOGIN") {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(top = 25.dp, bottom = 28.dp),
+                verticalArrangement = Arrangement.spacedBy(13.dp)
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text("Email", color = Ink, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                    OutlinedTextField(
+                        value = email,
+                        onValueChange = onEmailChange,
+                        modifier = Modifier.fillMaxWidth().height(58.dp),
+                        placeholder = { Text("you@example.com", color = Muted) },
+                        singleLine = true,
+                        shape = RoundedCornerShape(5.dp),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = Ink,
+                            unfocusedBorderColor = Rule,
+                            focusedLabelColor = Ink,
+                            cursorColor = Ink
+                        )
+                    )
+                }
+
+                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text("Password", color = Ink, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                    OutlinedTextField(
+                        value = password,
+                        onValueChange = onPasswordChange,
+                        modifier = Modifier.fillMaxWidth().height(58.dp),
+                        placeholder = { Text("••••••••", color = Muted) },
+                        singleLine = true,
+                        shape = RoundedCornerShape(5.dp),
+                        visualTransformation = if (showPassword) androidx.compose.ui.text.input.VisualTransformation.None else PasswordVisualTransformation(),
+                        trailingIcon = {
+                            Text(
+                                if (showPassword) "HIDE" else "SHOW",
+                                modifier = Modifier.clickable { showPassword = !showPassword }.padding(horizontal = 8.dp),
+                                color = Muted,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        },
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = Ink,
+                            unfocusedBorderColor = Rule,
+                            focusedLabelColor = Ink,
+                            cursorColor = Ink
+                        )
+                    )
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth().clickable { rememberMe = !rememberMe },
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Checkbox(
+                        checked = rememberMe,
+                        onCheckedChange = { rememberMe = it },
+                        colors = androidx.compose.material3.CheckboxDefaults.colors(
+                            checkedColor = Ink,
+                            uncheckedColor = Muted,
+                            checkmarkColor = Paper
+                        )
+                    )
+                    Text("Remember me", color = Muted, fontSize = 14.sp)
+                }
+
+                if (errorMessage.isNotBlank()) {
+                    Text(errorMessage, color = Color(0xFFB00020), fontSize = 12.sp)
+                }
+
+                Button(
+                    onClick = {
+                        if (rememberMe) {
+                            preferences.edit().putString("remembered_email", email.trim()).apply()
+                        } else {
+                            preferences.edit().remove("remembered_email").apply()
+                        }
+                        onLogin()
+                    },
+                    enabled = !loading && email.isNotBlank() && password.isNotBlank(),
+                    modifier = Modifier.fillMaxWidth().height(44.dp),
+                    shape = RoundedCornerShape(5.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Ink,
+                        contentColor = Paper,
+                        disabledContainerColor = Color(0xFF777777),
+                        disabledContentColor = Paper
+                    )
+                ) {
+                    if (loading) {
+                        CircularProgressIndicator(modifier = Modifier.size(18.dp), color = Paper, strokeWidth = 2.dp)
+                    } else {
+                        Text("LOGIN", fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+
+                Text(
+                    "Forgot PIN or Password?",
+                    modifier = Modifier.fillMaxWidth().clickable { openWeb("/forgot-password") }.padding(top = 3.dp),
+                    color = Ink,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                )
+            }
+        } else {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(top = 27.dp, bottom = 30.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Text("Open your BIDEX account", color = Ink, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    "Create an account with your email, set your 4-digit transaction PIN, and verify your email with a 6-digit code.",
+                    color = Muted,
+                    fontSize = 14.sp,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                )
+                Button(
+                    onClick = { openWeb("/auth") },
+                    modifier = Modifier.fillMaxWidth().height(44.dp),
+                    shape = RoundedCornerShape(5.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Ink, contentColor = Paper)
+                ) {
+                    Text("CONTINUE TO CREATE ACCOUNT", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                }
+                Text(
+                    "Registration uses BIDEX secure email verification.",
+                    color = Muted,
+                    fontSize = 11.sp,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                )
+            }
+        }
+
+        Spacer(Modifier.weight(1f, fill = false))
+        Text(
+            "🔒Your data is secured with AES-256 encryption",
+            modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp, top = 8.dp),
+            color = Muted,
+            fontSize = 12.sp,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+        )
     }
 }
-
 @Composable
 private fun Header(accountName: String) {
     Row(
