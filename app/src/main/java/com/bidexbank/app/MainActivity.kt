@@ -99,6 +99,7 @@ private fun BidexApp() {
     var beneficiaries by remember { mutableStateOf<List<BidexBeneficiary>>(emptyList()) }
     var wallet by remember { mutableStateOf<BidexWallet?>(null) }
     var socialOrders by remember { mutableStateOf<List<BidexSocialOrder>>(emptyList()) }
+    var adminData by remember { mutableStateOf("") }
     var loading by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf("") }
     var selectedTab by rememberSaveable { mutableStateOf(AppTab.Home.name) }
@@ -117,6 +118,7 @@ private fun BidexApp() {
                     beneficiaries = it.beneficiaries
                     wallet = it.wallet
                     socialOrders = it.socialOrders
+                    adminData = runCatching { SupabaseRepository.loadAdminData() }.getOrDefault("")
                 }
                 .onFailure { errorMessage = it.message ?: "Unable to load your BIDEX account." }
             loading = false
@@ -143,6 +145,7 @@ private fun BidexApp() {
                             beneficiaries = it.beneficiaries
                             wallet = it.wallet
                             socialOrders = it.socialOrders
+                            adminData = runCatching { SupabaseRepository.loadAdminData() }.getOrDefault("")
                         }
                         .onFailure { errorMessage = it.message ?: "Sign in failed. Check your details." }
                     loading = false
@@ -155,6 +158,7 @@ private fun BidexApp() {
                 beneficiaries = dashboard.beneficiaries
                 wallet = dashboard.wallet
                 socialOrders = dashboard.socialOrders
+                scope.launch { adminData = runCatching { SupabaseRepository.loadAdminData() }.getOrDefault("") }
             }
         )
     } else {
@@ -162,7 +166,7 @@ private fun BidexApp() {
         Column(modifier = Modifier.fillMaxSize().background(Paper)) {
             Header(profile?.fullName.orEmpty())
             if (activeTab == AppTab.Home && selectedAction.isEmpty()) {
-                HomeScreen(profile!!, transactions, onAction = { selectedAction = it })
+                HomeScreen(profile!!, transactions, showAdmin = adminData.isNotBlank(), onAction = { selectedAction = it })
             } else {
                 SecondaryScreen(
                     title = if (selectedAction.isNotEmpty()) selectedAction else activeTab.label,
@@ -172,6 +176,7 @@ private fun BidexApp() {
                     beneficiaries = beneficiaries,
                     wallet = wallet,
                     socialOrders = socialOrders,
+                    adminData = adminData,
                     onRefresh = { dashboard ->
                         profile = dashboard.profile
                         transactions = dashboard.transactions
@@ -190,6 +195,7 @@ private fun BidexApp() {
                             beneficiaries = emptyList()
                             wallet = null
                             socialOrders = emptyList()
+                            adminData = ""
                             selectedTab = AppTab.Home.name
                         }
                     }
@@ -605,7 +611,7 @@ private fun Header(accountName: String) {
 }
 
 @Composable
-private fun ColumnScope.HomeScreen(profile: BidexProfile, transactions: List<BidexTransaction>, onAction: (String) -> Unit) {
+private fun ColumnScope.HomeScreen(profile: BidexProfile, transactions: List<BidexTransaction>, showAdmin: Boolean, onAction: (String) -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxHeight(0.78f)
@@ -669,7 +675,7 @@ private fun ColumnScope.HomeScreen(profile: BidexProfile, transactions: List<Bid
             Triple("Marketplace", "▦", "Marketplace"),
             Triple("Utility", "▣", "Utility"),
             Triple("E-SIM", "▤", "E-SIM")
-        )
+        ) + if (showAdmin) listOf(Triple("Admin", "⌘", "Admin")) else emptyList()
         Column(
             modifier = Modifier.padding(horizontal = 20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -728,6 +734,85 @@ private fun ColumnScope.HomeScreen(profile: BidexProfile, transactions: List<Bid
     }
 }
 
+
+@Composable
+private fun AdminDashboardScreen(data: String) {
+    var section by rememberSaveable { mutableStateOf("Users") }
+    val root = remember(data) { runCatching { org.json.JSONObject(data) }.getOrNull() }
+    val tabs = listOf("Users", "Txs", "Fixed deposits", "Rates", "Settings")
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("ADMIN CONSOLE", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            tabs.forEach { tab ->
+                Box(
+                    modifier = Modifier.clip(RoundedCornerShape(5.dp))
+                        .background(if (section == tab) Ink else Soft)
+                        .clickable { section = tab }
+                        .padding(horizontal = 10.dp, vertical = 9.dp)
+                ) {
+                    Text(tab, color = if (section == tab) Paper else Ink, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                }
+            }
+        }
+        if (root == null) {
+            Text("Admin data is unavailable. Refresh your session and try again.", color = Muted, fontSize = 13.sp)
+        } else {
+            when (section) {
+                "Users" -> AdminJsonList(root.optJSONArray("users"), "No users found") { item ->
+                    val name = item.optString("full_name").ifBlank { item.optString("email") }
+                    val state = if (item.optBoolean("frozen")) "FROZEN" else "ACTIVE"
+                    Triple(name, item.optString("email") + " · " + state, NumberFormat.getCurrencyInstance(Locale.US).format(item.optDouble("balance")))
+                }
+                "Txs" -> AdminJsonList(root.optJSONArray("transactions"), "No transactions found") { item ->
+                    Triple(item.optString("description").ifBlank { item.optString("type") },
+                        item.optString("status").uppercase() + " · " + item.optString("created_at").take(10),
+                        (if (item.optString("direction") == "credit") "+" else "−") + NumberFormat.getCurrencyInstance(Locale.US).format(item.optDouble("amount")))
+                }
+                "Fixed deposits" -> AdminJsonList(root.optJSONArray("investments"), "No fixed deposits found") { item ->
+                    Triple("${item.optInt("term_days")}-day fixed deposit", item.optString("status").uppercase() + " · " + item.optString("user_id").take(8),
+                        NumberFormat.getCurrencyInstance(Locale.US).format(item.optDouble("amount")))
+                }
+                "Rates" -> AdminJsonList(root.optJSONArray("rates"), "No currency rates found") { item ->
+                    Triple(item.optString("code") + " · " + item.optString("name"),
+                        "Deposit ${item.optDouble("deposit_rate")} · Withdrawal ${item.optDouble("withdraw_rate")}",
+                        (if (item.optBoolean("deposit_enabled")) "Deposit on" else "Deposit off") + " / " + (if (item.optBoolean("withdraw_enabled")) "Transfer on" else "Transfer off"))
+                }
+                else -> {
+                    val settings = root.optJSONObject("settings")
+                    if (settings == null) Text("Settings are unavailable.", color = Muted, fontSize = 13.sp)
+                    else {
+                        val keys = listOf("deposit_enabled", "withdraw_enabled", "transfer_enabled", "invest_enabled", "store_enabled", "utility_enabled", "esim_enabled",
+                            "deposit_fee_percent", "deposit_fee_flat", "withdraw_fee_percent", "withdraw_fee_flat", "store_markup_percent",
+                            "ngn_deposit_provider", "ngn_withdraw_provider", "foreign_deposit_provider", "foreign_withdraw_provider")
+                        keys.forEach { key ->
+                            val value = settings.opt(key)?.toString()?.takeIf { it != "null" } ?: "—"
+                            DataRow(key.replace("_", " ").uppercase(), value, "")
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AdminJsonList(
+    items: org.json.JSONArray?,
+    emptyMessage: String,
+    row: (org.json.JSONObject) -> Triple<String, String, String>
+) {
+    if (items == null || items.length() == 0) {
+        Text(emptyMessage, color = Muted, fontSize = 13.sp)
+        return
+    }
+    Text("${items.length()} RECORDS", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+    for (index in 0 until items.length()) {
+        val item = items.optJSONObject(index) ?: continue
+        val (title, subtitle, value) = row(item)
+        DataRow(title, subtitle, value)
+    }
+}
+
 @Composable
 private fun ActionTile(label: String, glyph: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Column(
@@ -761,6 +846,7 @@ private fun ColumnScope.SecondaryScreen(
     beneficiaries: List<BidexBeneficiary>,
     wallet: BidexWallet?,
     socialOrders: List<BidexSocialOrder>,
+    adminData: String,
     onRefresh: (BidexDashboard) -> Unit,
     onBack: () -> Unit,
     onSignOut: () -> Unit
@@ -803,6 +889,7 @@ private fun ColumnScope.SecondaryScreen(
         Box(Modifier.fillMaxWidth().height(1.dp).background(Rule))
         Spacer(Modifier.height(18.dp))
         when (title) {
+            "Admin" -> AdminDashboardScreen(adminData)
             "History" -> {
                 Text("TRANSACTION HISTORY", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 if (transactions.isEmpty()) EmptyState("No transactions yet", "Your account activity will appear here.")
