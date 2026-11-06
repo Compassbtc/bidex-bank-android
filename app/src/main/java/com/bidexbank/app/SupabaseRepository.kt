@@ -242,7 +242,7 @@ object SupabaseRepository {
         }
     }
 
-    suspend fun internalTransfer(email: String, amount: Double, pin: String, note: String): BidexDashboard {
+    suspend fun internalTransfer(email: String, amount: Double, pin: String, note: String) {
         require(email.isNotBlank() && email.contains("@")) { "Enter the recipient's BIDEX email." }
         require(amount.isFinite() && amount > 0) { "Enter a valid transfer amount." }
         require(pin.matches(Regex("[0-9]{4}"))) { "PIN must be exactly 4 digits." }
@@ -253,10 +253,9 @@ object SupabaseRepository {
             .put("_note", note.trim())
             .toString()
         authenticatedRpc("internal_transfer", payload)
-        return loadDashboard()
     }
 
-    suspend fun subscribeInvestment(amount: Double, termDays: Int, pin: String): BidexDashboard {
+    suspend fun subscribeInvestment(amount: Double, termDays: Int, pin: String) {
         require(amount.isFinite() && amount >= 100) { "The minimum investment is $100." }
         require(termDays in listOf(90, 180, 365)) { "Select a valid investment term." }
         require(pin.matches(Regex("[0-9]{4}"))) { "PIN must be exactly 4 digits." }
@@ -266,10 +265,9 @@ object SupabaseRepository {
             .put("_pin", pin)
             .toString()
         authenticatedRpc("subscribe_investment", payload)
-        return loadDashboard()
     }
 
-    suspend fun withdrawInvestment(investmentId: String, pin: String): BidexDashboard {
+    suspend fun withdrawInvestment(investmentId: String, pin: String) {
         require(investmentId.isNotBlank()) { "Investment reference is missing." }
         require(pin.matches(Regex("[0-9]{4}"))) { "Enter your 4-digit transaction PIN." }
         val payload = org.json.JSONObject()
@@ -277,7 +275,6 @@ object SupabaseRepository {
             .put("_pin", pin)
             .toString()
         authenticatedRpc("withdraw_investment", payload)
-        return loadDashboard()
     }
 
     private suspend fun authenticatedRpc(function: String, payload: String): String = withContext(Dispatchers.IO) {
