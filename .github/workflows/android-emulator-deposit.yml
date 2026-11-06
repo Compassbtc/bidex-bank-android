@@ -153,6 +153,33 @@ jobs:
             with open("artifacts/deposit-screen.xml", "wb") as f:
                 f.write(ET.tostring(last_root, encoding="utf-8"))
             print("Captured authenticated Deposit screen.")
+
+            # Exercise the native Crypto tab and its authenticated wallet API.
+            crypto_label = next((n for n in nodes(last_root) if n.attrib.get("text", "").strip().upper() == "CRYPTO"), None)
+            if crypto_label is None:
+                raise RuntimeError("Crypto tab was not found on the native Deposit screen.")
+            crypto = next((n for n in nodes(last_root) if n.attrib.get("clickable") == "true" and n.attrib.get("bounds") == crypto_label.attrib.get("bounds")), crypto_label)
+            tap_node(crypto)
+            deadline = time.time() + 75
+            wallet_address = None
+            while time.time() < deadline:
+                time.sleep(3)
+                last_root = dump()
+                crypto_texts = [(n.attrib.get("text", "") or n.attrib.get("content-desc", "")).strip() for n in nodes(last_root)]
+                wallet_address = next((t for t in crypto_texts if __import__("re").fullmatch(r"[1-9A-HJ-NP-Za-km-z]{32,44}", t)), None)
+                if wallet_address and any(t.upper() == "SOLANA NETWORK" for t in crypto_texts):
+                    break
+                if any("wallet service is not configured" in t.lower() or "wallet address unavailable" in t.lower() for t in crypto_texts):
+                    raise RuntimeError("Native Crypto tab could not obtain a Solana wallet: " + " | ".join(crypto_texts))
+            if not wallet_address:
+                raise RuntimeError("Native Crypto tab did not receive a Solana wallet address from the backend.")
+            time.sleep(8)  # allow the authenticated Solana deposit scanner to run once
+            last_root = dump()
+            with open("artifacts/crypto-deposit-screen.png", "wb") as f:
+                f.write(subprocess.run(["adb", "exec-out", "screencap", "-p"], check=True, capture_output=True).stdout)
+            with open("artifacts/crypto-deposit-screen.xml", "wb") as f:
+                f.write(ET.tostring(last_root, encoding="utf-8"))
+            print("Captured native Crypto screen and confirmed a Solana wallet address.")
             PY
         env:
           TEST_EMAIL: ${{ secrets.BIDEX_TEST_EMAIL }}
