@@ -3,6 +3,8 @@ package com.bidexbank.app
 import android.os.Bundle
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -177,6 +179,7 @@ private fun BidexApp() {
                     wallet = wallet,
                     socialOrders = socialOrders,
                     adminData = adminData,
+                    onAdminRefresh = { scope.launch { adminData = runCatching { SupabaseRepository.loadAdminData() }.getOrDefault(adminData) } },
                     onRefresh = { dashboard ->
                         profile = dashboard.profile
                         transactions = dashboard.transactions
@@ -736,80 +739,257 @@ private fun ColumnScope.HomeScreen(profile: BidexProfile, transactions: List<Bid
 
 
 @Composable
-private fun AdminDashboardScreen(data: String) {
+private fun AdminDashboardScreen(data: String, onRefresh: () -> Unit) {
     var section by rememberSaveable { mutableStateOf("Users") }
     val root = remember(data) { runCatching { org.json.JSONObject(data) }.getOrNull() }
+    val scope = rememberCoroutineScope()
+    var busy by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf("") }
+    var selectedUser by remember { mutableStateOf<org.json.JSONObject?>(null) }
+    var selectedTransaction by remember { mutableStateOf<org.json.JSONObject?>(null) }
+    var selectedInvestment by remember { mutableStateOf<org.json.JSONObject?>(null) }
+    var selectedRate by remember { mutableStateOf<org.json.JSONObject?>(null) }
+    var amount by remember { mutableStateOf("") }
+    var note by remember { mutableStateOf("") }
+    var pin by remember { mutableStateOf("") }
+    var rateCode by remember { mutableStateOf("") }
+    var rateName by remember { mutableStateOf("") }
+    var rateSymbol by remember { mutableStateOf("") }
+    var depositRate by remember { mutableStateOf("") }
+    var withdrawRate by remember { mutableStateOf("") }
+    var depositEnabled by remember { mutableStateOf(true) }
+    var withdrawEnabled by remember { mutableStateOf(true) }
+    var confirmDelete by remember { mutableStateOf(false) }
     val tabs = listOf("Users", "Txs", "Fixed deposits", "Rates", "Settings")
+    fun runAction(payload: org.json.JSONObject, success: String, close: (() -> Unit)? = null) {
+        if (busy) return
+        scope.launch {
+            busy = true
+            message = ""
+            runCatching { SupabaseRepository.performAdminAction(payload) }
+                .onSuccess {
+                    message = success
+                    close?.invoke()
+                    onRefresh()
+                }
+                .onFailure { message = it.message ?: "Admin action failed." }
+            busy = false
+        }
+    }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("ADMIN CONSOLE", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+            Text("ADMIN CONSOLE", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+            TextButton(onClick = onRefresh, enabled = !busy) { Text("Refresh", color = Ink) }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
             tabs.forEach { tab ->
-                Box(
-                    modifier = Modifier.clip(RoundedCornerShape(5.dp))
-                        .background(if (section == tab) Ink else Soft)
-                        .clickable { section = tab }
-                        .padding(horizontal = 10.dp, vertical = 9.dp)
-                ) {
+                Box(Modifier.clip(RoundedCornerShape(5.dp)).background(if (section == tab) Ink else Soft)
+                    .clickable { section = tab }.padding(horizontal = 10.dp, vertical = 9.dp)) {
                     Text(tab, color = if (section == tab) Paper else Ink, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
         }
+        if (message.isNotBlank()) Text(message, color = Muted, fontSize = 12.sp)
         if (root == null) {
             Text("Admin data is unavailable. Refresh your session and try again.", color = Muted, fontSize = 13.sp)
-        } else {
-            when (section) {
-                "Users" -> AdminJsonList(root.optJSONArray("users"), "No users found") { item ->
-                    val name = item.optString("full_name").ifBlank { item.optString("email") }
-                    val state = if (item.optBoolean("frozen")) "FROZEN" else "ACTIVE"
-                    Triple(name, item.optString("email") + " · " + state, NumberFormat.getCurrencyInstance(Locale.US).format(item.optDouble("balance")))
-                }
-                "Txs" -> AdminJsonList(root.optJSONArray("transactions"), "No transactions found") { item ->
-                    Triple(item.optString("description").ifBlank { item.optString("type") },
-                        item.optString("status").uppercase() + " · " + item.optString("created_at").take(10),
-                        (if (item.optString("direction") == "credit") "+" else "−") + NumberFormat.getCurrencyInstance(Locale.US).format(item.optDouble("amount")))
-                }
-                "Fixed deposits" -> AdminJsonList(root.optJSONArray("investments"), "No fixed deposits found") { item ->
-                    Triple("${item.optInt("term_days")}-day fixed deposit", item.optString("status").uppercase() + " · " + item.optString("user_id").take(8),
-                        NumberFormat.getCurrencyInstance(Locale.US).format(item.optDouble("amount")))
-                }
-                "Rates" -> AdminJsonList(root.optJSONArray("rates"), "No currency rates found") { item ->
-                    Triple(item.optString("code") + " · " + item.optString("name"),
-                        "Deposit ${item.optDouble("deposit_rate")} · Withdrawal ${item.optDouble("withdraw_rate")}",
-                        (if (item.optBoolean("deposit_enabled")) "Deposit on" else "Deposit off") + " / " + (if (item.optBoolean("withdraw_enabled")) "Transfer on" else "Transfer off"))
-                }
-                else -> {
-                    val settings = root.optJSONObject("settings")
-                    if (settings == null) Text("Settings are unavailable.", color = Muted, fontSize = 13.sp)
-                    else {
-                        val keys = listOf("deposit_enabled", "withdraw_enabled", "transfer_enabled", "invest_enabled", "store_enabled", "utility_enabled", "esim_enabled",
-                            "deposit_fee_percent", "deposit_fee_flat", "withdraw_fee_percent", "withdraw_fee_flat", "store_markup_percent",
-                            "ngn_deposit_provider", "ngn_withdraw_provider", "foreign_deposit_provider", "foreign_withdraw_provider")
-                        keys.forEach { key ->
-                            val value = settings.opt(key)?.toString()?.takeIf { it != "null" } ?: "—"
-                            DataRow(key.replace("_", " ").uppercase(), value, "")
-                        }
+        } else when (section) {
+            "Users" -> {
+                val users = root.optJSONArray("users")
+                Text("${users?.length() ?: 0} ACCOUNTS", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                if (users == null || users.length() == 0) Text("No users found", color = Muted)
+                else for (i in 0 until users.length()) {
+                    val user = users.optJSONObject(i) ?: continue
+                    val frozen = user.optBoolean("frozen")
+                    Column(Modifier.fillMaxWidth().clickable {
+                        selectedUser = user
+                        amount = ""; note = ""; pin = ""
+                    }) {
+                        DataRow(user.optString("full_name").ifBlank { user.optString("email") },
+                            user.optString("email") + " · " + if (frozen) "FROZEN" else "ACTIVE",
+                            NumberFormat.getCurrencyInstance(Locale.US).format(user.optDouble("balance")))
                     }
+                }
+            }
+            "Txs" -> {
+                val txs = root.optJSONArray("transactions")
+                Text("${txs?.length() ?: 0} TRANSACTIONS", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                if (txs == null || txs.length() == 0) Text("No transactions found", color = Muted)
+                else for (i in 0 until txs.length()) {
+                    val tx = txs.optJSONObject(i) ?: continue
+                    Column(Modifier.fillMaxWidth().clickable { selectedTransaction = tx }) {
+                        DataRow(tx.optString("description").ifBlank { tx.optString("type") },
+                            tx.optString("status").uppercase() + " · " + tx.optString("created_at").take(10),
+                            NumberFormat.getCurrencyInstance(Locale.US).format(tx.optDouble("amount")))
+                    }
+                }
+            }
+            "Fixed deposits" -> {
+                val investments = root.optJSONArray("investments")
+                Text("${investments?.length() ?: 0} FIXED DEPOSITS", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                if (investments == null || investments.length() == 0) Text("No fixed deposits found", color = Muted)
+                else for (i in 0 until investments.length()) {
+                    val item = investments.optJSONObject(i) ?: continue
+                    Column(Modifier.fillMaxWidth().clickable { selectedInvestment = item; confirmDelete = false }) {
+                        DataRow("${item.optInt("term_days")}-day fixed deposit",
+                            item.optString("status").uppercase() + " · " + item.optString("user_id").take(8),
+                            NumberFormat.getCurrencyInstance(Locale.US).format(item.optDouble("amount")))
+                    }
+                }
+            }
+            "Rates" -> {
+                val rates = root.optJSONArray("rates")
+                Text("CURRENCY AVAILABILITY & RATES", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                Button(onClick = {
+                    selectedRate = null; rateCode = ""; rateName = ""; rateSymbol = ""
+                    depositRate = ""; withdrawRate = ""; depositEnabled = true; withdrawEnabled = true
+                }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("Add currency") }
+                if (rates != null) for (i in 0 until rates.length()) {
+                    val rate = rates.optJSONObject(i) ?: continue
+                    Column(Modifier.fillMaxWidth().clickable {
+                        selectedRate = rate
+                        rateCode = rate.optString("code"); rateName = rate.optString("name"); rateSymbol = rate.optString("symbol")
+                        depositRate = rate.optString("deposit_rate"); withdrawRate = rate.optString("withdraw_rate")
+                        depositEnabled = rate.optBoolean("deposit_enabled"); withdrawEnabled = rate.optBoolean("withdraw_enabled")
+                    }) {
+                        DataRow(rate.optString("code") + " · " + rate.optString("name"),
+                            "Deposit ${rate.optDouble("deposit_rate")} · Withdrawal ${rate.optDouble("withdraw_rate")}",
+                            "EDIT")
+                    }
+                }
+            }
+            else -> {
+                val settings = root.optJSONObject("settings")
+                if (settings == null) Text("Settings are unavailable.", color = Muted)
+                else {
+                    val switches = listOf("deposit_enabled" to "Deposits", "withdraw_enabled" to "Withdrawals",
+                        "transfer_enabled" to "Transfers", "invest_enabled" to "Investments",
+                        "store_enabled" to "Marketplace", "utility_enabled" to "Utility", "esim_enabled" to "E-SIM")
+                    switches.forEach { (key, label) ->
+                        val enabled = settings.optBoolean(key)
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                            Column(Modifier.weight(1f)) {
+                                Text(label, color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                                Text(if (enabled) "Enabled for customers" else "Paused for customers", color = Muted, fontSize = 11.sp)
+                            }
+                            Button(onClick = { runAction(org.json.JSONObject().put("action", "update_settings").put("patch", org.json.JSONObject().put(key, !enabled)), "$label ${if (!enabled) "enabled" else "paused"}") }, enabled = !busy) {
+                                Text(if (enabled) "Turn off" else "Turn on")
+                            }
+                        }
+                        Box(Modifier.fillMaxWidth().height(1.dp).background(Rule))
+                    }
+                    val feeKeys = listOf("deposit_fee_percent", "deposit_fee_flat", "withdraw_fee_percent", "withdraw_fee_flat",
+                        "store_markup_percent", "vtpass_airtime_markup_percent", "vtpass_data_markup_percent",
+                        "vtpass_pin_markup_percent", "esim_markup_percent", "activestore_markup_percent",
+                        "betting_markup_percent", "service_ngn_rate")
+                    feeKeys.forEach { key -> DataRow(key.replace("_", " ").uppercase(), "Current setting", settings.opt(key)?.toString() ?: "—") }
+                    val providerKeys = listOf("ngn_deposit_provider", "ngn_withdraw_provider", "foreign_deposit_provider", "foreign_withdraw_provider")
+                    providerKeys.forEach { key ->
+                        DataRow(key.replace("_", " ").uppercase(), "Provider setting", settings.optString(key))
+                    }
+                    Text("Feature switches can be changed here. Fee and provider values are displayed for reference.", color = Muted, fontSize = 11.sp)
                 }
             }
         }
     }
-}
 
-@Composable
-private fun AdminJsonList(
-    items: org.json.JSONArray?,
-    emptyMessage: String,
-    row: (org.json.JSONObject) -> Triple<String, String, String>
-) {
-    if (items == null || items.length() == 0) {
-        Text(emptyMessage, color = Muted, fontSize = 13.sp)
-        return
+    selectedUser?.let { user ->
+        AlertDialog(
+            onDismissRequest = { if (!busy) selectedUser = null },
+            title = { Text(user.optString("full_name").ifBlank { user.optString("email") }) },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(user.optString("email") + " · " + NumberFormat.getCurrencyInstance(Locale.US).format(user.optDouble("balance")), color = Muted, fontSize = 12.sp)
+                    OutlinedTextField(value = amount, onValueChange = { amount = it }, label = { Text("Amount in USD") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
+                    OutlinedTextField(value = note, onValueChange = { note = it }, label = { Text("History note (optional)") }, singleLine = true)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(enabled = !busy, onClick = {
+                            val v = amount.toDoubleOrNull()
+                            if (v == null || v <= 0) message = "Enter an amount greater than zero."
+                            else runAction(org.json.JSONObject().put("action", "adjust_balance").put("user_id", user.optString("id")).put("amount", v).put("note", note), "Account funded")
+                        }, modifier = Modifier.weight(1f)) { Text("Fund") }
+                        Button(enabled = !busy, onClick = {
+                            val v = amount.toDoubleOrNull()
+                            if (v == null || v <= 0) message = "Enter an amount greater than zero."
+                            else runAction(org.json.JSONObject().put("action", "adjust_balance").put("user_id", user.optString("id")).put("amount", -v).put("note", note), "Account debited")
+                        }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = Soft, contentColor = Ink)) { Text("Defund") }
+                    }
+                    Button(enabled = !busy, modifier = Modifier.fillMaxWidth(), onClick = {
+                        runAction(org.json.JSONObject().put("action", "set_frozen").put("user_id", user.optString("id")).put("frozen", !user.optBoolean("frozen")), if (user.optBoolean("frozen")) "Account unfrozen" else "Account frozen")
+                    }) { Text(if (user.optBoolean("frozen")) "Unfreeze account" else "Freeze account") }
+                    OutlinedTextField(value = pin, onValueChange = { pin = it.filter(Char::isDigit).take(4) }, label = { Text("New 4-digit transaction PIN") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword), singleLine = true)
+                    Button(enabled = !busy && pin.length == 4, modifier = Modifier.fillMaxWidth(), onClick = {
+                        runAction(org.json.JSONObject().put("action", "reset_pin").put("user_id", user.optString("id")).put("pin", pin), "PIN reset")
+                    }) { Text("Reset transaction PIN") }
+                    Button(enabled = !busy, modifier = Modifier.fillMaxWidth(), onClick = {
+                        runAction(org.json.JSONObject().put("action", "reset_ngn_account").put("user_id", user.optString("id")), "NGN virtual account reset")
+                    }) { Text("Reset NGN account") }
+                    Button(enabled = !busy, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFB00020)), onClick = {
+                        runAction(org.json.JSONObject().put("action", "delete_user").put("user_id", user.optString("id")), "User account deleted") { selectedUser = null }
+                    }) { Text("Delete user account") }
+                }
+            },
+            confirmButton = { TextButton(onClick = { selectedUser = null }, enabled = !busy) { Text("Close") } }
+        )
     }
-    Text("${items.length()} RECORDS", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-    for (index in 0 until items.length()) {
-        val item = items.optJSONObject(index) ?: continue
-        val (title, subtitle, value) = row(item)
-        DataRow(title, subtitle, value)
+    selectedTransaction?.let { tx ->
+        AlertDialog(
+            onDismissRequest = { if (!busy) selectedTransaction = null },
+            title = { Text("Manage transaction") },
+            text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(tx.optString("description").ifBlank { tx.optString("type") }, color = Ink)
+                Text("Current status: ${tx.optString("status")}", color = Muted, fontSize = 12.sp)
+                listOf("pending", "completed", "declined", "cancelled", "failed").forEach { status ->
+                    Button(enabled = !busy, modifier = Modifier.fillMaxWidth(), onClick = {
+                        runAction(org.json.JSONObject().put("action", "set_transaction_status").put("transaction_id", tx.optString("id")).put("status", status), "Transaction status set to $status") { selectedTransaction = null }
+                    }) { Text("Set $status") }
+                }
+                Button(enabled = !busy, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFB00020)), onClick = {
+                    runAction(org.json.JSONObject().put("action", "delete_transaction").put("transaction_id", tx.optString("id")), "Transaction deleted") { selectedTransaction = null }
+                }) { Text("Delete transaction") }
+            } },
+            confirmButton = { TextButton(onClick = { selectedTransaction = null }, enabled = !busy) { Text("Close") } }
+        )
+    }
+    selectedInvestment?.let { item ->
+        AlertDialog(
+            onDismissRequest = { if (!busy) selectedInvestment = null },
+            title = { Text("Delete fixed deposit?") },
+            text = { Text("${NumberFormat.getCurrencyInstance(Locale.US).format(item.optDouble("amount"))} · ${item.optString("status")}. This permanently removes the investment. The web app does not issue a refund.", color = Muted) },
+            confirmButton = { TextButton(enabled = !busy, onClick = {
+                runAction(org.json.JSONObject().put("action", "delete_investment").put("investment_id", item.optString("id")), "Fixed deposit deleted") { selectedInvestment = null }
+            }) { Text("Delete") } },
+            dismissButton = { TextButton(onClick = { selectedInvestment = null }, enabled = !busy) { Text("Cancel") } }
+        )
+    }
+    if (selectedRate != null || (section == "Rates" && rateCode.isEmpty() && rateName.isEmpty() && depositRate.isEmpty() && withdrawRate.isEmpty() && rateSymbol.isEmpty() && selectedRate == null && false)) {
+        AlertDialog(
+            onDismissRequest = { if (!busy) selectedRate = null },
+            title = { Text(if (selectedRate == null) "Add currency" else "Edit ${rateCode}") },
+            text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                OutlinedTextField(value = rateCode, onValueChange = { rateCode = it.uppercase().take(8) }, label = { Text("Currency code") }, enabled = selectedRate == null, singleLine = true)
+                OutlinedTextField(value = rateName, onValueChange = { rateName = it }, label = { Text("Currency name") }, singleLine = true)
+                OutlinedTextField(value = rateSymbol, onValueChange = { rateSymbol = it }, label = { Text("Currency symbol") }, singleLine = true)
+                OutlinedTextField(value = depositRate, onValueChange = { depositRate = it }, label = { Text("Deposit rate per USD") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
+                OutlinedTextField(value = withdrawRate, onValueChange = { withdrawRate = it }, label = { Text("Withdrawal rate per USD") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(checked = depositEnabled, onCheckedChange = { depositEnabled = it }, enabled = !busy)
+                    Text("Available for deposits", color = Ink, fontSize = 12.sp)
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(checked = withdrawEnabled, onCheckedChange = { withdrawEnabled = it }, enabled = !busy)
+                    Text("Available for transfers", color = Ink, fontSize = 12.sp)
+                }
+                if (selectedRate != null) TextButton(enabled = !busy, onClick = {
+                    runAction(org.json.JSONObject().put("action", "delete_currency").put("code", rateCode), "Currency deleted") { selectedRate = null }
+                }) { Text("Delete currency", color = Color(0xFFB00020)) }
+            } },
+            confirmButton = { TextButton(enabled = !busy, onClick = {
+                val d = depositRate.toDoubleOrNull(); val w = withdrawRate.toDoubleOrNull()
+                if (rateCode.isBlank() || rateName.isBlank() || rateSymbol.isBlank() || d == null || w == null || d <= 0 || w <= 0) message = "Enter valid currency details and rates."
+                else runAction(org.json.JSONObject().put("action", "set_fx_rate").put("code", rateCode).put("name", rateName).put("symbol", rateSymbol).put("deposit_rate", d).put("withdraw_rate", w).put("deposit_enabled", depositEnabled).put("withdraw_enabled", withdrawEnabled), "Currency rates saved") { selectedRate = null }
+            }) { Text("Save") } },
+            dismissButton = { TextButton(enabled = !busy, onClick = { selectedRate = null }) { Text("Cancel") } }
+        )
     }
 }
 
@@ -847,6 +1027,7 @@ private fun ColumnScope.SecondaryScreen(
     wallet: BidexWallet?,
     socialOrders: List<BidexSocialOrder>,
     adminData: String,
+    onAdminRefresh: () -> Unit,
     onRefresh: (BidexDashboard) -> Unit,
     onBack: () -> Unit,
     onSignOut: () -> Unit
@@ -889,7 +1070,7 @@ private fun ColumnScope.SecondaryScreen(
         Box(Modifier.fillMaxWidth().height(1.dp).background(Rule))
         Spacer(Modifier.height(18.dp))
         when (title) {
-            "Admin" -> AdminDashboardScreen(adminData)
+            "Admin" -> AdminDashboardScreen(adminData, onAdminRefresh)
             "History" -> {
                 Text("TRANSACTION HISTORY", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 if (transactions.isEmpty()) EmptyState("No transactions yet", "Your account activity will appear here.")
