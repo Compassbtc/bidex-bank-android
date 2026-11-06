@@ -2,6 +2,7 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
+    id("org.jetbrains.kotlin.plugin.serialization")
 }
 
 android {
@@ -12,8 +13,13 @@ android {
         applicationId = "com.bidexbank.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.1.0"
+
+        // Supabase URL and publishable key are public client configuration.
+        // Never put a service-role key or provider secret in this APK.
+        buildConfigField("String", "SUPABASE_URL", "\"https://oazghlxerfvghbtpdine.supabase.co\"")
+        buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", "\"sb_publishable_zjp4Sbxi6nbBfBfwWyazcw_lxiV_-i1\"")
     }
 
     // Release credentials are supplied only by the CI environment.
@@ -50,6 +56,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     compileOptions {
@@ -74,5 +81,12 @@ dependencies {
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
+
+    // Supabase Kotlin client; 3.0.1 supports this repository's Kotlin 2.0.21 toolchain.
+    implementation(platform("io.github.jan-tennert.supabase:bom:3.0.1"))
+    implementation("io.github.jan-tennert.supabase:auth-kt")
+    implementation("io.github.jan-tennert.supabase:postgrest-kt")
+    implementation("io.ktor:ktor-client-android:3.0.1")
+
     debugImplementation("androidx.compose.ui:ui-tooling")
 }
