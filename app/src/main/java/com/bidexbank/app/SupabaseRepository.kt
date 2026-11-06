@@ -2,13 +2,15 @@ package com.bidexbank.app
 
 import io.github.jan.supabase.createSupabaseClient
 import io.github.jan.supabase.auth.Auth
+import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.providers.builtin.Email
-import io.github.jan.supabase.postgrest.Postgrest
-import io.github.jan.supabase.postgrest.from
-import io.github.jan.supabase.postgrest.query.Columns
-import io.github.jan.supabase.postgrest.query.filter.eq
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import java.net.HttpURLConnection
+import java.net.URL
 
 @Serializable
 data class BidexProfile(
@@ -30,6 +32,7 @@ data class BidexTransaction(
     @SerialName("created_at") val createdAt: String
 )
 
+@Serializable
 data class BidexDashboard(
     val profile: BidexProfile,
     val transactions: List<BidexTransaction>
@@ -41,8 +44,9 @@ object SupabaseRepository {
         supabaseKey = BuildConfig.SUPABASE_PUBLISHABLE_KEY
     ) {
         install(Auth)
-        install(Postgrest)
     }
+
+    private val json = Json { ignoreUnknownKeys = true }
 
     fun currentUserId(): String? = client.auth.getCurrentSessionOrNull()?.user?.id
 
@@ -52,24 +56,37 @@ object SupabaseRepository {
             this.email = email
             this.password = password
         }
-        val userId = currentUserId() ?: error("Login succeeded but no user session was returned.")
-        return loadDashboard(userId)
+        return loadDashboard()
     }
 
-    suspend fun loadDashboard(userId: String): BidexDashboard {
-        val profile = client.from("profiles")
-            .select(columns = Columns.list("id,full_name,email,balance,frozen")) {
-                filter { eq("id", userId) }
-            }
-            .decodeSingle<BidexProfile>()
+    suspend fun loadDashboard(): BidexDashboard = withContext(Dispatchers.IO) {
+        val accessToken = client.auth.getCurrentSessionOrNull()?.accessToken
+            ?: error("Your session has expired. Please sign in again.")
 
-        val transactions = client.from("transactions")
-            .select(columns = Columns.list("id,type,direction,amount,status,description,created_at")) {
-                filter { eq("user_id", userId) }
-            }
-            .decodeList<BidexTransaction>()
+        val connection = (URL("${BuildConfig.API_BASE_URL}/api/native/v1/dashboard")
+            .openConnection() as HttpURLConnection).apply {
+            requestMethod = "GET"
+            connectTimeout = 15_000
+            readTimeout = 20_000
+            setRequestProperty("Accept", "application/json")
+            setRequestProperty("Authorization", "Bearer $accessToken")
+        }
 
-        return BidexDashboard(profile, transactions)
+        try {
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val responseText = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+            if (status !in 200..299) {
+                val message = runCatching {
+                    json.parseToJsonElement(responseText)
+                        .jsonObject["message"]?.toString()?.trim('"')
+                }.getOrNull()
+                error(message ?: "Account service returned HTTP $status.")
+            }
+            json.decodeFromString<BidexDashboard>(responseText)
+        } finally {
+            connection.disconnect()
+        }
     }
 
     suspend fun signOut() {
