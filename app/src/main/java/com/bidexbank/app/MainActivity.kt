@@ -2,8 +2,12 @@ package com.bidexbank.app
 
 import android.os.Bundle
 import android.content.Intent
+import android.content.ClipboardManager
+import android.content.ClipData
 import android.net.Uri
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
@@ -64,6 +68,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -1124,6 +1129,7 @@ private fun ColumnScope.SecondaryScreen(
         Spacer(Modifier.height(18.dp))
         when (title) {
             "Admin" -> AdminDashboardScreen(adminData, onAdminRefresh)
+            "Deposit" -> NativeDepositScreen(profile, onRefresh)
             "History" -> {
                 Text("TRANSACTION HISTORY", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 if (transactions.isEmpty()) EmptyState("No transactions yet", "Your account activity will appear here.")
@@ -1370,6 +1376,375 @@ private fun ColumnScope.SecondaryScreen(
         Spacer(Modifier.height(24.dp))
         Text("Back", color = Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clickable { onBack() })
     }
+}
+
+
+private data class DepositCurrency(val code: String, val name: String, val symbol: String, val rate: Double)
+
+@Composable
+private fun NativeDepositScreen(profile: BidexProfile, onRefresh: (BidexDashboard) -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var currencies by remember { mutableStateOf<List<DepositCurrency>>(emptyList()) }
+    var settings by remember { mutableStateOf<org.json.JSONObject?>(null) }
+    var selectedCurrency by rememberSaveable { mutableStateOf("USD") }
+    var activeTab by rememberSaveable { mutableStateOf("fiat") }
+    var amount by rememberSaveable { mutableStateOf("") }
+    var menuExpanded by remember { mutableStateOf(false) }
+    var loading by remember { mutableStateOf(true) }
+    var busy by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf("") }
+    var success by remember { mutableStateOf(false) }
+    var pendingTxRef by rememberSaveable { mutableStateOf("") }
+    var transfer by remember { mutableStateOf<org.json.JSONObject?>(null) }
+    var ngnAccount by remember { mutableStateOf<org.json.JSONObject?>(null) }
+    var idNumber by rememberSaveable { mutableStateOf("") }
+    var walletAddress by remember { mutableStateOf("") }
+    var bridgeAccount by remember { mutableStateOf<org.json.JSONObject?>(null) }
+    var bridgeVerification by remember { mutableStateOf<org.json.JSONObject?>(null) }
+    var bridgeError by remember { mutableStateOf("") }
+    var bridgeLoading by remember { mutableStateOf(false) }
+    var cryptoNotice by remember { mutableStateOf("") }
+
+    fun copy(value: String, label: String) {
+        if (value.isBlank()) return
+        val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as ClipboardManager
+        clipboard.setPrimaryClip(ClipData.newPlainText(label, value))
+        message = label + " copied"
+        success = true
+    }
+    fun openUrl(url: String) {
+        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+            .onFailure { message = "Could not open the requested page."; success = false }
+    }
+    suspend fun refreshDashboard() {
+        runCatching { SupabaseRepository.loadDashboard() }.onSuccess(onRefresh)
+    }
+    suspend fun checkPayment(txRef: String) {
+        val result = SupabaseRepository.depositAction("check_payment", org.json.JSONObject().put("txRef", txRef))
+        if (result.optBoolean("ok")) {
+            pendingTxRef = ""
+            transfer = null
+            amount = ""
+            message = "Payment received — your USD balance has been topped up."
+            success = true
+            refreshDashboard()
+        } else {
+            message = result.optString("error").ifBlank { "Payment is not confirmed yet. Please check again shortly." }
+            success = false
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        loading = true
+        runCatching { SupabaseRepository.loadDepositConfig() }.onSuccess { data ->
+            settings = data.optJSONObject("settings")
+            ngnAccount = data.optJSONObject("virtualAccount")
+            val rows = data.optJSONArray("rates")
+            val parsed = mutableListOf<DepositCurrency>()
+            if (rows != null) for (i in 0 until rows.length()) {
+                val row = rows.optJSONObject(i) ?: continue
+                if (!row.optBoolean("deposit_enabled", true)) continue
+                val code = row.optString("code").uppercase()
+                val rate = row.optDouble("deposit_rate", 0.0)
+                if (code.isNotBlank() && rate > 0) parsed.add(DepositCurrency(code, row.optString("name", code), row.optString("symbol", code), rate))
+            }
+            val order = listOf("USD", "EUR", "GBP", "NGN", "BRL", "MXN", "COP")
+            currencies = parsed.sortedBy { val index = order.indexOf(it.code); if (index < 0) 99 else index }
+            if (parsed.none { it.code == selectedCurrency }) selectedCurrency = currencies.firstOrNull()?.code ?: "USD"
+        }.onFailure {
+            message = it.message ?: "Unable to load deposit options."
+            success = false
+        }
+        loading = false
+    }
+
+    LaunchedEffect(activeTab) {
+        if (activeTab == "crypto" && walletAddress.isBlank()) {
+            runCatching { SupabaseRepository.depositAction("wallet") }
+                .onSuccess { walletAddress = it.optString("address") }
+                .onFailure { cryptoNotice = it.message ?: "Wallet address unavailable." }
+        }
+    }
+    LaunchedEffect(activeTab, walletAddress) {
+        if (activeTab != "crypto" || walletAddress.isBlank()) return@LaunchedEffect
+        while (true) {
+            delay(5000)
+            runCatching { SupabaseRepository.depositAction("sync_crypto") }.onSuccess { result ->
+                if (result.optInt("credited") > 0) {
+                    cryptoNotice = "Crypto received — $" + String.format(Locale.US, "%.2f", result.optDouble("usd")) + " added to your balance."
+                    refreshDashboard()
+                }
+            }
+        }
+    }
+    LaunchedEffect(ngnAccount?.optString("account_number")) {
+        if (ngnAccount == null) return@LaunchedEffect
+        while (true) {
+            delay(20_000)
+            runCatching { SupabaseRepository.depositAction("sync_virtual_account") }.onSuccess { result ->
+                if (result.optInt("credited") > 0) {
+                    message = "Naira deposit received — your balance has been topped up."
+                    success = true
+                    refreshDashboard()
+                }
+            }
+        }
+    }
+
+    val selected = currencies.firstOrNull { it.code == selectedCurrency }
+    val isNgn = selectedCurrency == "NGN"
+    val entered = amount.toDoubleOrNull() ?: 0.0
+    val validAmount = entered.isFinite() && entered > 0
+    val rate = selected?.rate ?: 1.0
+    val feePercent = settings?.optDouble("deposit_fee_percent", 0.0) ?: 0.0
+    val feeFlat = settings?.optDouble("deposit_fee_flat", 0.0) ?: 0.0
+    val fee = if (validAmount && !isNgn) entered * feePercent / 100.0 + feeFlat else 0.0
+    val paymentUsd = if (isNgn) if (rate > 0) entered / rate else 0.0 else entered + fee
+    val payAmount = if (isNgn) entered else paymentUsd * rate
+    val foreignProvider = settings?.optString("foreign_deposit_provider", "bridge") ?: "bridge"
+    val ngnProvider = settings?.optString("ngn_deposit_provider", "flutterwave") ?: "flutterwave"
+    val useBridge = !isNgn && foreignProvider != "flutterwave" && selectedCurrency in listOf("USD", "EUR", "GBP", "BRL", "MXN", "COP")
+
+    LaunchedEffect(selectedCurrency, activeTab, useBridge) {
+        if (activeTab != "fiat" || !useBridge) {
+            bridgeAccount = null
+            bridgeVerification = null
+            bridgeError = ""
+            return@LaunchedEffect
+        }
+        bridgeLoading = true
+        runCatching { SupabaseRepository.depositAction("bridge_account", org.json.JSONObject().put("currency", selectedCurrency)) }
+            .onSuccess { result ->
+                bridgeAccount = result.optJSONObject("account")
+                bridgeVerification = result.optJSONObject("verification")
+                bridgeError = result.optString("error")
+            }
+            .onFailure { bridgeError = it.message ?: "Could not load your bank account." }
+        bridgeLoading = false
+    }
+
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(15.dp)) {
+        Text("Fund your USD balance, with fiat and crypto.", color = Muted, fontSize = 13.sp)
+        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(Soft).padding(3.dp)) {
+            listOf("fiat" to "BANK DEPOSIT", "crypto" to "CRYPTO").forEach { item ->
+                Box(
+                    Modifier.weight(1f).clip(RoundedCornerShape(5.dp))
+                        .background(if (activeTab == item.first) Paper else Color.Transparent)
+                        .border(if (activeTab == item.first) 1.dp else 0.dp, if (activeTab == item.first) Rule else Color.Transparent, RoundedCornerShape(5.dp))
+                        .clickable { activeTab = item.first }.padding(vertical = 10.dp),
+                    contentAlignment = Alignment.Center
+                ) { Text(item.second, color = Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold) }
+            }
+        }
+
+        if (loading) {
+            Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Ink) }
+        } else if (activeTab == "fiat") {
+            Text("Select Currency", color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            Box {
+                Row(Modifier.fillMaxWidth().border(1.dp, Rule, RoundedCornerShape(5.dp)).clip(RoundedCornerShape(5.dp)).clickable { menuExpanded = true }.padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(selected?.let { it.code + " — " + it.name } ?: "Select currency", color = Ink, modifier = Modifier.weight(1f), fontSize = 14.sp)
+                    Text("⌄", color = Muted, fontSize = 18.sp)
+                }
+                DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
+                    currencies.forEach { currency ->
+                        DropdownMenuItem(text = { Text(currency.code + " — " + currency.name) }, onClick = {
+                            selectedCurrency = currency.code
+                            amount = ""
+                            menuExpanded = false
+                        })
+                    }
+                }
+            }
+            if (selected != null) {
+                Text(
+                    if (validAmount) "You pay " + selected.symbol + String.format(Locale.US, "%,.2f", payAmount) + " at " + selected.symbol + String.format(Locale.US, "%,.2f", rate) + " / $1"
+                    else "Rate " + selected.symbol + String.format(Locale.US, "%,.2f", rate) + " / $1",
+                    color = Muted, fontSize = 13.sp, fontFamily = FontFamily.Monospace
+                )
+            }
+
+            if (useBridge) {
+                Text("Your " + selectedCurrency + " bank account", color = Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                when {
+                    bridgeLoading -> Box(Modifier.fillMaxWidth().padding(20.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Ink) }
+                    bridgeAccount != null -> {
+                        Column(Modifier.fillMaxWidth().border(1.dp, Rule, RoundedCornerShape(8.dp)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("YOUR " + selectedCurrency + " BANK ACCOUNT", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                            val keys = bridgeAccount!!.keys()
+                            while (keys.hasNext()) {
+                                val label = keys.next()
+                                val value = bridgeAccount!!.optString(label)
+                                if (value.isNotBlank()) DepositInfoRow(label, value) { copy(value, label) }
+                            }
+                            Text("Transfer " + selectedCurrency + " to this bank account. Your deposit arrives in your USD balance automatically.", color = Muted, fontSize = 12.sp)
+                        }
+                    }
+                    bridgeVerification != null -> {
+                        Text("Verify your identity once to receive your permanent " + selectedCurrency + " account.", color = Muted, fontSize = 12.sp)
+                        val tos = bridgeVerification!!.optString("tosLink")
+                        val kyc = bridgeVerification!!.optString("kycLink")
+                        if (tos.isNotBlank()) NativeActionButton("1. ACCEPT TERMS", false) { openUrl(tos) }
+                        if (kyc.isNotBlank()) NativeActionButton(if (tos.isNotBlank()) "2. VERIFY IDENTITY" else "VERIFY IDENTITY", true) { openUrl(kyc) }
+                        if (tos.isBlank() && kyc.isBlank()) Text("Your verification is being reviewed.", color = Muted, fontSize = 12.sp)
+                        NativeActionButton("I'VE COMPLETED VERIFICATION", false, bridgeLoading) {
+                            scope.launch {
+                                bridgeLoading = true
+                                runCatching { SupabaseRepository.depositAction("bridge_account", org.json.JSONObject().put("currency", selectedCurrency)) }
+                                    .onSuccess { bridgeAccount = it.optJSONObject("account"); bridgeVerification = it.optJSONObject("verification"); bridgeError = it.optString("error") }
+                                    .onFailure { bridgeError = it.message ?: "Could not refresh verification." }
+                                bridgeLoading = false
+                            }
+                        }
+                    }
+                    else -> Text(bridgeError.ifBlank { "Bank account unavailable." }, color = Muted, fontSize = 12.sp)
+                }
+            } else {
+                if (isNgn && ngnProvider == "flutterwave") {
+                    Column(Modifier.fillMaxWidth().border(1.dp, Rule, RoundedCornerShape(8.dp)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                        Text("YOUR NGN BANK ACCOUNT", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                        if (ngnAccount != null) {
+                            DepositInfoRow("Account name", ngnAccount!!.optString("account_name")) { copy(ngnAccount!!.optString("account_name"), "Account name") }
+                            DepositInfoRow("Bank name", ngnAccount!!.optString("bank_name")) { copy(ngnAccount!!.optString("bank_name"), "Bank name") }
+                            DepositInfoRow("Account number", ngnAccount!!.optString("account_number")) { copy(ngnAccount!!.optString("account_number"), "Account number") }
+                            Text("Transfer naira to this bank account. Your deposit will be converted to your USD balance automatically.", color = Muted, fontSize = 12.sp)
+                        } else {
+                            Text("Enter your BVN or NIN to create your permanent naira account.", color = Muted, fontSize = 12.sp)
+                            OutlinedTextField(value = idNumber, onValueChange = { idNumber = it.filter(Char::isDigit).take(11) }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("11-digit BVN or NIN") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword), shape = RoundedCornerShape(5.dp))
+                            NativeActionButton(if (busy) "CREATING ACCOUNT…" else "CREATE MY NAIRA ACCOUNT", true, busy || idNumber.length != 11) {
+                                scope.launch {
+                                    busy = true
+                                    runCatching { SupabaseRepository.depositAction("virtual_account", org.json.JSONObject().put("id", idNumber)) }
+                                        .onSuccess { result ->
+                                            ngnAccount = result.optJSONObject("account")
+                                            if (ngnAccount != null) { idNumber = ""; message = "Your naira account is ready."; success = true }
+                                            else { message = result.optString("error").ifBlank { "Could not create your naira account." }; success = false }
+                                        }
+                                        .onFailure { message = it.message ?: "Could not create your naira account."; success = false }
+                                    busy = false
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if (isNgn || foreignProvider == "flutterwave") {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(if (isNgn) "Amount (NGN)" else "Amount (USD)", color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        OutlinedTextField(value = amount, onValueChange = { amount = it.filter { ch -> ch.isDigit() || ch == '.' }.take(16) }, modifier = Modifier.fillMaxWidth(), singleLine = true, placeholder = { Text(if (isNgn) "0" else "0.00", color = Muted) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), shape = RoundedCornerShape(5.dp))
+                        if (!isNgn && validAmount && fee > 0) Text("Deposit fee: $" + String.format(Locale.US, "%.2f", fee), color = Muted, fontSize = 12.sp)
+                        NativeActionButton(if (busy) "OPENING PAYMENT…" else if (isNgn) "CONTINUE TO BANK TRANSFER" else "CONTINUE TO PAYMENT", true, busy || !validAmount || rate <= 0) {
+                            scope.launch {
+                                busy = true
+                                message = ""
+                                success = false
+                                runCatching {
+                                    val created = SupabaseRepository.depositAction("create_request", org.json.JSONObject().put("amount", paymentUsd).put("currency", selectedCurrency).put("pay_amount", payAmount))
+                                    val txRef = created.optString("txRef")
+                                    if (txRef.isBlank()) error("Could not create a deposit reference.")
+                                    pendingTxRef = txRef
+                                    if (isNgn) {
+                                        transfer = SupabaseRepository.depositAction("start_ngn_transfer", org.json.JSONObject().put("txRef", txRef).put("amount", payAmount))
+                                        message = "Bank transfer details are ready."
+                                    } else {
+                                        val checkout = SupabaseRepository.depositAction("start_checkout", org.json.JSONObject().put("txRef", txRef).put("amount", payAmount).put("currency", selectedCurrency))
+                                        val link = checkout.optString("link")
+                                        if (link.isBlank()) error("Flutterwave checkout link was not returned.")
+                                        openUrl(link)
+                                        message = "Complete payment in Flutterwave, return here and check payment status."
+                                    }
+                                    success = true
+                                }.onFailure { message = it.message ?: "Payment could not be started."; success = false }
+                                busy = false
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (transfer != null) {
+                Column(Modifier.fillMaxWidth().border(1.dp, Rule, RoundedCornerShape(8.dp)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("BANK TRANSFER DETAILS", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                    Text("₦" + String.format(Locale.US, "%,.2f", transfer!!.optDouble("amount")), color = Ink, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                    DepositInfoRow("Account number", transfer!!.optString("accountNumber")) { copy(transfer!!.optString("accountNumber"), "Account number") }
+                    DepositInfoRow("Bank name", transfer!!.optString("bankName")) { copy(transfer!!.optString("bankName"), "Bank name") }
+                    DepositInfoRow("Beneficiary", transfer!!.optString("beneficiary")) { copy(transfer!!.optString("beneficiary"), "Beneficiary") }
+                    if (transfer!!.optString("transferReference").isNotBlank()) DepositInfoRow("Reference", transfer!!.optString("transferReference")) { copy(transfer!!.optString("transferReference"), "Reference") }
+                    Text("Complete your transfer using the exact amount above. BIDEX credits your balance only after Flutterwave confirms it.", color = Muted, fontSize = 12.sp)
+                    NativeActionButton(if (busy) "VERIFYING…" else "CHECK PAYMENT STATUS", true, busy) {
+                        scope.launch {
+                            busy = true
+                            runCatching { checkPayment(transfer!!.optString("txRef")) }.onFailure { message = it.message ?: "Could not verify payment."; success = false }
+                            busy = false
+                        }
+                    }
+                }
+            }
+            if (pendingTxRef.isNotBlank() && transfer == null) {
+                Column(Modifier.fillMaxWidth().border(1.dp, Rule, RoundedCornerShape(8.dp)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("PAYMENT PENDING", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                    Text("After checkout, return to BIDEX and check your payment status.", color = Muted, fontSize = 12.sp)
+                    NativeActionButton(if (busy) "VERIFYING…" else "CHECK PAYMENT STATUS", true, busy) {
+                        scope.launch {
+                            busy = true
+                            runCatching { checkPayment(pendingTxRef) }.onFailure { message = it.message ?: "Payment check failed."; success = false }
+                            busy = false
+                        }
+                    }
+                }
+            }
+        } else {
+            Column(Modifier.fillMaxWidth().background(Ink, RoundedCornerShape(9.dp)).padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("SOLANA NETWORK", color = Color(0xFFBBBBBB), fontSize = 10.sp, fontFamily = FontFamily.Monospace, letterSpacing = 2.sp)
+                Text(if (walletAddress.isBlank()) "Creating your wallet address…" else walletAddress, color = Paper, fontSize = 12.sp, fontFamily = FontFamily.Monospace)
+                NativeActionButton("COPY ADDRESS", false, walletAddress.isBlank()) { copy(walletAddress, "Wallet address") }
+            }
+            Column(Modifier.fillMaxWidth().border(1.dp, Rule, RoundedCornerShape(8.dp)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("HOW TO DEPOSIT", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                Text("1. Copy the Solana wallet address above.", color = Muted, fontSize = 12.sp)
+                Text("2. Send \$BIDEX, \$SOL, \$USDT or \$USDC on the Solana network only.", color = Muted, fontSize = 12.sp)
+                Text("3. Deposit is converted and added to your USD balance after confirmations.", color = Muted, fontSize = 12.sp)
+            }
+            Column(Modifier.fillMaxWidth().border(1.dp, Rule, RoundedCornerShape(8.dp)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("\$BIDEX APP CONTRACT ADDRESS", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                val mint = "3DZkJb2jCSLkqXBZJvVGohzXg6CNeRq7mMfq2pADzQsZ"
+                Text(mint, color = Ink, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
+                NativeActionButton("COPY CONTRACT", false) { copy(mint, "BIDEX contract") }
+                Text("Buy \$BIDEX on bidexbank.com and other Solana DEXs. Do not send crypto to the contract address.", color = Muted, fontSize = 12.sp)
+            }
+            if (cryptoNotice.isNotBlank()) Text(cryptoNotice, color = Ink, fontSize = 12.sp)
+        }
+
+        if (message.isNotBlank()) Text(message, color = if (success) Ink else Color(0xFFB00020), fontSize = 12.sp)
+        if (currencies.isEmpty() && !loading) Text("No deposit currencies are currently available.", color = Muted, fontSize = 12.sp)
+    }
+}
+
+@Composable
+private fun DepositInfoRow(label: String, value: String, onCopy: () -> Unit) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(label, color = Muted, fontSize = 11.sp)
+            Text(value, color = Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, fontFamily = FontFamily.Monospace)
+        }
+        Text("COPY", color = Ink, fontSize = 9.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clickable { onCopy() }.padding(8.dp))
+    }
+    Box(Modifier.fillMaxWidth().height(1.dp).background(Rule))
+}
+
+@Composable
+private fun NativeActionButton(label: String, primary: Boolean, disabled: Boolean = false, onClick: () -> Unit) {
+    Button(
+        onClick = onClick, enabled = !disabled, modifier = Modifier.fillMaxWidth().height(44.dp),
+        shape = RoundedCornerShape(5.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = if (primary) Ink else Paper,
+            contentColor = if (primary) Paper else Ink,
+            disabledContainerColor = Soft,
+            disabledContentColor = Muted
+        )
+    ) { Text(label, fontSize = 12.sp, fontWeight = FontWeight.Bold) }
 }
 
 @Composable
