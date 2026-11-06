@@ -9,11 +9,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.viewinterop.AndroidView
-import android.webkit.WebView
-import android.webkit.WebViewClient
-import android.webkit.WebChromeClient
-import android.webkit.CookieManager
 import androidx.compose.ui.layout.ContentScale
 import coil.compose.AsyncImage
 import androidx.activity.ComponentActivity
@@ -100,96 +95,6 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun WebAppScreen(
-    sessionJson: String,
-    path: String,
-    onSignOut: () -> Unit
-) {
-    val context = LocalContext.current
-    val startUrl = "https://app.bidexbank.com" + path
-    var activeWebView by remember { mutableStateOf<WebView?>(null) }
-    BackHandler(enabled = activeWebView?.canGoBack() == true) {
-        activeWebView?.goBack()
-    }
-    AndroidView(
-        modifier = Modifier.fillMaxSize().background(Paper),
-        factory = { ctx ->
-            WebView(ctx).apply {
-                activeWebView = this
-                setBackgroundColor(android.graphics.Color.WHITE)
-                settings.javaScriptEnabled = true
-                settings.domStorageEnabled = true
-                settings.databaseEnabled = true
-                settings.loadsImagesAutomatically = true
-                settings.javaScriptCanOpenWindowsAutomatically = true
-                settings.setSupportMultipleWindows(true)
-                CookieManager.getInstance().setAcceptCookie(true)
-                CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
-                webChromeClient = object : WebChromeClient() {}
-                val storageKey = "sb-oazghlxerfvghbtpdine-auth-token"
-                val quotedSession = org.json.JSONObject.quote(sessionJson)
-                var sessionInjected = false
-                webViewClient = object : WebViewClient() {
-                    override fun onPageFinished(view: WebView, url: String?) {
-                        if (!sessionInjected && url?.startsWith("https://app.bidexbank.com") == true) {
-                            sessionInjected = true
-                            view.evaluateJavascript(
-                                "window.localStorage.setItem('$storageKey', $quotedSession);"
-                            ) {
-                                view.loadUrl(startUrl)
-                            }
-                        }
-                    }
-
-                    override fun shouldOverrideUrlLoading(
-                        view: WebView,
-                        request: android.webkit.WebResourceRequest
-                    ): Boolean {
-                        val uri = request.url
-                        // Payment providers render checkout inside cross-origin iframes.
-                        // Keep subframe requests inside WebView; only hand off top-level
-                        // external navigation to the Android browser.
-                        if (!request.isForMainFrame) return false
-                        if (uri.host == "app.bidexbank.com" && uri.path == "/auth") {
-                            onSignOut()
-                            return true
-                        }
-                        if (uri.scheme == "http" || uri.scheme == "https") {
-                            if (uri.host != "app.bidexbank.com") {
-                                runCatching {
-                                    context.startActivity(Intent(Intent.ACTION_VIEW, uri))
-                                }
-                                return true
-                            }
-                        } else {
-                            runCatching {
-                                context.startActivity(Intent(Intent.ACTION_VIEW, uri))
-                            }
-                            return true
-                        }
-                        return false
-                    }
-                }
-                tag = startUrl
-                loadDataWithBaseURL(
-                    "https://app.bidexbank.com",
-                    "<html><head><meta name='viewport' content='width=device-width, initial-scale=1'></head><body></body></html>",
-                    "text/html",
-                    "UTF-8",
-                    null
-                )
-            }
-        },
-        update = { webView ->
-            if (webView.tag != startUrl) {
-                webView.tag = startUrl
-                webView.loadUrl(startUrl)
-            }
-        }
-    )
-}
-
-@Composable
 private fun BidexApp() {
     var email by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
@@ -206,83 +111,120 @@ private fun BidexApp() {
     var selectedAction by rememberSaveable { mutableStateOf("") }
     val scope = rememberCoroutineScope()
 
+    fun applyDashboard(dashboard: BidexDashboard) {
+        profile = dashboard.profile
+        transactions = dashboard.transactions
+        investments = dashboard.investments
+        beneficiaries = dashboard.beneficiaries
+        wallet = dashboard.wallet
+        socialOrders = dashboard.socialOrders
+    }
+
+    suspend fun refreshDashboard() {
+        applyDashboard(SupabaseRepository.loadDashboard())
+    }
+
     LaunchedEffect(Unit) {
-        val userId = SupabaseRepository.currentUserId()
-        if (userId != null) {
+        if (SupabaseRepository.currentUserId() != null) {
             loading = true
-            runCatching { SupabaseRepository.loadDashboard() }
-                .onSuccess {
-                    profile = it.profile
-                    transactions = it.transactions
-                    investments = it.investments
-                    beneficiaries = it.beneficiaries
-                    wallet = it.wallet
-                    socialOrders = it.socialOrders
-                    adminData = runCatching { SupabaseRepository.loadAdminData() }.getOrDefault("")
-                }
+            runCatching { refreshDashboard() }
                 .onFailure { errorMessage = it.message ?: "Unable to load your BIDEX account." }
+            if (profile != null) {
+                adminData = runCatching { SupabaseRepository.loadAdminData() }.getOrDefault("")
+            }
             loading = false
         }
     }
 
     if (profile == null) {
-        LoginScreen(
-            email = email,
-            password = password,
-            loading = loading,
-            errorMessage = errorMessage,
-            onEmailChange = { email = it },
-            onPasswordChange = { password = it },
-            onLogin = {
-                errorMessage = ""
-                scope.launch {
-                    loading = true
-                    runCatching { SupabaseRepository.signIn(email.trim(), password) }
-                        .onSuccess {
-                            profile = it.profile
-                            transactions = it.transactions
-                            investments = it.investments
-                            beneficiaries = it.beneficiaries
-                            wallet = it.wallet
-                            socialOrders = it.socialOrders
+        if (loading) {
+            Box(Modifier.fillMaxSize().background(Paper), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(color = Ink)
+            }
+        } else {
+            LoginScreen(
+                email = email,
+                password = password,
+                loading = loading,
+                errorMessage = errorMessage,
+                onEmailChange = { email = it },
+                onPasswordChange = { password = it },
+                onLogin = {
+                    errorMessage = ""
+                    scope.launch {
+                        loading = true
+                        runCatching { SupabaseRepository.signIn(email.trim(), password) }
+                            .onSuccess {
+                                applyDashboard(it)
+                                adminData = runCatching { SupabaseRepository.loadAdminData() }.getOrDefault("")
+                            }
+                            .onFailure { errorMessage = it.message ?: "Sign in failed. Check your details." }
+                        loading = false
+                    }
+                },
+                onRegistered = { dashboard ->
+                    applyDashboard(dashboard)
+                    scope.launch { adminData = runCatching { SupabaseRepository.loadAdminData() }.getOrDefault("") }
+                }
+            )
+        }
+    } else {
+        val activeTab = runCatching { AppTab.valueOf(selectedTab) }.getOrDefault(AppTab.Home)
+        BackHandler(enabled = selectedAction.isNotBlank()) {
+            selectedAction = ""
+        }
+        Column(
+            modifier = Modifier.fillMaxSize().background(Paper)
+        ) {
+            Header(profile!!.fullName, profile!!.country.orEmpty())
+            if (selectedAction.isBlank()) {
+                HomeScreen(
+                    profile = profile!!,
+                    transactions = transactions,
+                    showAdmin = adminData.isNotBlank(),
+                    onAction = { action -> selectedAction = action }
+                )
+                BottomNavigation(activeTab) { tab ->
+                    selectedTab = tab.name
+                    selectedAction = if (tab == AppTab.Home) "" else tab.label
+                }
+            } else {
+                SecondaryScreen(
+                    title = selectedAction,
+                    profile = profile!!,
+                    transactions = transactions,
+                    investments = investments,
+                    beneficiaries = beneficiaries,
+                    wallet = wallet,
+                    socialOrders = socialOrders,
+                    adminData = adminData,
+                    onAdminRefresh = {
+                        scope.launch {
                             adminData = runCatching { SupabaseRepository.loadAdminData() }.getOrDefault("")
                         }
-                        .onFailure { errorMessage = it.message ?: "Sign in failed. Check your details." }
-                    loading = false
-                }
-            },
-            onRegistered = { dashboard ->
-                profile = dashboard.profile
-                transactions = dashboard.transactions
-                investments = dashboard.investments
-                beneficiaries = dashboard.beneficiaries
-                wallet = dashboard.wallet
-                socialOrders = dashboard.socialOrders
-                scope.launch { adminData = runCatching { SupabaseRepository.loadAdminData() }.getOrDefault("") }
+                    },
+                    onRefresh = { dashboard -> applyDashboard(dashboard) },
+                    onBack = { selectedAction = "" },
+                    onSignOut = {
+                        scope.launch {
+                            SupabaseRepository.signOut()
+                            profile = null
+                            transactions = emptyList()
+                            investments = emptyList()
+                            beneficiaries = emptyList()
+                            wallet = null
+                            socialOrders = emptyList()
+                            adminData = ""
+                            selectedTab = AppTab.Home.name
+                            selectedAction = ""
+                            password = ""
+                        }
+                    }
+                )
             }
-        )
-    } else {
-        WebAppScreen(
-            sessionJson = runCatching { SupabaseRepository.webAuthSessionJson() }.getOrDefault(""),
-            path = "/home",
-            onSignOut = {
-                scope.launch {
-                    SupabaseRepository.signOut()
-                    profile = null
-                    transactions = emptyList()
-                    investments = emptyList()
-                    beneficiaries = emptyList()
-                    wallet = null
-                    socialOrders = emptyList()
-                    adminData = ""
-                    selectedTab = AppTab.Home.name
-                    selectedAction = ""
-                }
-            }
-        )
+        }
     }
 }
-
 @Composable
 private fun LoginScreen(
     email: String,
