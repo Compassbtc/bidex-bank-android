@@ -95,6 +95,10 @@ private fun BidexApp() {
     var password by rememberSaveable { mutableStateOf("") }
     var profile by remember { mutableStateOf<BidexProfile?>(null) }
     var transactions by remember { mutableStateOf<List<BidexTransaction>>(emptyList()) }
+    var investments by remember { mutableStateOf<List<BidexInvestment>>(emptyList()) }
+    var beneficiaries by remember { mutableStateOf<List<BidexBeneficiary>>(emptyList()) }
+    var wallet by remember { mutableStateOf<BidexWallet?>(null) }
+    var socialOrders by remember { mutableStateOf<List<BidexSocialOrder>>(emptyList()) }
     var loading by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf("") }
     var selectedTab by rememberSaveable { mutableStateOf(AppTab.Home.name) }
@@ -109,6 +113,10 @@ private fun BidexApp() {
                 .onSuccess {
                     profile = it.profile
                     transactions = it.transactions
+                    investments = it.investments
+                    beneficiaries = it.beneficiaries
+                    wallet = it.wallet
+                    socialOrders = it.socialOrders
                 }
                 .onFailure { errorMessage = it.message ?: "Unable to load your BIDEX account." }
             loading = false
@@ -146,7 +154,25 @@ private fun BidexApp() {
             } else {
                 SecondaryScreen(
                     title = if (selectedAction.isNotEmpty()) selectedAction else activeTab.label,
-                    onBack = { selectedAction = "" }
+                    profile = profile!!,
+                    transactions = transactions,
+                    investments = investments,
+                    beneficiaries = beneficiaries,
+                    wallet = wallet,
+                    socialOrders = socialOrders,
+                    onBack = { selectedAction = "" },
+                    onSignOut = {
+                        scope.launch {
+                            SupabaseRepository.signOut()
+                            profile = null
+                            transactions = emptyList()
+                            investments = emptyList()
+                            beneficiaries = emptyList()
+                            wallet = null
+                            socialOrders = emptyList()
+                            selectedTab = AppTab.Home.name
+                        }
+                    }
                 )
             }
             BottomNavigation(selected = activeTab, onSelect = {
@@ -560,20 +586,140 @@ private fun ActionTile(label: String, glyph: String, modifier: Modifier = Modifi
 }
 
 @Composable
-private fun ColumnScope.SecondaryScreen(title: String, onBack: () -> Unit) {
+private fun ColumnScope.SecondaryScreen(
+    title: String,
+    profile: BidexProfile,
+    transactions: List<BidexTransaction>,
+    investments: List<BidexInvestment>,
+    beneficiaries: List<BidexBeneficiary>,
+    wallet: BidexWallet?,
+    socialOrders: List<BidexSocialOrder>,
+    onBack: () -> Unit,
+    onSignOut: () -> Unit
+) {
+    val context = LocalContext.current
+    val pagePath = when (title) {
+        "Deposit" -> "/deposit"
+        "Transfer" -> "/transfer"
+        "Investment" -> "/investment"
+        "Marketplace" -> "/marketplace"
+        "Utility" -> "/utility"
+        "E-SIM" -> "/E-Sim"
+        "History" -> "/history"
+        "Socials" -> "/socials"
+        "Security" -> "/security"
+        "Account" -> "/account"
+        else -> "/home"
+    }
     Column(
-        modifier = Modifier
-            .weight(1f)
-            .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 24.dp)
+        modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 24.dp)
     ) {
         Text(title, color = Ink, fontSize = 28.sp, fontWeight = FontWeight.Black, letterSpacing = (-0.8).sp)
         Spacer(Modifier.height(12.dp))
         Box(Modifier.fillMaxWidth().height(1.dp).background(Rule))
         Spacer(Modifier.height(18.dp))
-        Text("This native screen is being matched to the BIDEX web app.", color = Muted, fontSize = 14.sp)
-        Spacer(Modifier.height(18.dp))
+        when (title) {
+            "History" -> {
+                Text("TRANSACTION HISTORY", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                if (transactions.isEmpty()) EmptyState("No transactions yet", "Your account activity will appear here.")
+                transactions.forEach { item ->
+                    DataRow(item.description.ifBlank { item.type }, item.status.uppercase() + " · " + item.createdAt.take(10),
+                        (if (item.direction.equals("credit", true)) "+" else "−") + NumberFormat.getCurrencyInstance(Locale.US).format(item.amount))
+                }
+            }
+            "Investment" -> {
+                Text("YOUR INVESTMENTS", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                if (investments.isEmpty()) EmptyState("No investments yet", "Your fixed deposits and returns will appear here.")
+                investments.forEach { item ->
+                    DataRow(NumberFormat.getCurrencyInstance(Locale.US).format(item.amount),
+                        item.termDays.toString() + "-day term · " + item.apy + "% APY · " + item.status,
+                        "Return " + NumberFormat.getCurrencyInstance(Locale.US).format(item.totalReturn))
+                }
+            }
+            "Socials" -> {
+                Text("SOCIAL ORDER HISTORY", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                if (socialOrders.isEmpty()) EmptyState("No social orders yet", "Your social media orders will appear here.")
+                socialOrders.forEach { item ->
+                    DataRow(item.serviceName, (item.platform ?: "") + " · " + (item.target ?: "") + " · " + item.quantity + " units · " + item.status,
+                        NumberFormat.getCurrencyInstance(Locale.US).format(item.chargedUsd))
+                }
+            }
+            "Security" -> {
+                InfoRow("Account status", if (profile.frozen) "Restricted — contact support" else "Active")
+                InfoRow("Biometric preference", if (profile.biometricsEnabled) "Enabled on account" else "Not enabled")
+                InfoRow("Authentication", "Supabase secure session")
+                Text("Native biometric unlock and transaction PIN management are still being connected.", color = Muted, fontSize = 13.sp)
+                Button(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://app.bidexbank.com/security"))) },
+                    modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Ink, contentColor = Paper)) {
+                    Text("OPEN SECURITY SETTINGS")
+                }
+            }
+            "Account" -> {
+                InfoRow("Full name", profile.fullName)
+                InfoRow("Email", profile.email)
+                InfoRow("Country", profile.country ?: "Not provided")
+                InfoRow("Phone", profile.phone ?: "Not provided")
+                InfoRow("Referral code", profile.referralCode ?: "Not available")
+                Spacer(Modifier.height(12.dp))
+                Text("SAVED BENEFICIARIES", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                if (beneficiaries.isEmpty()) Text("No beneficiaries saved.", color = Muted, fontSize = 13.sp)
+                beneficiaries.forEach { item ->
+                    DataRow(item.label.ifBlank { item.accountName }, item.bankName + " · " + item.accountNumber + " · " + item.currency, "")
+                }
+                Spacer(Modifier.height(12.dp))
+                Text("SOLANA WALLET", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text(wallet?.address ?: "No wallet linked", color = Ink, fontSize = 12.sp)
+                Spacer(Modifier.height(22.dp))
+                Button(onClick = onSignOut, modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(containerColor = Ink, contentColor = Paper)) { Text("SIGN OUT") }
+            }
+            else -> {
+                Text("Continue to this service through your secure BIDEX account. Native payment flows are being connected in stages.",
+                    color = Muted, fontSize = 14.sp)
+                Spacer(Modifier.height(18.dp))
+                Button(onClick = {
+                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://app.bidexbank.com" + pagePath))) }
+                }, modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(containerColor = Ink, contentColor = Paper)) { Text("CONTINUE TO BIDEX") }
+            }
+        }
+        Spacer(Modifier.height(24.dp))
         Text("Back", color = Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clickable { onBack() })
+    }
+}
+
+@Composable
+private fun EmptyState(title: String, message: String) {
+    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(title, color = Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(4.dp))
+        Text(message, color = Muted, fontSize = 12.sp)
+    }
+}
+
+@Composable
+private fun InfoRow(label: String, value: String) {
+    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+        Text(label.uppercase(), color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        Text(value, color = Ink, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+        Spacer(Modifier.height(7.dp))
+        Box(Modifier.fillMaxWidth().height(1.dp).background(Rule))
+    }
+}
+
+@Composable
+private fun DataRow(title: String, subtitle: String, value: String) {
+    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(title, color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.height(3.dp))
+                Text(subtitle, color = Muted, fontSize = 11.sp)
+            }
+            if (value.isNotBlank()) Text(value, color = Ink, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        }
+        Spacer(Modifier.height(9.dp))
+        Box(Modifier.fillMaxWidth().height(1.dp).background(Rule))
     }
 }
 
