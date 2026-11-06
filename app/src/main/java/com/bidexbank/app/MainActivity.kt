@@ -1559,7 +1559,7 @@ private fun NativeDepositScreen(profile: BidexProfile, onRefresh: (BidexDashboar
             }
             if (selected != null) {
                 Text(
-                    if (validAmount) "You pay " + selected.symbol + String.format(Locale.US, "%,.2f", payAmount) + " at " + selected.symbol + String.format(Locale.US, "%,.2f", rate) + " / $1"
+                    if (validAmount) "You pay " + selected.symbol + String.format(Locale.US, "%,.2f", payAmount) + " at " + selected.symbol + String.format(Locale.US, "%,.2f", rate) + " / " + selected.symbol + "1"
                     else "Rate " + selected.symbol + String.format(Locale.US, "%,.2f", rate) + " / $1",
                     color = Muted, fontSize = 13.sp, fontFamily = FontFamily.Monospace
                 )
