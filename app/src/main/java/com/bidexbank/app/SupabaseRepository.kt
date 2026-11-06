@@ -242,6 +242,76 @@ object SupabaseRepository {
         }
     }
 
+    suspend fun internalTransfer(email: String, amount: Double, pin: String, note: String): BidexDashboard {
+        require(email.isNotBlank() && email.contains("@")) { "Enter the recipient's BIDEX email." }
+        require(amount.isFinite() && amount > 0) { "Enter a valid transfer amount." }
+        require(pin.matches(Regex("[0-9]{4}"))) { "PIN must be exactly 4 digits." }
+        val payload = org.json.JSONObject()
+            .put("_email", email.trim().lowercase())
+            .put("_amount", amount)
+            .put("_pin", pin)
+            .put("_note", note.trim())
+            .toString()
+        authenticatedRpc("internal_transfer", payload)
+        return loadDashboard()
+    }
+
+    suspend fun subscribeInvestment(amount: Double, termDays: Int, pin: String): BidexDashboard {
+        require(amount.isFinite() && amount >= 100) { "The minimum investment is $100." }
+        require(termDays in listOf(90, 180, 365)) { "Select a valid investment term." }
+        require(pin.matches(Regex("[0-9]{4}"))) { "PIN must be exactly 4 digits." }
+        val payload = org.json.JSONObject()
+            .put("_amount", amount)
+            .put("_term_days", termDays)
+            .put("_pin", pin)
+            .toString()
+        authenticatedRpc("subscribe_investment", payload)
+        return loadDashboard()
+    }
+
+    suspend fun withdrawInvestment(investmentId: String, pin: String): BidexDashboard {
+        require(investmentId.isNotBlank()) { "Investment reference is missing." }
+        require(pin.matches(Regex("[0-9]{4}"))) { "Enter your 4-digit transaction PIN." }
+        val payload = org.json.JSONObject()
+            .put("_investment_id", investmentId)
+            .put("_pin", pin)
+            .toString()
+        authenticatedRpc("withdraw_investment", payload)
+        return loadDashboard()
+    }
+
+    private suspend fun authenticatedRpc(function: String, payload: String): String = withContext(Dispatchers.IO) {
+        val accessToken = client.auth.currentSessionOrNull()?.accessToken
+            ?: error("Your session has expired. Please sign in again.")
+        val connection = (URL("${BuildConfig.SUPABASE_URL}/rest/v1/rpc/$function")
+            .openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"
+            connectTimeout = 15_000
+            readTimeout = 20_000
+            doOutput = true
+            setRequestProperty("Accept", "application/json")
+            setRequestProperty("Content-Type", "application/json")
+            setRequestProperty("apikey", BuildConfig.SUPABASE_PUBLISHABLE_KEY)
+            setRequestProperty("Authorization", "Bearer $accessToken")
+        }
+        try {
+            connection.outputStream.use { it.write(payload.toByteArray(Charsets.UTF_8)) }
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val responseText = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+            if (status !in 200..299) {
+                val message = runCatching {
+                    val parsed = json.parseToJsonElement(responseText).jsonObject
+                    (parsed["message"] ?: parsed["msg"])?.toString()?.trim('"')
+                }.getOrNull()
+                error(message ?: "BIDEX transaction failed (HTTP $status).")
+            }
+            responseText
+        } finally {
+            connection.disconnect()
+        }
+    }
+
     suspend fun signOut() {
         client.auth.signOut()
     }
