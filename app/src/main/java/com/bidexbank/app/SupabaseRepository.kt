@@ -138,6 +138,36 @@ object SupabaseRepository {
         }
     }
 
+    suspend fun performAdminAction(payload: org.json.JSONObject): String = withContext(Dispatchers.IO) {
+        val accessToken = client.auth.currentSessionOrNull()?.accessToken
+            ?: error("Your session has expired. Please sign in again.")
+        val connection = (URL("${BuildConfig.API_BASE_URL}/api/native/v1/admin")
+            .openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"
+            connectTimeout = 15_000
+            readTimeout = 30_000
+            doOutput = true
+            setRequestProperty("Accept", "application/json")
+            setRequestProperty("Content-Type", "application/json")
+            setRequestProperty("Authorization", "Bearer $accessToken")
+        }
+        try {
+            connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val responseText = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+            if (status !in 200..299) {
+                val message = runCatching {
+                    json.parseToJsonElement(responseText).jsonObject["message"]?.toString()?.trim('"')
+                }.getOrNull()
+                error(message ?: "Admin operation failed (HTTP $status).")
+            }
+            responseText
+        } finally {
+            connection.disconnect()
+        }
+    }
+
     suspend fun loadDashboard(): BidexDashboard = withContext(Dispatchers.IO) {
         val accessToken = client.auth.currentSessionOrNull()?.accessToken
             ?: error("Your session has expired. Please sign in again.")
