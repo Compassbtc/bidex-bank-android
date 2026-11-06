@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
@@ -749,6 +750,7 @@ private fun AdminDashboardScreen(data: String, onRefresh: () -> Unit) {
     var selectedTransaction by remember { mutableStateOf<org.json.JSONObject?>(null) }
     var selectedInvestment by remember { mutableStateOf<org.json.JSONObject?>(null) }
     var selectedRate by remember { mutableStateOf<org.json.JSONObject?>(null) }
+    var showRateDialog by remember { mutableStateOf(false) }
     var amount by remember { mutableStateOf("") }
     var note by remember { mutableStateOf("") }
     var pin by remember { mutableStateOf("") }
@@ -840,13 +842,14 @@ private fun AdminDashboardScreen(data: String, onRefresh: () -> Unit) {
                 val rates = root.optJSONArray("rates")
                 Text("CURRENCY AVAILABILITY & RATES", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                 Button(onClick = {
-                    selectedRate = null; rateCode = ""; rateName = ""; rateSymbol = ""
+                    selectedRate = null; showRateDialog = true; rateCode = ""; rateName = ""; rateSymbol = ""
                     depositRate = ""; withdrawRate = ""; depositEnabled = true; withdrawEnabled = true
                 }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("Add currency") }
                 if (rates != null) for (i in 0 until rates.length()) {
                     val rate = rates.optJSONObject(i) ?: continue
                     Column(Modifier.fillMaxWidth().clickable {
                         selectedRate = rate
+                        showRateDialog = true
                         rateCode = rate.optString("code"); rateName = rate.optString("name"); rateSymbol = rate.optString("symbol")
                         depositRate = rate.optString("deposit_rate"); withdrawRate = rate.optString("withdraw_rate")
                         depositEnabled = rate.optBoolean("deposit_enabled"); withdrawEnabled = rate.optBoolean("withdraw_enabled")
@@ -961,9 +964,9 @@ private fun AdminDashboardScreen(data: String, onRefresh: () -> Unit) {
             dismissButton = { TextButton(onClick = { selectedInvestment = null }, enabled = !busy) { Text("Cancel") } }
         )
     }
-    if (selectedRate != null || (section == "Rates" && rateCode.isEmpty() && rateName.isEmpty() && depositRate.isEmpty() && withdrawRate.isEmpty() && rateSymbol.isEmpty() && selectedRate == null && false)) {
+    if (showRateDialog) {
         AlertDialog(
-            onDismissRequest = { if (!busy) selectedRate = null },
+            onDismissRequest = { if (!busy) { selectedRate = null; showRateDialog = false } },
             title = { Text(if (selectedRate == null) "Add currency" else "Edit ${rateCode}") },
             text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 OutlinedTextField(value = rateCode, onValueChange = { rateCode = it.uppercase().take(8) }, label = { Text("Currency code") }, enabled = selectedRate == null, singleLine = true)
@@ -980,15 +983,15 @@ private fun AdminDashboardScreen(data: String, onRefresh: () -> Unit) {
                     Text("Available for transfers", color = Ink, fontSize = 12.sp)
                 }
                 if (selectedRate != null) TextButton(enabled = !busy, onClick = {
-                    runAction(org.json.JSONObject().put("action", "delete_currency").put("code", rateCode), "Currency deleted") { selectedRate = null }
+                    runAction(org.json.JSONObject().put("action", "delete_currency").put("code", rateCode), "Currency deleted") { selectedRate = null; showRateDialog = false }
                 }) { Text("Delete currency", color = Color(0xFFB00020)) }
             } },
             confirmButton = { TextButton(enabled = !busy, onClick = {
                 val d = depositRate.toDoubleOrNull(); val w = withdrawRate.toDoubleOrNull()
                 if (rateCode.isBlank() || rateName.isBlank() || rateSymbol.isBlank() || d == null || w == null || d <= 0 || w <= 0) message = "Enter valid currency details and rates."
-                else runAction(org.json.JSONObject().put("action", "set_fx_rate").put("code", rateCode).put("name", rateName).put("symbol", rateSymbol).put("deposit_rate", d).put("withdraw_rate", w).put("deposit_enabled", depositEnabled).put("withdraw_enabled", withdrawEnabled), "Currency rates saved") { selectedRate = null }
+                else runAction(org.json.JSONObject().put("action", "set_fx_rate").put("code", rateCode).put("name", rateName).put("symbol", rateSymbol).put("deposit_rate", d).put("withdraw_rate", w).put("deposit_enabled", depositEnabled).put("withdraw_enabled", withdrawEnabled), "Currency rates saved") { selectedRate = null; showRateDialog = false }
             }) { Text("Save") } },
-            dismissButton = { TextButton(enabled = !busy, onClick = { selectedRate = null }) { Text("Cancel") } }
+            dismissButton = { TextButton(enabled = !busy, onClick = { selectedRate = null; showRateDialog = false }) { Text("Cancel") } }
         )
     }
 }
