@@ -173,6 +173,12 @@ private fun LoginScreen(
     var showPassword by rememberSaveable { mutableStateOf(false) }
     var rememberMe by rememberSaveable { mutableStateOf(true) }
 
+    LaunchedEffect(Unit) {
+        if (email.isBlank()) {
+            preferences.getString("remembered_email", null)?.let(onEmailChange)
+        }
+    }
+
     fun openWeb(path: String) {
         runCatching {
             context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://app.bidexbank.com$path")))
