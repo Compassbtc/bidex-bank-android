@@ -3326,7 +3326,7 @@ private fun NativeMarketplaceScreen(
         }
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(modifier = Modifier.offset(y = (-12).dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text("MARKETPLACE CATALOGUE", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
             Text(if (servicesLoading || catalogueLoading) "REFRESHING…" else "REFRESH",
