@@ -16,6 +16,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.layout.ContentScale
 import coil.compose.AsyncImage
 import androidx.activity.ComponentActivity
+import androidx.fragment.app.FragmentActivity
+import androidx.biometric.BiometricManager
+import androidx.biometric.BiometricPrompt
+import androidx.core.content.ContextCompat
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -70,6 +74,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -87,7 +94,7 @@ private enum class AppTab(val label: String, val glyph: String) {
     Account("Account", "○")
 }
 
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
@@ -1389,16 +1396,7 @@ private fun ColumnScope.SecondaryScreen(
                         NumberFormat.getCurrencyInstance(Locale.US).format(item.chargedUsd))
                 }
             }
-            "Security" -> {
-                InfoRow("Account status", if (profile.frozen) "Restricted — contact support" else "Active")
-                InfoRow("Biometric preference", if (profile.biometricsEnabled) "Enabled on account" else "Not enabled")
-                InfoRow("Authentication", "Supabase secure session")
-                Text("Native biometric unlock and transaction PIN management are still being connected.", color = Muted, fontSize = 13.sp)
-                Button(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://app.bidexbank.com/security"))) },
-                    modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Ink, contentColor = Paper)) {
-                    Text("OPEN SECURITY SETTINGS")
-                }
-            }
+            "Security" -> NativeSecurityScreen(profile, onRefresh = { refreshAccountQuietly() })
             "Account" -> {
                 Row(Modifier.fillMaxWidth().padding(bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf("ACCOUNT", "RATES").forEach { tab ->
@@ -1523,6 +1521,148 @@ private fun ColumnScope.SecondaryScreen(
 }
 
 
+
+
+private fun android.content.Context.findBidexActivity(): FragmentActivity? {
+    var current: android.content.Context = this
+    while (current is android.content.ContextWrapper) {
+        if (current is FragmentActivity) return current
+        current = current.baseContext
+    }
+    return current as? FragmentActivity
+}
+
+@Composable
+private fun NativeSecurityScreen(profile: BidexProfile, onRefresh: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var biometricEnabled by rememberSaveable { mutableStateOf(profile.biometricsEnabled) }
+    var newPassword by rememberSaveable { mutableStateOf("") }
+    var confirmPassword by rememberSaveable { mutableStateOf("") }
+    var passwordPin by rememberSaveable { mutableStateOf("") }
+    var newEmail by rememberSaveable { mutableStateOf("") }
+    var emailPin by rememberSaveable { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf("") }
+    var success by remember { mutableStateOf(false) }
+
+    fun runSecurityAction(action: suspend () -> Unit) {
+        if (busy) return
+        busy = true
+        message = ""
+        scope.launch {
+            try {
+                action()
+                success = true
+                onRefresh()
+            } catch (cause: Throwable) {
+                success = false
+                message = cause.message ?: "Security update failed."
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).border(1.dp, Rule, RoundedCornerShape(12.dp)).padding(16.dp)) {
+            Text("Enable Face ID / Biometrics", color = Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            Text("Use your device fingerprint or face to confirm security changes.", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 5.dp))
+            Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(if (biometricEnabled) "ACTIVE" else "OFF", color = if (biometricEnabled) Color(0xFF14532D) else Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                androidx.compose.material3.Switch(
+                    checked = biometricEnabled,
+                    enabled = !busy,
+                    onCheckedChange = { next ->
+                        runSecurityAction {
+                            if (next) {
+                                val activity = context.findBidexActivity() ?: error("Native biometric prompt is unavailable.")
+                                val manager = BiometricManager.from(activity)
+                                val authenticators = BiometricManager.Authenticators.BIOMETRIC_STRONG or BiometricManager.Authenticators.DEVICE_CREDENTIAL
+                                if (manager.canAuthenticate(authenticators) != BiometricManager.BIOMETRIC_SUCCESS) {
+                                    error("Set up fingerprint, face unlock or a secure screen lock in Android settings first.")
+                                }
+                                authenticateNativeBiometric(activity, "Enable BIDEX biometrics", "Confirm your identity on this device.")
+                            }
+                            SupabaseRepository.setBiometricsEnabled(next)
+                            biometricEnabled = next
+                            message = if (next) "Biometric preference enabled." else "Biometric preference disabled."
+                        }
+                    }
+                )
+            }
+        }
+
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).border(1.dp, Rule, RoundedCornerShape(12.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("Change password", color = Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            Text("Confirmed with your transaction PIN", color = Muted, fontSize = 12.sp)
+            OutlinedTextField(value = newPassword, onValueChange = { newPassword = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("New password") }, visualTransformation = PasswordVisualTransformation(), shape = RoundedCornerShape(5.dp))
+            OutlinedTextField(value = confirmPassword, onValueChange = { confirmPassword = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("Confirm new password") }, visualTransformation = PasswordVisualTransformation(), shape = RoundedCornerShape(5.dp))
+            OutlinedTextField(value = passwordPin, onValueChange = { passwordPin = it.filter(Char::isDigit).take(4) }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("4-digit transaction PIN") }, visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword), shape = RoundedCornerShape(5.dp))
+            NativeActionButton("UPDATE PASSWORD", primary = true, disabled = busy) {
+                when {
+                    newPassword.length < 6 -> message = "Password must be at least 6 characters."
+                    newPassword != confirmPassword -> message = "Passwords do not match."
+                    !passwordPin.matches(Regex("[0-9]{4}")) -> message = "Enter your 4-digit transaction PIN."
+                    else -> runSecurityAction {
+                        SupabaseRepository.changePassword(passwordPin, newPassword)
+                        newPassword = ""; confirmPassword = ""; passwordPin = ""
+                        message = "Password updated."
+                    }
+                }
+            }
+        }
+
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).border(1.dp, Rule, RoundedCornerShape(12.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("Change email", color = Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            Text("Confirmed with your transaction PIN", color = Muted, fontSize = 12.sp)
+            OutlinedTextField(value = profile.email, onValueChange = {}, modifier = Modifier.fillMaxWidth(), singleLine = true, enabled = false, label = { Text("Current email") }, shape = RoundedCornerShape(5.dp))
+            OutlinedTextField(value = newEmail, onValueChange = { newEmail = it.trim() }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("New email") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email), shape = RoundedCornerShape(5.dp))
+            OutlinedTextField(value = emailPin, onValueChange = { emailPin = it.filter(Char::isDigit).take(4) }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("4-digit transaction PIN") }, visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword), shape = RoundedCornerShape(5.dp))
+            NativeActionButton("UPDATE EMAIL", primary = true, disabled = busy) {
+                if (!android.util.Patterns.EMAIL_ADDRESS.matcher(newEmail.trim()).matches()) {
+                    message = "Enter a valid email address."
+                } else if (newEmail.trim().equals(profile.email, true)) {
+                    message = "That is already your email."
+                } else if (!emailPin.matches(Regex("[0-9]{4}"))) {
+                    message = "Enter your 4-digit transaction PIN."
+                } else {
+                    runSecurityAction {
+                        SupabaseRepository.changeEmail(emailPin, newEmail.trim())
+                        newEmail = ""; emailPin = ""
+                        message = "Email update submitted. Check your inbox if confirmation is required."
+                    }
+                }
+            }
+        }
+        if (busy) CircularProgressIndicator(color = Ink, modifier = Modifier.size(20.dp))
+        if (message.isNotBlank()) Text(message, color = if (success) Color(0xFF14532D) else Color(0xFFB00020), fontSize = 12.sp)
+    }
+}
+
+private suspend fun authenticateNativeBiometric(activity: FragmentActivity, title: String, subtitle: String) {
+    suspendCancellableCoroutine<Unit> { continuation ->
+        val executor = ContextCompat.getMainExecutor(activity)
+        val prompt = BiometricPrompt(activity, executor, object : BiometricPrompt.AuthenticationCallback() {
+            override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                if (continuation.isActive) continuation.resume(Unit)
+            }
+            override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                if (continuation.isActive) continuation.resumeWithException(IllegalStateException(errString.toString()))
+            }
+            override fun onAuthenticationFailed() {
+                // Keep the Android prompt open so the user can retry.
+            }
+        })
+        val info = BiometricPrompt.PromptInfo.Builder()
+            .setTitle(title)
+            .setSubtitle(subtitle)
+            .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG or BiometricManager.Authenticators.DEVICE_CREDENTIAL)
+            .build()
+        continuation.invokeOnCancellation { prompt.cancelAuthentication() }
+        prompt.authenticate(info)
+    }
+}
 
 private data class NativeSportMatch(
     val home: String,
