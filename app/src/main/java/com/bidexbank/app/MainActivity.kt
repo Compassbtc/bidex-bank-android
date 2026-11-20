@@ -1151,6 +1151,18 @@ private fun AdminDashboardScreen(data: String, onRefresh: () -> Unit) {
             message = "Enter a valid non-zero balance adjustment."
             return
         }
+        if (action == "reset_pin" && !payload.optString("pin").matches(Regex("[0-9]{4}"))) {
+            message = "PIN reset requires exactly four digits."
+            return
+        }
+        if (action == "set_transaction_status" && payload.optString("status") !in listOf("pending", "completed", "declined", "cancelled", "failed")) {
+            message = "Select a supported transaction status."
+            return
+        }
+        if (action == "update_settings" && (payload.optJSONObject("patch")?.length() ?: 0) == 0) {
+            message = "No settings changes were supplied."
+            return
+        }
         scope.launch {
             busy = true
             message = ""
