@@ -5,6 +5,7 @@ import android.content.Intent
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
+import android.net.Network
 import android.content.ClipboardManager
 import android.content.ClipData
 import android.net.Uri
@@ -48,6 +49,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -75,7 +77,9 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.onDispose
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.text.input.KeyboardType
@@ -165,7 +169,12 @@ private fun BidexApp() {
     }
 
     LaunchedEffect(Unit) {
-        SupabaseRepository.currentUserId()?.let { BidexPushNotifications.identify(it) }
+        SupabaseRepository.currentUserId()?.let {
+            BidexPushNotifications.identify(it)
+            if (hostActivity != null) runCatching {
+                BidexPushNotifications.requestPermissionIfNeeded(hostActivity)
+            }
+        }
         if (SupabaseRepository.currentUserId() != null) {
             loading = true
             runCatching { refreshDashboard() }
@@ -374,6 +383,20 @@ private fun hasValidatedInternet(context: Context?): Boolean {
 
 @Composable
 private fun NativeOfflineScreen(onRetry: () -> Unit) {
+    val context = LocalContext.current
+    DisposableEffect(context, onRetry) {
+        val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+        val callback = object : ConnectivityManager.NetworkCallback() {
+            override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
+                if (
+                    capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+                    capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+                ) onRetry()
+            }
+        }
+        runCatching { manager?.registerDefaultNetworkCallback(callback) }
+        onDispose { runCatching { manager?.unregisterNetworkCallback(callback) } }
+    }
     Column(
         modifier = Modifier
             .fillMaxSize()
