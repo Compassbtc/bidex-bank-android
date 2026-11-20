@@ -974,6 +974,7 @@ private fun ColumnScope.HomeScreen(profile: BidexProfile, transactions: List<Bid
         Spacer(Modifier.height(17.dp))
         Box(
             modifier = Modifier
+                .offset(y = (-12).dp)
                 .fillMaxWidth()
                 .padding(horizontal = 12.dp)
                 .clip(RoundedCornerShape(8.dp))
