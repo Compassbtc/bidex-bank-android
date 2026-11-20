@@ -3307,6 +3307,9 @@ private fun NativeMarketplaceScreen(
             }.onFailure { cause ->
                 message = cause.message ?: "SMS status polling is temporarily unavailable. Retry by refreshing the marketplace."
                 success = false
+                // Reconcile the visible order list when polling fails; this can recover
+                // the current state even if the individual poll request was transient.
+                runCatching { refreshSmsOrders() }
             }
         }
     }
