@@ -3811,7 +3811,7 @@ private fun NativeExchangeScreen(profile: BidexProfile, onRefresh: (BidexDashboa
                 Box(
                     modifier = Modifier.weight(1f).clip(RoundedCornerShape(5.dp))
                         .background(if (fromCurrency == currency) Ink else Soft)
-                        .clickable {
+                        .clickable(enabled = !busy) {
                             fromCurrency = currency
                             toCurrency = if (currency == "USD") "USDT" else "USD"
                             bidexQuote = null
@@ -3830,7 +3830,7 @@ private fun NativeExchangeScreen(profile: BidexProfile, onRefresh: (BidexDashboa
                 Box(
                     modifier = Modifier.weight(1f).clip(RoundedCornerShape(5.dp))
                         .background(if (toCurrency == currency) Ink else Soft)
-                        .clickable {
+                        .clickable(enabled = !busy) {
                             toCurrency = currency
                             bidexQuote = null
                             amount = ""
@@ -3844,6 +3844,7 @@ private fun NativeExchangeScreen(profile: BidexProfile, onRefresh: (BidexDashboa
         }
         OutlinedTextField(
             value = amount,
+            enabled = !busy,
             onValueChange = { value ->
                 if (value.matches(Regex("^\\d{0,12}(\\.\\d{0,$sourceScale})?$"))) amount = value
             },
@@ -3863,7 +3864,7 @@ private fun NativeExchangeScreen(profile: BidexProfile, onRefresh: (BidexDashboa
                 color = Muted, fontSize = 12.sp
             )
             Text("MAX", color = Color(0xFF14532D), fontSize = 12.sp, fontWeight = FontWeight.Bold,
-                modifier = Modifier.clickable {
+                modifier = Modifier.clickable(enabled = !busy) {
                     amount = java.math.BigDecimal.valueOf(available).setScale(sourceScale, java.math.RoundingMode.DOWN).toPlainString()
                 }.padding(horizontal = 6.dp, vertical = 4.dp))
         }
@@ -3888,6 +3889,7 @@ private fun NativeExchangeScreen(profile: BidexProfile, onRefresh: (BidexDashboa
         }
         OutlinedTextField(
             value = pin,
+            enabled = !busy,
             onValueChange = { pin = it.filter(Char::isDigit).take(4) },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
