@@ -430,6 +430,88 @@ object SupabaseRepository {
         return depositHttp("POST", payload)
     }
 
+
+    suspend fun setBiometricsEnabled(enabled: Boolean) = withContext(Dispatchers.IO) {
+        val userId = currentUserId() ?: error("Your session has expired. Please sign in again.")
+        val accessToken = client.auth.currentSessionOrNull()?.accessToken ?: error("Your session has expired. Please sign in again.")
+        val connection = (URL("\${BuildConfig.SUPABASE_URL}/rest/v1/profiles?id=eq.$userId").openConnection() as HttpURLConnection).apply {
+            requestMethod = "PATCH"
+            connectTimeout = 15000
+            readTimeout = 15000
+            doOutput = true
+            setRequestProperty("apikey", BuildConfig.SUPABASE_PUBLISHABLE_KEY)
+            setRequestProperty("Authorization", "Bearer $accessToken")
+            setRequestProperty("Content-Type", "application/json")
+            setRequestProperty("Prefer", "return=minimal")
+        }
+        try {
+            connection.outputStream.use { it.write(org.json.JSONObject().put("biometrics_enabled", enabled).toString().toByteArray(Charsets.UTF_8)) }
+            if (connection.responseCode !in 200..299) error("Could not update biometric preference (HTTP \${connection.responseCode}).")
+        } finally { connection.disconnect() }
+    }
+
+    suspend fun changePassword(pin: String, newPassword: String) {
+        require(newPassword.length >= 6) { "Password must be at least 6 characters." }
+        verifyTransactionPin(pin)
+        updateAuthUser(org.json.JSONObject().put("password", newPassword))
+    }
+
+    suspend fun changeEmail(pin: String, newEmail: String) {
+        require(newEmail.matches(Regex("^[^@\\\\s]+@[^@\\\\s]+\\\\.[^@\\\\s]+$"))) { "Enter a valid email address." }
+        verifyTransactionPin(pin)
+        val taken = authenticatedRpc("email_taken", org.json.JSONObject().put("_email", newEmail.trim().lowercase()).toString())
+        if (taken.trim().trim('"').equals("true", true)) error("That email is already in use.")
+        updateAuthUser(org.json.JSONObject().put("email", newEmail.trim().lowercase()))
+        val userId = currentUserId() ?: error("Your session has expired. Please sign in again.")
+        patchProfile(userId, org.json.JSONObject().put("email", newEmail.trim().lowercase()))
+    }
+
+    private suspend fun verifyTransactionPin(pin: String) {
+        require(pin.matches(Regex("[0-9]{4}"))) { "Enter your 4-digit transaction PIN." }
+        val result = authenticatedRpc("verify_pin", org.json.JSONObject().put("_pin", pin).toString())
+        if (!result.trim().trim('"').equals("true", true)) error("That PIN is incorrect.")
+    }
+
+    private suspend fun updateAuthUser(payload: org.json.JSONObject) = withContext(Dispatchers.IO) {
+        val accessToken = client.auth.currentSessionOrNull()?.accessToken ?: error("Your session has expired. Please sign in again.")
+        val connection = (URL("\${BuildConfig.SUPABASE_URL}/auth/v1/user").openConnection() as HttpURLConnection).apply {
+            requestMethod = "PUT"
+            connectTimeout = 15000
+            readTimeout = 20000
+            doOutput = true
+            setRequestProperty("apikey", BuildConfig.SUPABASE_PUBLISHABLE_KEY)
+            setRequestProperty("Authorization", "Bearer $accessToken")
+            setRequestProperty("Content-Type", "application/json")
+        }
+        try {
+            connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
+            val status = connection.responseCode
+            if (status !in 200..299) {
+                val body = connection.errorStream?.bufferedReader()?.use { it.readText() }.orEmpty()
+                val message = runCatching { org.json.JSONObject(body).optString("message") }.getOrNull()
+                error(message?.takeIf { it.isNotBlank() } ?: "Account security update failed (HTTP $status).")
+            }
+        } finally { connection.disconnect() }
+    }
+
+    private suspend fun patchProfile(userId: String, payload: org.json.JSONObject) = withContext(Dispatchers.IO) {
+        val accessToken = client.auth.currentSessionOrNull()?.accessToken ?: error("Your session has expired. Please sign in again.")
+        val connection = (URL("\${BuildConfig.SUPABASE_URL}/rest/v1/profiles?id=eq.$userId").openConnection() as HttpURLConnection).apply {
+            requestMethod = "PATCH"
+            connectTimeout = 15000
+            readTimeout = 15000
+            doOutput = true
+            setRequestProperty("apikey", BuildConfig.SUPABASE_PUBLISHABLE_KEY)
+            setRequestProperty("Authorization", "Bearer $accessToken")
+            setRequestProperty("Content-Type", "application/json")
+            setRequestProperty("Prefer", "return=minimal")
+        }
+        try {
+            connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
+            if (connection.responseCode !in 200..299) error("Profile update failed (HTTP \${connection.responseCode}).")
+        } finally { connection.disconnect() }
+    }
+
     suspend fun signOut() {
         client.auth.signOut()
     }
