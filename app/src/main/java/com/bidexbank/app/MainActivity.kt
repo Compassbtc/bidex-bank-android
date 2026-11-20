@@ -2643,11 +2643,18 @@ private fun NativeTransferScreen(
 
     LaunchedEffect(isNgn, accountNumber, bankCode) {
         verifiedAccountName = ""
-        if (!isNgn || !accountNumber.matches(Regex("[0-9]{10}")) || bankCode.isBlank()) return@LaunchedEffect
+        if (!isNgn || !accountNumber.matches(Regex("[0-9]{10}")) || bankCode.isBlank()) {
+            verifyingAccount = false
+            return@LaunchedEffect
+        }
+        // Bind verification to the exact account/bank pair that initiated it.
+        val requestedAccount = accountNumber
+        val requestedBank = bankCode
         verifyingAccount = true
-        runCatching { SupabaseRepository.resolveNativeNgnAccount(accountNumber, bankCode) }
+        runCatching { SupabaseRepository.resolveNativeNgnAccount(requestedAccount, requestedBank) }
             .onSuccess { response ->
-                if (response.optBoolean("ok") && response.optString("accountNumber") == accountNumber) {
+                if (accountNumber == requestedAccount && bankCode == requestedBank &&
+                    response.optBoolean("ok") && response.optString("accountNumber") == requestedAccount) {
                     verifiedAccountName = response.optString("accountName")
                     accountName = verifiedAccountName
                 } else {
@@ -2655,7 +2662,7 @@ private fun NativeTransferScreen(
                 }
             }
             .onFailure { verifiedAccountName = "" }
-        verifyingAccount = false
+        if (accountNumber == requestedAccount && bankCode == requestedBank) verifyingAccount = false
     }
 
     fun makeMeta(): org.json.JSONObject {
@@ -2790,7 +2797,8 @@ private fun NativeTransferScreen(
                 onClick = {
                     val amount = internalAmount.toDoubleOrNull()
                     message = when {
-                        !recipientEmail.contains("@") -> "Enter the recipient's BIDEX email."
+                        !recipientEmail.trim().matches(Regex("[^\\s@]+@[^\\s@]+\\.[^\\s@]+")) -> "Enter a valid recipient's BIDEX email."
+                        recipientEmail.trim().equals(profile.email.trim(), true) -> "You cannot transfer money to your own account."
                         amount == null || !amount.isFinite() || amount <= 0 || kotlin.math.round(amount * 100.0) / 100.0 != amount -> "Enter a valid USD amount (up to 2 decimal places)."
                         amount > profile.balance -> "Insufficient USD balance."
                         !internalPin.matches(Regex("[0-9]{4}")) -> "Enter your 4-digit transaction PIN."
@@ -2824,7 +2832,8 @@ private fun NativeTransferScreen(
                 onClick = {
                     val amount = internalAmount.toDoubleOrNull()
                     message = when {
-                        !recipientEmail.contains("@") -> "Enter the recipient's BIDEX email."
+                        !recipientEmail.trim().matches(Regex("[^\\s@]+@[^\\s@]+\\.[^\\s@]+")) -> "Enter a valid recipient's BIDEX email."
+                        recipientEmail.trim().equals(profile.email.trim(), true) -> "You cannot transfer money to your own account."
                         amount == null || !amount.isFinite() || amount <= 0 || kotlin.math.round(amount * 100.0) / 100.0 != amount -> "Enter a valid USD amount (up to 2 decimal places)."
                         amount > profile.balance -> "Insufficient USD balance."
                         !profile.biometricsEnabled -> "Enable biometric authorization in Security first."
