@@ -2200,7 +2200,7 @@ private fun NativeBettingScreen(profile: BidexProfile, onRefresh: (BidexDashboar
         }
     }
 
-    Column(modifier = Modifier.offset(y = (-16).dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("FUND A BETTING ACCOUNT", color = Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
         Text("Your USD balance is converted using the current service rate and markup.", color = Muted, fontSize = 12.sp)
         if (loading) {
