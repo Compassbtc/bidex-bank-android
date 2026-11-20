@@ -2344,7 +2344,7 @@ private fun NativeSportsScreen(profile: BidexProfile, onRefresh: (BidexDashboard
         error = ""
         try {
             val result = withContext(kotlinx.coroutines.Dispatchers.IO) {
-                val dates = listOf(-1, 0, 1).map { offset ->
+                val dates = (-2..2).map { offset ->
                     java.time.LocalDate.now(java.time.ZoneOffset.UTC).plusDays(offset.toLong()).toString()
                 }
                 val collected = linkedMapOf<String, NativeSportMatch>()
@@ -2365,7 +2365,7 @@ private fun NativeSportsScreen(profile: BidexProfile, onRefresh: (BidexDashboard
                                 val status = item.optString("status_text").ifBlank { item.optString("status") }
                                 val statusLower = status.lowercase()
                                 val group = when {
-                                    Regex("live|in.?play|playing|1st half|2nd half|half.?time|extra.?time|penalt|minute").containsMatchIn(statusLower) -> "LIVE"
+                                    Regex("live|in.?play|playing|\\b1h\\b|\\b2h\\b|1st half|2nd half|half.?time|extra.?time|penalt|minute|\\bht\\b").containsMatchIn(statusLower) -> "LIVE"
                                     Regex("finished|full.?time|\\bft\\b|ended|complete|result").containsMatchIn(statusLower) -> "FINISHED"
                                     else -> "UPCOMING"
                                 }
