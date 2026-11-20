@@ -381,6 +381,34 @@ object SupabaseRepository {
         }
     }
 
+    data class NativeApiTestResult(
+        val operation: String,
+        val passed: Boolean,
+        val detail: String
+    )
+
+    /** Authenticated read-only smoke checks for the currently signed-in user. */
+    suspend fun testNativeApiReadOperations(): List<NativeApiTestResult> {
+        val reads = listOf(
+            "payout.rate" to org.json.JSONObject().put("to", "NGN"),
+            "payout.banks" to org.json.JSONObject().put("country", "NG"),
+            "beneficiaries.list" to org.json.JSONObject(),
+            "recipients.list" to org.json.JSONObject(),
+            "investment.list" to org.json.JSONObject(),
+            "marketplace.sms.services" to org.json.JSONObject(),
+            "marketplace.social.catalogue" to org.json.JSONObject(),
+            "utility.countries" to org.json.JSONObject(),
+            "betting.billers" to org.json.JSONObject(),
+            "esim.regions" to org.json.JSONObject()
+        )
+        return reads.map { (action, data) ->
+            runCatching { callNativeApi(action, data) }.fold(
+                onSuccess = { NativeApiTestResult(action, true, "Authenticated read succeeded.") },
+                onFailure = { NativeApiTestResult(action, false, it.message ?: "Read request failed.") }
+            )
+        }
+    }
+
     // Typed entry points keep screen code on the same authenticated API contract.
     suspend fun listNativeBeneficiaries() = callNativeApi("beneficiaries.list")
     suspend fun listNativeRecipients() = callNativeApi("recipients.list")
