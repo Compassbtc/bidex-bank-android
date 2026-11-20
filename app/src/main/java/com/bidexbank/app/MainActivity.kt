@@ -3352,6 +3352,7 @@ private fun NativeMarketplaceScreen(
             color = Muted, fontSize = 12.sp)
 
         if (tab == "SMS") {
+            Column(modifier = Modifier.offset(y = (-4).dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("RENT A TEMPORARY SMS NUMBER", color = Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
             Box {
                 OutlinedTextField(value = services.firstOrNull { it.optString("name") == serviceName }?.optString("label").orEmpty(),
@@ -3467,6 +3468,7 @@ private fun NativeMarketplaceScreen(
                 DataRow(order.optString("service_name"), order.optString("state") + " · " + order.optString("number").ifBlank { "Number pending" },
                     NumberFormat.getCurrencyInstance(Locale.US).format(order.optDouble("price_usd", 0.0)))
                 if (order.optString("code").isNotBlank()) Text("Code: " + order.optString("code"), color = Ink, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            }
             }
         } else {
             Column(modifier = Modifier.offset(y = (-4).dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
