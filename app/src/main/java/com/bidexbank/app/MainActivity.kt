@@ -2262,7 +2262,7 @@ private fun NativeBettingScreen(profile: BidexProfile, onRefresh: (BidexDashboar
                                     quote = null; requestId = ""; amount = ""; pin = ""
                                     refreshDashboard()
                                 }.onFailure {
-                                    message = it.message ?: "Betting payment could not be completed."
+                                    message = it.message ?: "Payment response was unclear. Check transaction history before retrying."
                                     succeeded = false
                                 }
                                 busy = false
@@ -2316,7 +2316,7 @@ private fun NativeBettingScreen(profile: BidexProfile, onRefresh: (BidexDashboar
                                         quote = null; requestId = ""; amount = ""; pin = ""
                                         refreshDashboard()
                                     }.onFailure {
-                                        message = it.message ?: "Biometric betting payment failed."
+                                        message = it.message ?: "Biometric payment response was unclear. Check transaction history before retrying."
                                         succeeded = false
                                     }
                                     busy = false
