@@ -2534,7 +2534,7 @@ private fun NativeSportsScreen(profile: BidexProfile, onRefresh: (BidexDashboard
         }
     }
 
-    Column(Modifier.fillMaxWidth()) {
+    Column(Modifier.fillMaxWidth().offset(y = (-12).dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("BETTING", "LIVESCORE").forEach { item ->
                 Box(
