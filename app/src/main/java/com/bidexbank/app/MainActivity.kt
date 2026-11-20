@@ -2550,6 +2550,7 @@ private fun NativeSportsScreen(profile: BidexProfile, onRefresh: (BidexDashboard
         if (tab == "BETTING") {
             NativeBettingScreen(profile, onRefresh)
         } else {
+            Column(Modifier.offset(y = (-6).dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf("LIVE", "UPCOMING", "FINISHED").forEach { item ->
                     val count = matches.count { it.group == item }
@@ -2601,6 +2602,7 @@ private fun NativeSportsScreen(profile: BidexProfile, onRefresh: (BidexDashboard
                 if (loading) Text("Updating scores…", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 8.dp))
                 Text("SPORTS DATA BY SPORTscore.com", color = Color(0xFF14532D), fontSize = 10.sp,
                     modifier = Modifier.clickable { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://sportscore.com"))) }.padding(top = 10.dp))
+            }
             }
         }
     }
