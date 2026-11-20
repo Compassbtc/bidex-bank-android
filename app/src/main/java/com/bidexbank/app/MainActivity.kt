@@ -1467,18 +1467,28 @@ private fun ColumnScope.SecondaryScreen(
     var transactionBusy by remember { mutableStateOf(false) }
     var transactionMessage by remember { mutableStateOf("") }
     var transactionSucceeded by remember { mutableStateOf(false) }
-    LaunchedEffect(title, accountSection) {
-        if (title == "Account" && accountSection == "RATES" && accountRates.isEmpty() && !accountRatesBusy) {
-            accountRatesBusy = true
-            runCatching { SupabaseRepository.loadDepositConfig() }
-                .onSuccess { data ->
-                    val rows = data.optJSONArray("rates")
-                    val parsed = mutableListOf<org.json.JSONObject>()
-                    if (rows != null) for (i in 0 until rows.length()) rows.optJSONObject(i)?.let(parsed::add)
-                    accountRates = parsed
-                }
-            accountRatesBusy = false
+    fun refreshAccountRates() {
+        if (accountRatesBusy) return
+        accountRatesBusy = true
+        actionScope.launch {
+            try {
+                val data = SupabaseRepository.loadDepositConfig()
+                val rows = data.optJSONArray("rates") ?: error("The rate service returned no currency rates.")
+                val parsed = mutableListOf<org.json.JSONObject>()
+                for (i in 0 until rows.length()) rows.optJSONObject(i)?.let(parsed::add)
+                accountRates = parsed
+                transactionMessage = "Rates updated."
+                transactionSucceeded = true
+            } catch (cause: Throwable) {
+                transactionMessage = cause.message ?: "Rates could not be refreshed."
+                transactionSucceeded = false
+            } finally {
+                accountRatesBusy = false
+            }
         }
+    }
+    LaunchedEffect(title, accountSection) {
+        if (title == "Account" && accountSection == "RATES" && accountRates.isEmpty() && !accountRatesBusy) refreshAccountRates()
     }
     val pagePath = when (title) {
         "Deposit" -> "/deposit"
@@ -1769,7 +1779,12 @@ private fun ColumnScope.SecondaryScreen(
                     if (transactionMessage == "Referral code copied") Text(transactionMessage, color = Muted, fontSize = 12.sp)
                 } else {
                     val displayOrder = listOf("USD", "EUR", "GBP", "NGN", "BRL", "MXN", "COP", "BIDEX", "SOL", "USDT", "USDC")
-                    Text("Currency Per $1", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Text("Currency Per $1", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text(if (accountRatesBusy) "REFRESHING…" else "REFRESH", color = Ink, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                            modifier = Modifier.clickable(enabled = !accountRatesBusy) { refreshAccountRates() }.padding(vertical = 6.dp))
+                    }
+                    if (transactionMessage.isNotBlank() && accountSection == "RATES") Text(transactionMessage, color = Muted, fontSize = 11.sp)
                     Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text("Currency", modifier = Modifier.weight(1f), color = Muted, fontSize = 11.sp)
                         Text("Deposit", modifier = Modifier.weight(1f), color = Muted, fontSize = 11.sp, textAlign = androidx.compose.ui.text.style.TextAlign.End)
@@ -1780,14 +1795,13 @@ private fun ColumnScope.SecondaryScreen(
                         val rate = accountRates.firstOrNull { it.optString("code").equals(code, true) }
                         val fiat = code in listOf("USD", "EUR", "GBP", "NGN", "BRL", "MXN", "COP")
                         val deposit = when (code) {
-                            "USD", "USDT", "USDC" -> "1"
-                            "BIDEX", "SOL" -> "—"
+                            "USD" -> "1"
+                            "USDT", "USDC", "BIDEX", "SOL" -> rate?.optDouble("deposit_rate")?.takeIf { it > 0 }?.let { String.format(Locale.US, "%.6f", it) } ?: "—"
                             else -> rate?.optDouble("deposit_rate")?.takeIf { it > 0 }?.let { String.format(Locale.US, "%.6f", it) } ?: "—"
                         }
                         val withdrawal = when (code) {
-                            "BIDEX", "USDT" -> "0.99"
-                            "USD" -> rate?.optDouble("withdraw_rate")?.takeIf { it > 0 }?.let { String.format(Locale.US, "%.6f", it) } ?: "0.95"
-                            "SOL", "USDC" -> "0.95"
+                            "BIDEX", "USDT", "SOL", "USDC" -> rate?.optDouble("withdraw_rate")?.takeIf { it > 0 }?.let { String.format(Locale.US, "%.6f", it) } ?: "—"
+                            "USD" -> rate?.optDouble("withdraw_rate")?.takeIf { it > 0 }?.let { String.format(Locale.US, "%.6f", it) } ?: "—"
                             else -> rate?.optDouble("withdraw_rate")?.takeIf { it > 0 }?.let { String.format(Locale.US, "%.6f", it) } ?: "—"
                         }
                         Row(Modifier.fillMaxWidth().padding(vertical = 11.dp), horizontalArrangement = Arrangement.SpaceBetween) {
