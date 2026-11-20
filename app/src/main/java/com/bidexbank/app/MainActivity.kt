@@ -1055,6 +1055,7 @@ private fun ColumnScope.HomeScreen(profile: BidexProfile, transactions: List<Bid
         }
 
         Spacer(Modifier.height(8.dp))
+        Column(modifier = Modifier.offset(y = (-20).dp)) {
         Text(
             "EXCHANGE USD · USDT",
             modifier = Modifier
@@ -1105,6 +1106,7 @@ private fun ColumnScope.HomeScreen(profile: BidexProfile, transactions: List<Bid
                     }
                 }
             }
+        }
         }
     }
 }
