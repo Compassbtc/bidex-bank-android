@@ -1578,7 +1578,7 @@ private fun NativeSecurityScreen(profile: BidexProfile, onRefresh: () -> Unit) {
                             if (next) {
                                 val activity = context.findBidexActivity() ?: error("Native biometric prompt is unavailable.")
                                 val manager = BiometricManager.from(activity)
-                                val authenticators = BiometricManager.Authenticators.BIOMETRIC_STRONG or BiometricManager.Authenticators.DEVICE_CREDENTIAL
+                                val authenticators = BiometricManager.Authenticators.BIOMETRIC_WEAK
                                 if (manager.canAuthenticate(authenticators) != BiometricManager.BIOMETRIC_SUCCESS) {
                                     error("Set up fingerprint, face unlock or a secure screen lock in Android settings first.")
                                 }
