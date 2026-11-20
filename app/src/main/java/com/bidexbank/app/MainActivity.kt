@@ -1276,7 +1276,7 @@ private fun ColumnScope.SecondaryScreen(
                 )
                 Text("Choose term", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(90, 180, 365).forEach { term ->
+                    listOf(90 to "3 MONTHS", 180 to "6 MONTHS", 365 to "12 MONTHS").forEach { (term, label) ->
                         Box(
                             modifier = Modifier.weight(1f).clip(RoundedCornerShape(5.dp))
                                 .background(if (investmentTerm == term) Ink else Soft)
@@ -1284,8 +1284,12 @@ private fun ColumnScope.SecondaryScreen(
                                 .padding(vertical = 12.dp),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text("$term DAYS", color = if (investmentTerm == term) Paper else Ink,
-                                fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text("$term DAYS", color = if (investmentTerm == term) Paper else Ink,
+                                    fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                Text(label, color = if (investmentTerm == term) Paper else Muted,
+                                    fontSize = 9.sp, fontWeight = FontWeight.Medium)
+                            }
                         }
                     }
                 }
@@ -1697,6 +1701,8 @@ private fun NativeSportsScreen() {
                     Box(Modifier.fillMaxWidth().height(1.dp).background(Rule))
                 }
                 if (loading) Text("Updating scores…", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 8.dp))
+                Text("SPORTS DATA BY SPORTscore.com", color = Muted, fontSize = 10.sp,
+                    modifier = Modifier.padding(top = 10.dp))
             }
         }
     }
