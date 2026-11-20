@@ -3713,6 +3713,7 @@ private fun NativeExchangeScreen(profile: BidexProfile, onRefresh: (BidexDashboa
     }
 
     suspend fun refreshBidexQuote() {
+        bidexQuote = null
         quoteLoading = true
         try {
             val quote = SupabaseRepository.refreshExchangeBidexRate()
@@ -3813,6 +3814,7 @@ private fun NativeExchangeScreen(profile: BidexProfile, onRefresh: (BidexDashboa
                         .clickable {
                             fromCurrency = currency
                             toCurrency = if (currency == "USD") "USDT" else "USD"
+                            bidexQuote = null
                             amount = ""
                             message = ""
                         }.padding(vertical = 12.dp),
@@ -3830,6 +3832,7 @@ private fun NativeExchangeScreen(profile: BidexProfile, onRefresh: (BidexDashboa
                         .background(if (toCurrency == currency) Ink else Soft)
                         .clickable {
                             toCurrency = currency
+                            bidexQuote = null
                             amount = ""
                             message = ""
                         }.padding(vertical = 12.dp),
