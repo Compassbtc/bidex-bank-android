@@ -1526,7 +1526,7 @@ private fun ColumnScope.SecondaryScreen(
                     Spacer(Modifier.height(16.dp))
                 }
             }
-            "Sports" -> NativeSportsScreen()
+            "Sports" -> NativeSportsScreen(profile, onRefresh)
             "Transfer" -> NativeTransferScreen(profile, beneficiaries, onRefresh)
             "Investment" -> {
                 Text("OPEN A FIXED DEPOSIT", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
@@ -2041,8 +2041,295 @@ private data class NativeSportMatch(
     val slug: String
 )
 
+
 @Composable
-private fun NativeSportsScreen() {
+private fun NativeBettingScreen(profile: BidexProfile, onRefresh: (BidexDashboard) -> Unit) {
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    var provider by remember { mutableStateOf("") }
+    var billers by remember { mutableStateOf<List<org.json.JSONObject>>(emptyList()) }
+    var items by remember { mutableStateOf<List<org.json.JSONObject>>(emptyList()) }
+    var billerId by rememberSaveable { mutableStateOf("") }
+    var itemId by rememberSaveable { mutableStateOf("") }
+    var account by rememberSaveable { mutableStateOf("") }
+    var amount by rememberSaveable { mutableStateOf("") }
+    var pin by rememberSaveable { mutableStateOf("") }
+    var quote by remember { mutableStateOf<org.json.JSONObject?>(null) }
+    var requestId by rememberSaveable { mutableStateOf("") }
+    var loading by remember { mutableStateOf(true) }
+    var busy by remember { mutableStateOf(false) }
+    var billerMenu by remember { mutableStateOf(false) }
+    var itemMenu by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf("") }
+    var succeeded by remember { mutableStateOf(false) }
+
+    val selectedBiller = billers.firstOrNull { it.optString("biller_id") == billerId }
+    val selectedItem = items.firstOrNull { it.optString("item_id") == itemId }
+    val fixedAmount = selectedItem?.optBoolean("is_fixed_amount", false) == true
+    val amountNgn = if (fixedAmount) selectedItem?.optDouble("amount", 0.0)?.toInt() ?: 0 else amount.toDoubleOrNull()?.toInt() ?: 0
+    val minAmount = maxOf(1, selectedBiller?.optInt("min_amount", 1) ?: 1, selectedItem?.optInt("min_amount", 1) ?: 1)
+    val maxAmount = minOf(selectedBiller?.optInt("max_amount", Int.MAX_VALUE) ?: Int.MAX_VALUE,
+        selectedItem?.optInt("max_amount", Int.MAX_VALUE) ?: Int.MAX_VALUE)
+    val validAmount = amountNgn in minAmount..maxAmount
+
+    suspend fun refreshDashboard() {
+        runCatching { SupabaseRepository.loadDashboard() }.onSuccess(onRefresh)
+    }
+
+    fun clearQuote() {
+        quote = null
+        requestId = ""
+    }
+
+    LaunchedEffect(Unit) {
+        runCatching { SupabaseRepository.callNativeApi("betting.billers") }
+            .onSuccess { result ->
+                provider = result.optString("provider")
+                val rows = result.optJSONArray("billers")
+                billers = if (rows == null) emptyList() else (0 until rows.length()).mapNotNull { rows.optJSONObject(it) }
+                if (result.optString("error").isNotBlank()) message = result.optString("error")
+                if (billerId.isBlank()) billerId = billers.firstOrNull { it.optString("biller_name").contains("sportybet", true) }?.optString("biller_id")
+                    ?: billers.firstOrNull()?.optString("biller_id").orEmpty()
+            }
+            .onFailure { message = it.message ?: "Betting providers could not be loaded." }
+        loading = false
+    }
+
+    LaunchedEffect(billerId) {
+        if (billerId.isBlank()) {
+            items = emptyList()
+            itemId = ""
+            return@LaunchedEffect
+        }
+        runCatching {
+            SupabaseRepository.callNativeApi("betting.items", org.json.JSONObject().put("billerId", billerId))
+        }.onSuccess { result ->
+            val rows = result.optJSONArray("items")
+            items = if (rows == null) emptyList() else (0 until rows.length()).mapNotNull { rows.optJSONObject(it) }
+            itemId = items.firstOrNull { it.optString("item_name").contains("sporty bet", true) }?.optString("item_id")
+                ?: items.firstOrNull()?.optString("item_id").orEmpty()
+        }.onFailure {
+            message = it.message ?: "Betting services could not be loaded."
+            items = emptyList()
+        }
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("FUND A BETTING ACCOUNT", color = Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+        Text("Your USD balance is converted using the current service rate and markup.", color = Muted, fontSize = 12.sp)
+        if (loading) {
+            CircularProgressIndicator(color = Ink, modifier = Modifier.size(20.dp))
+        } else if (billers.isEmpty()) {
+            Text(message.ifBlank { "No betting providers are available right now." }, color = Muted, fontSize = 13.sp)
+        } else {
+            Box {
+                OutlinedTextField(
+                    value = selectedBiller?.optString("biller_name").orEmpty(),
+                    onValueChange = {}, readOnly = true, modifier = Modifier.fillMaxWidth().clickable { billerMenu = true },
+                    label = { Text("Betting provider") },
+                    trailingIcon = { Text("⌄", modifier = Modifier.clickable { billerMenu = true }.padding(8.dp)) },
+                    shape = RoundedCornerShape(5.dp)
+                )
+                DropdownMenu(expanded = billerMenu, onDismissRequest = { billerMenu = false }) {
+                    billers.forEach { row ->
+                        DropdownMenuItem(text = { Text(row.optString("biller_name")) }, onClick = {
+                            billerId = row.optString("biller_id"); itemId = ""; clearQuote(); billerMenu = false
+                        })
+                    }
+                }
+            }
+            Box {
+                OutlinedTextField(
+                    value = selectedItem?.optString("item_name").orEmpty(),
+                    onValueChange = {}, readOnly = true, modifier = Modifier.fillMaxWidth().clickable { itemMenu = true },
+                    label = { Text("Service") },
+                    trailingIcon = { Text("⌄", modifier = Modifier.clickable { itemMenu = true }.padding(8.dp)) },
+                    shape = RoundedCornerShape(5.dp)
+                )
+                DropdownMenu(expanded = itemMenu, onDismissRequest = { itemMenu = false }) {
+                    items.forEach { row ->
+                        DropdownMenuItem(text = { Text(row.optString("item_name")) }, onClick = {
+                            itemId = row.optString("item_id"); amount = ""; clearQuote(); itemMenu = false
+                        })
+                    }
+                }
+            }
+            OutlinedTextField(
+                value = account, onValueChange = { account = it.take(30); clearQuote() },
+                modifier = Modifier.fillMaxWidth(), singleLine = true,
+                label = { Text("Betting account ID") }, shape = RoundedCornerShape(5.dp)
+            )
+            if (!fixedAmount) {
+                OutlinedTextField(
+                    value = amount, onValueChange = { amount = it.filter(Char::isDigit).take(10); clearQuote() },
+                    modifier = Modifier.fillMaxWidth(), singleLine = true,
+                    label = { Text("Amount (NGN) · ₦$minAmount–₦$maxAmount") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    shape = RoundedCornerShape(5.dp)
+                )
+            } else {
+                Text("Service amount: ₦" + amountNgn.toString(), color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            }
+            Button(
+                onClick = {
+                    message = when {
+                        provider !in listOf("bigisub", "payvessel") -> "Betting provider is unavailable."
+                        billerId.isBlank() || itemId.isBlank() -> "Choose a provider and service."
+                        account.isBlank() -> "Enter your betting account ID."
+                        !validAmount -> "Enter an amount between ₦$minAmount and ₦$maxAmount."
+                        else -> ""
+                    }
+                    succeeded = false
+                    if (message.isBlank() && !busy) {
+                        busy = true
+                        scope.launch {
+                            runCatching {
+                                SupabaseRepository.callNativeApi(
+                                    "betting.quote",
+                                    org.json.JSONObject()
+                                        .put("provider", provider)
+                                        .put("billerId", billerId)
+                                        .put("itemId", itemId)
+                                        .put("account", account.trim())
+                                        .put("amountNgn", amountNgn)
+                                )
+                            }.onSuccess {
+                                quote = it
+                                requestId = java.util.UUID.randomUUID().toString()
+                                message = "Account verified. Review the amount below before authorizing."
+                                succeeded = true
+                            }.onFailure {
+                                quote = null; requestId = ""
+                                message = it.message ?: "Could not verify the betting account."
+                            }
+                            busy = false
+                        }
+                    }
+                },
+                enabled = !busy && !loading, modifier = Modifier.fillMaxWidth().height(44.dp),
+                shape = RoundedCornerShape(5.dp), colors = ButtonDefaults.buttonColors(containerColor = Ink, contentColor = Paper)
+            ) {
+                if (busy) CircularProgressIndicator(modifier = Modifier.size(18.dp), color = Paper, strokeWidth = 2.dp)
+                else Text("VERIFY ACCOUNT & GET QUOTE", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            }
+            quote?.let { current ->
+                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(5.dp)).background(Soft).padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text(current.optString("billerName").ifBlank { selectedBiller?.optString("biller_name").orEmpty() }, color = Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    Text("Account: " + current.optString("accountName"), color = Muted, fontSize = 12.sp)
+                    Text("Amount: ₦" + amountNgn.toString(), color = Ink, fontSize = 13.sp)
+                    Text("You pay: " + NumberFormat.getCurrencyInstance(Locale.US).format(current.optDouble("usd", 0.0)), color = Ink, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+                }
+                OutlinedTextField(
+                    value = pin, onValueChange = { pin = it.filter(Char::isDigit).take(4) },
+                    modifier = Modifier.fillMaxWidth(), singleLine = true,
+                    label = { Text("4-digit transaction PIN") },
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                    shape = RoundedCornerShape(5.dp)
+                )
+                Button(
+                    onClick = {
+                        if (!pin.matches(Regex("[0-9]{4}"))) {
+                            message = "Enter your 4-digit transaction PIN."; succeeded = false
+                        } else if (!busy) {
+                            busy = true
+                            scope.launch {
+                                runCatching {
+                                    SupabaseRepository.callNativeApi(
+                                        "betting.purchase",
+                                        org.json.JSONObject()
+                                            .put("provider", provider).put("billerId", billerId)
+                                            .put("itemId", itemId).put("account", account.trim())
+                                            .put("accountName", current.optString("accountName"))
+                                            .put("amountNgn", amountNgn).put("expectedUsd", current.optDouble("usd"))
+                                            .put("validationRef", current.opt("validationRef") ?: org.json.JSONObject.NULL)
+                                            .put("requestId", requestId).put("pin", pin)
+                                    )
+                                }.onSuccess { result ->
+                                    val status = result.optString("status")
+                                    message = when (status) {
+                                        "completed" -> "Betting account funded successfully."
+                                        "refunded" -> "Betting payment failed. Your USD payment was refunded."
+                                        else -> "Payment is processing. Check transaction history for updates."
+                                    }
+                                    succeeded = status == "completed"
+                                    quote = null; requestId = ""; amount = ""; pin = ""
+                                    refreshDashboard()
+                                }.onFailure {
+                                    message = it.message ?: "Betting payment could not be completed."
+                                    succeeded = false
+                                }
+                                busy = false
+                            }
+                        }
+                    },
+                    enabled = !busy, modifier = Modifier.fillMaxWidth().height(44.dp),
+                    shape = RoundedCornerShape(5.dp), colors = ButtonDefaults.buttonColors(containerColor = Ink, contentColor = Paper)
+                ) {
+                    if (busy) CircularProgressIndicator(modifier = Modifier.size(18.dp), color = Paper, strokeWidth = 2.dp)
+                    else Text("PAY WITH TRANSACTION PIN", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                }
+                Button(
+                    onClick = {
+                        if (!profile.biometricsEnabled) {
+                            message = "Enable biometric authorization in Security first."; succeeded = false
+                        } else if (!busy) {
+                            val activity = context.findBidexActivity()
+                            if (activity == null) {
+                                message = "Native biometric prompt is unavailable."; succeeded = false
+                            } else {
+                                busy = true
+                                scope.launch {
+                                    runCatching {
+                                        val details = org.json.JSONObject()
+                                            .put("provider", provider).put("request_id", requestId)
+                                            .put("biller_id", billerId).put("item_id", itemId)
+                                            .put("account", account.trim()).put("account_name", current.optString("accountName"))
+                                            .put("amount_ngn", amountNgn).put("expected_usd", current.optDouble("usd"))
+                                        val authorizationId = SupabaseRepository.authorizeNativePayment(
+                                            activity, "betting_purchase", details, "Authorize betting payment"
+                                        )
+                                        SupabaseRepository.callNativeApi(
+                                            "betting.purchase",
+                                            org.json.JSONObject()
+                                                .put("provider", provider).put("billerId", billerId)
+                                                .put("itemId", itemId).put("account", account.trim())
+                                                .put("accountName", current.optString("accountName"))
+                                                .put("amountNgn", amountNgn).put("expectedUsd", current.optDouble("usd"))
+                                                .put("validationRef", current.opt("validationRef") ?: org.json.JSONObject.NULL)
+                                                .put("requestId", requestId).put("authorizationId", authorizationId)
+                                        )
+                                    }.onSuccess { result ->
+                                        val status = result.optString("status")
+                                        message = when (status) {
+                                            "completed" -> "Betting account funded successfully."
+                                            "refunded" -> "Betting payment failed. Your USD payment was refunded."
+                                            else -> "Payment is processing. Check transaction history for updates."
+                                        }
+                                        succeeded = status == "completed"
+                                        quote = null; requestId = ""; amount = ""; pin = ""
+                                        refreshDashboard()
+                                    }.onFailure {
+                                        message = it.message ?: "Biometric betting payment failed."
+                                        succeeded = false
+                                    }
+                                    busy = false
+                                }
+                            }
+                        }
+                    },
+                    enabled = !busy, modifier = Modifier.fillMaxWidth().height(44.dp),
+                    shape = RoundedCornerShape(5.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF333333), contentColor = Paper)
+                ) { Text("AUTHORIZE WITH BIOMETRICS", fontSize = 12.sp, fontWeight = FontWeight.Bold) }
+            }
+        }
+        if (message.isNotBlank()) Text(message, color = if (succeeded) Color(0xFF14532D) else Color(0xFFB00020), fontSize = 12.sp)
+    }
+}
+
+@Composable
+private fun NativeSportsScreen(profile: BidexProfile, onRefresh: (BidexDashboard) -> Unit) {
     val context = LocalContext.current
     var tab by rememberSaveable { mutableStateOf("BETTING") }
     var filter by rememberSaveable { mutableStateOf("LIVE") }
@@ -2158,9 +2445,7 @@ private fun NativeSportsScreen() {
         }
         Spacer(Modifier.height(14.dp))
         if (tab == "BETTING") {
-            Text("BETTING", color = Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(6.dp))
-            Text("Native betting account funding is not connected yet. No payment will be taken from this screen.", color = Muted, fontSize = 13.sp)
+            NativeBettingScreen(profile, onRefresh)
         } else {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf("LIVE", "UPCOMING", "FINISHED").forEach { item ->
