@@ -399,7 +399,6 @@ object SupabaseRepository {
             "marketplace.social.catalogue" to org.json.JSONObject(),
             "utility.countries" to org.json.JSONObject(),
             "betting.billers" to org.json.JSONObject(),
-            "esim.regions" to org.json.JSONObject()
         )
         return reads.map { (action, data) ->
             runCatching { callNativeApi(action, data) }.fold(
@@ -427,8 +426,6 @@ object SupabaseRepository {
             "marketplace.social.order" to org.json.JSONObject(),
             "utility.purchase" to org.json.JSONObject(),
             "betting.purchase" to org.json.JSONObject(),
-            "esim.buy" to org.json.JSONObject(),
-            "esim.topup" to org.json.JSONObject()
         )
         return cases.map { (action, data) ->
             try {
@@ -455,7 +452,6 @@ object SupabaseRepository {
     suspend fun listNativeSocialCatalogue() = callNativeApi("marketplace.social.catalogue")
     suspend fun listNativeUtilityCountries() = callNativeApi("utility.countries")
     suspend fun listNativeBettingBillers() = callNativeApi("betting.billers")
-    suspend fun listNativeEsimRegions() = callNativeApi("esim.regions")
 
     private suspend fun biometricEdgeFunction(body: org.json.JSONObject): org.json.JSONObject = withContext(Dispatchers.IO) {
         val token = client.auth.currentSessionOrNull()?.accessToken
@@ -643,6 +639,99 @@ object SupabaseRepository {
             .put("_pin", pin)
             .toString()
         authenticatedRpc("withdraw_investment", payload)
+    }
+
+    private suspend fun authenticatedTableRows(path: String): org.json.JSONArray = withContext(Dispatchers.IO) {
+        val accessToken = client.auth.currentSessionOrNull()?.accessToken
+            ?: error("Your session has expired. Please sign in again.")
+        val connection = (URL("${BuildConfig.SUPABASE_URL}/rest/v1/$path")
+            .openConnection() as HttpURLConnection).apply {
+            requestMethod = "GET"
+            connectTimeout = 15_000
+            readTimeout = 20_000
+            setRequestProperty("Accept", "application/json")
+            setRequestProperty("apikey", BuildConfig.SUPABASE_PUBLISHABLE_KEY)
+            setRequestProperty("Authorization", "Bearer $accessToken")
+        }
+        try {
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val response = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+            if (status !in 200..299) error("Exchange balance lookup failed (HTTP $status).")
+            org.json.JSONArray(response)
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    /** Reads only the signed-in user's USDT and BIDEX ledgers; USD is in the dashboard profile. */
+    suspend fun loadExchangeBalances(): org.json.JSONObject {
+        val userId = currentUserId() ?: error("Your session has expired. Please sign in again.")
+        val usdtRows = authenticatedTableRows(
+            "stablecoin_balances?select=balance&user_id=eq.$userId&token=eq.USDT"
+        )
+        val bidexRows = authenticatedTableRows(
+            "bidex_balances?select=balance&user_id=eq.$userId"
+        )
+        return org.json.JSONObject()
+            .put("usdt", usdtRows.optJSONObject(0)?.optDouble("balance", 0.0) ?: 0.0)
+            .put("bidex", bidexRows.optJSONObject(0)?.optDouble("balance", 0.0) ?: 0.0)
+    }
+
+    suspend fun exchangeCurrencies(
+        fromCurrency: String,
+        toCurrency: String,
+        amount: Double,
+        pin: String
+    ): org.json.JSONObject {
+        require(fromCurrency in listOf("USD", "USDT") && toCurrency in listOf("USD", "USDT") && fromCurrency != toCurrency) {
+            "Select two different supported currencies."
+        }
+        require(amount.isFinite() && amount > 0 && kotlin.math.round(amount * 100.0) / 100.0 == amount) {
+            "Enter a valid amount with no more than 2 decimal places."
+        }
+        require(pin.matches(Regex("[0-9]{4}"))) { "PIN must be exactly 4 digits." }
+        val response = authenticatedRpc(
+            "exchange_currencies",
+            org.json.JSONObject()
+                .put("_from_currency", fromCurrency)
+                .put("_to_currency", toCurrency)
+                .put("_amount", amount)
+                .put("_pin", pin)
+                .toString()
+        )
+        return org.json.JSONObject(response)
+    }
+
+    suspend fun exchangeCurrenciesBiometric(
+        activity: androidx.fragment.app.FragmentActivity,
+        fromCurrency: String,
+        toCurrency: String,
+        amount: Double
+    ): org.json.JSONObject {
+        require(fromCurrency in listOf("USD", "USDT") && toCurrency in listOf("USD", "USDT") && fromCurrency != toCurrency) {
+            "Select two different supported currencies."
+        }
+        require(amount.isFinite() && amount > 0 && kotlin.math.round(amount * 100.0) / 100.0 == amount) {
+            "Enter a valid amount with no more than 2 decimal places."
+        }
+        val details = org.json.JSONObject()
+            .put("from_currency", fromCurrency)
+            .put("to_currency", toCurrency)
+            .put("amount", amount)
+        val authorizationId = authorizeNativePayment(
+            activity, "stablecoin_exchange", details, "Authorize BIDEX exchange"
+        )
+        val response = authenticatedRpc(
+            "exchange_currencies_passkey",
+            org.json.JSONObject()
+                .put("_from_currency", fromCurrency)
+                .put("_to_currency", toCurrency)
+                .put("_amount", amount)
+                .put("_authorization_id", authorizationId)
+                .toString()
+        )
+        return org.json.JSONObject(response)
     }
 
     private suspend fun authenticatedRpc(function: String, payload: String): String = withContext(Dispatchers.IO) {
