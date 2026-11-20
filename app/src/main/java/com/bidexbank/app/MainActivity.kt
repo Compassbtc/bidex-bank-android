@@ -4308,7 +4308,15 @@ private fun NativeDepositScreen(profile: BidexProfile, onRefresh: (BidexDashboar
                                         message = "Complete payment in Flutterwave, return here and check payment status."
                                     }
                                     success = true
-                                }.onFailure { message = it.message ?: "Payment could not be started."; success = false }
+                                }.onFailure {
+                                    // Clear the pending reference if checkout/transfer setup fails.
+                                    // Prevent the background payment checker from polling a request
+                                    // that never successfully entered a payment flow.
+                                    pendingTxRef = ""
+                                    transfer = null
+                                    message = it.message ?: "Payment could not be started."
+                                    success = false
+                                }
                                 busy = false
                             }
                         }
