@@ -3315,6 +3315,8 @@ private fun NativeMarketplaceScreen(
                 // Reconcile the visible order list when polling fails; this can recover
                 // the current state even if the individual poll request was transient.
                 runCatching { refreshSmsOrders() }
+                // Back off after transient errors instead of hammering a failing endpoint.
+                kotlinx.coroutines.delay(10_000)
             }
         }
     }
