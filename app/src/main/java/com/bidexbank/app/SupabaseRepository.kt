@@ -635,7 +635,9 @@ object SupabaseRepository {
         activity: androidx.fragment.app.FragmentActivity,
         email: String,
         amount: Double,
-        note: String
+        note: String,
+        saveRecipient: Boolean = false,
+        label: String = ""
     ) {
         require(email.isNotBlank() && email.contains("@")) { "Enter the recipient's BIDEX email." }
         require(amount.isFinite() && amount > 0) { "Enter a valid transfer amount." }
@@ -656,6 +658,8 @@ object SupabaseRepository {
                 .put("amount", amount)
                 .put("authorizationId", authorizationId)
                 .put("note", normalizedNote)
+                .put("saveRecipient", saveRecipient)
+                .put("label", label.trim().ifBlank { normalizedEmail })
         )
     }
 
@@ -681,7 +685,14 @@ object SupabaseRepository {
         )
     }
 
-    suspend fun internalTransfer(email: String, amount: Double, pin: String, note: String) {
+    suspend fun internalTransfer(
+        email: String,
+        amount: Double,
+        pin: String,
+        note: String,
+        saveRecipient: Boolean = false,
+        label: String = ""
+    ) {
         require(email.isNotBlank() && email.contains("@")) { "Enter the recipient's BIDEX email." }
         require(amount.isFinite() && amount > 0) { "Enter a valid transfer amount." }
         require(pin.matches(Regex("[0-9]{4}"))) { "PIN must be exactly 4 digits." }
@@ -692,8 +703,13 @@ object SupabaseRepository {
                 .put("amount", amount)
                 .put("pin", pin)
                 .put("note", note.trim())
+                .put("saveRecipient", saveRecipient)
+                .put("label", label.trim().ifBlank { email.trim().lowercase() })
         )
     }
+
+    suspend fun deleteNativeRecipient(id: String) =
+        callNativeApi("recipients.delete", org.json.JSONObject().put("id", id))
 
     suspend fun subscribeInvestment(amount: Double, termDays: Int, pin: String) {
         require(amount.isFinite() && amount >= 100) { "The minimum investment is $100." }
