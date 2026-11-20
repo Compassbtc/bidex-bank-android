@@ -2240,6 +2240,7 @@ private fun NativeTransferScreen(
     var currencies by remember { mutableStateOf<List<org.json.JSONObject>>(emptyList()) }
     var selectedCurrency by rememberSaveable { mutableStateOf("USD") }
     var currencyMenu by remember { mutableStateOf(false) }
+    var bankMenu by remember { mutableStateOf(false) }
     var country by rememberSaveable { mutableStateOf("United States") }
     var countryCode by rememberSaveable { mutableStateOf("US") }
     var accountName by rememberSaveable { mutableStateOf("") }
@@ -2268,7 +2269,7 @@ private fun NativeTransferScreen(
     )
     val selectedCurrencyRow = currencies.firstOrNull { it.optString("code").equals(selectedCurrency, true) }
     val isNgn = selectedCurrency == "NGN"
-    val bankCountryCode = bankCountryByCurrency[selectedCurrency].orEmpty()
+    val bankCountryCode = if (isNgn) "NG" else countryCode.trim().uppercase().ifBlank { bankCountryByCurrency[selectedCurrency].orEmpty() }
     val enteredAmount = payoutAmount.toDoubleOrNull() ?: 0.0
     val validPayoutAmount = enteredAmount.isFinite() && enteredAmount > 0
     val debitUsd = if (isNgn && payoutRate > 0) enteredAmount / payoutRate else enteredAmount
@@ -2353,7 +2354,7 @@ private fun NativeTransferScreen(
             .put("swift_code", swiftCode.trim())
             .put("routing_number", routingNumber.trim())
             .put("country", country.trim())
-            .put("country_code", countryCode.trim().uppercase().ifBlank { bankCountryCode })
+            .put("country_code", bankCountryCode.ifBlank { countryCode.trim().uppercase() })
             .put("payout_currency", selectedCurrency)
             .put("payout_amount", recipientAmount)
             .put("payout_rate", payoutRate)
@@ -2526,10 +2527,21 @@ private fun NativeTransferScreen(
                                 selectedCurrency = row.optString("code").uppercase()
                                 currencyMenu = false
                                 bankCode = ""; bankName = ""; verifiedAccountName = ""; payoutAmount = ""
-                                if (selectedCurrency == "NGN") { country = "Nigeria"; countryCode = "NG" }
-                                else if (selectedCurrency == "USD") { country = "United States"; countryCode = "US" }
-                                else if (selectedCurrency == "GBP") { country = "United Kingdom"; countryCode = "GB" }
-                                else if (selectedCurrency == "EUR") { country = "Germany"; countryCode = "DE" }
+                                val defaults = mapOf(
+                                    "NGN" to ("Nigeria" to "NG"), "GHS" to ("Ghana" to "GH"),
+                                    "KES" to ("Kenya" to "KE"), "UGX" to ("Uganda" to "UG"),
+                                    "TZS" to ("Tanzania" to "TZ"), "RWF" to ("Rwanda" to "RW"),
+                                    "ZAR" to ("South Africa" to "ZA"), "ZMW" to ("Zambia" to "ZM"),
+                                    "MWK" to ("Malawi" to "MW"), "XAF" to ("Cameroon" to "CM"),
+                                    "XOF" to ("Senegal" to "SN"), "EGP" to ("Egypt" to "EG"),
+                                    "MAD" to ("Morocco" to "MA"), "SLL" to ("Sierra Leone" to "SL"),
+                                    "ETB" to ("Ethiopia" to "ET"), "CDF" to ("Democratic Republic of the Congo" to "CD"),
+                                    "GNF" to ("Guinea" to "GN"), "MZN" to ("Mozambique" to "MZ"),
+                                    "USD" to ("United States" to "US"), "GBP" to ("United Kingdom" to "GB"),
+                                    "EUR" to ("Germany" to "DE"), "CAD" to ("Canada" to "CA"),
+                                    "BRL" to ("Brazil" to "BR"), "MXN" to ("Mexico" to "MX"), "COP" to ("Colombia" to "CO")
+                                )
+                                defaults[selectedCurrency]?.let { (name, code) -> country = name; countryCode = code }
                             }
                         )
                     }
@@ -2543,19 +2555,19 @@ private fun NativeTransferScreen(
                 modifier = Modifier.fillMaxWidth(), singleLine = true,
                 label = { Text("Account number / IBAN") }, shape = RoundedCornerShape(5.dp)
             )
-            if (bankCountryCode.isNotBlank()) {
+            if (bankCountryCode.isNotBlank() && banks.isNotEmpty()) {
                 Box {
                     OutlinedTextField(
                         value = banks.firstOrNull { it.optString("code") == bankCode }?.optString("name").orEmpty(),
-                        onValueChange = {}, readOnly = true, modifier = Modifier.fillMaxWidth().clickable { currencyMenu = !currencyMenu },
+                        onValueChange = {}, readOnly = true, modifier = Modifier.fillMaxWidth().clickable { bankMenu = !bankMenu },
                         label = { Text(if (banksLoading) "Loading banks…" else "Bank") },
-                        trailingIcon = { Text("⌄", modifier = Modifier.clickable { currencyMenu = !currencyMenu }.padding(8.dp)) },
+                        trailingIcon = { Text("⌄", modifier = Modifier.clickable { bankMenu = !bankMenu }.padding(8.dp)) },
                         shape = RoundedCornerShape(5.dp)
                     )
-                    DropdownMenu(expanded = currencyMenu && banks.isNotEmpty(), onDismissRequest = { currencyMenu = false }) {
+                    DropdownMenu(expanded = bankMenu, onDismissRequest = { bankMenu = false }) {
                         banks.forEach { bank ->
                             DropdownMenuItem(text = { Text(bank.optString("name")) }, onClick = {
-                                bankCode = bank.optString("code"); bankName = bank.optString("name"); currencyMenu = false
+                                bankCode = bank.optString("code"); bankName = bank.optString("name"); bankMenu = false
                             })
                         }
                     }
@@ -2563,6 +2575,10 @@ private fun NativeTransferScreen(
             } else {
                 OutlinedTextField(value = bankName, onValueChange = { bankName = it }, modifier = Modifier.fillMaxWidth(),
                     singleLine = true, label = { Text("Bank name") }, shape = RoundedCornerShape(5.dp))
+                if (bankCountryCode.isNotBlank()) {
+                    OutlinedTextField(value = bankCode, onValueChange = { bankCode = it.take(30) }, modifier = Modifier.fillMaxWidth(),
+                        singleLine = true, label = { Text("Bank code") }, shape = RoundedCornerShape(5.dp))
+                }
                 OutlinedTextField(value = swiftCode, onValueChange = { swiftCode = it.take(24).uppercase() }, modifier = Modifier.fillMaxWidth(),
                     singleLine = true, label = { Text("SWIFT / BIC code") }, shape = RoundedCornerShape(5.dp))
                 if (selectedCurrency == "USD" || selectedCurrency == "GBP") {
