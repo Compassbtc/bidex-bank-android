@@ -1583,6 +1583,8 @@ private fun ColumnScope.SecondaryScreen(
                         val amount = investmentAmount.toDoubleOrNull()
                         transactionMessage = when {
                             amount == null || !amount.isFinite() || amount < 100 -> "The minimum investment is $100."
+                            amount > profile.balance -> "Insufficient USD balance."
+                            kotlin.math.round(amount * 100.0) / 100.0 != amount -> "Investment amounts must have no more than 2 decimal places."
                             !investmentPin.matches(Regex("[0-9]{4}")) -> "Enter your 4-digit transaction PIN."
                             else -> ""
                         }
@@ -1618,6 +1620,8 @@ private fun ColumnScope.SecondaryScreen(
                         val amount = investmentAmount.toDoubleOrNull()
                         transactionMessage = when {
                             amount == null || !amount.isFinite() || amount < 100 -> "The minimum investment is $100."
+                            amount > profile.balance -> "Insufficient USD balance."
+                            kotlin.math.round(amount * 100.0) / 100.0 != amount -> "Investment amounts must have no more than 2 decimal places."
                             !profile.biometricsEnabled -> "Enable biometric authorization in Security first."
                             else -> ""
                         }
