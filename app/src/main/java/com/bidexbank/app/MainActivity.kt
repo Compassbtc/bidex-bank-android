@@ -193,10 +193,6 @@ private fun BidexApp() {
                     investments = investments,
                     onAction = { action -> selectedAction = action }
                 )
-                BottomNavigation(activeTab) { tab ->
-                    selectedTab = tab.name
-                    selectedAction = if (tab == AppTab.Home) "" else tab.label
-                }
             } else {
                 SecondaryScreen(
                     title = selectedAction,
@@ -230,6 +226,10 @@ private fun BidexApp() {
                         }
                     }
                 )
+            }
+            BottomNavigation(activeTab) { tab ->
+                selectedTab = tab.name
+                selectedAction = if (tab == AppTab.Home) "" else tab.label
             }
         }
     }
