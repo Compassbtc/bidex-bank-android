@@ -599,22 +599,26 @@ object SupabaseRepository {
         require(authorizationId.matches(Regex("[0-9a-fA-F-]{36}"))) {
             "BIDEX did not return a valid payment authorization."
         }
+        return signNativePaymentAuthorization(activity, authorizationId, title)
+    }
+
+    suspend fun signNativePaymentAuthorization(
+        activity: androidx.fragment.app.FragmentActivity,
+        authorizationId: String,
+        title: String
+    ): String {
+        require(authorizationId.matches(Regex("[0-9a-fA-F-]{36}"))) {
+            "BIDEX did not return a valid payment authorization."
+        }
         val deviceId = NativeBiometricSigner.deviceId(activity)
         val challenge = biometricEdgeFunction(
-            org.json.JSONObject()
-                .put("action", "create-payment-challenge")
-                .put("deviceId", deviceId)
-                .put("authorizationId", authorizationId)
+            org.json.JSONObject().put("action", "create-payment-challenge")
+                .put("deviceId", deviceId).put("authorizationId", authorizationId)
         )
-        val signature = NativeBiometricSigner.signWithBiometric(
-            activity, challenge.getString("payload"), title
-        )
+        val signature = NativeBiometricSigner.signWithBiometric(activity, challenge.getString("payload"), title)
         biometricEdgeFunction(
-            org.json.JSONObject()
-                .put("action", "verify-payment")
-                .put("deviceId", deviceId)
-                .put("challengeId", challenge.getString("challengeId"))
-                .put("signature", signature)
+            org.json.JSONObject().put("action", "verify-payment").put("deviceId", deviceId)
+                .put("challengeId", challenge.getString("challengeId")).put("signature", signature)
         )
         return authorizationId
     }
