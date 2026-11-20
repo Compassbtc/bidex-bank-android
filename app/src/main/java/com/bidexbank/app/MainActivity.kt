@@ -1745,7 +1745,7 @@ private fun NativeSportsScreen() {
                     try {
                         if (connection.responseCode !in 200..299) kotlin.error("Live scores are temporarily unavailable.")
                         val root = org.json.JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
-                        val array = root.optJSONArray("matches") ?: error("Unexpected live-score response.")
+                        val array = root.optJSONArray("matches") ?: kotlin.error("Unexpected live-score response.")
                         for (i in 0 until array.length()) {
                             val item = array.optJSONObject(i) ?: continue
                             val status = item.optString("status_text").ifBlank { item.optString("status") }
