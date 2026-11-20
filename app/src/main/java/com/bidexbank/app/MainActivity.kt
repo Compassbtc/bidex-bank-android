@@ -1224,7 +1224,7 @@ private fun AdminDashboardScreen(data: String, onRefresh: () -> Unit) {
                 else {
                     val switches = listOf("deposit_enabled" to "Deposits", "withdraw_enabled" to "Withdrawals",
                         "transfer_enabled" to "Transfers", "invest_enabled" to "Investments",
-                        "store_enabled" to "Marketplace", "utility_enabled" to "Utility", "esim_enabled" to "E-SIM")
+                        "store_enabled" to "Marketplace", "utility_enabled" to "Utility")
                     switches.forEach { (key, label) ->
                         val enabled = settings.optBoolean(key)
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
@@ -1240,7 +1240,7 @@ private fun AdminDashboardScreen(data: String, onRefresh: () -> Unit) {
                     }
                     val feeKeys = listOf("deposit_fee_percent", "deposit_fee_flat", "withdraw_fee_percent", "withdraw_fee_flat",
                         "store_markup_percent", "vtpass_airtime_markup_percent", "vtpass_data_markup_percent",
-                        "vtpass_pin_markup_percent", "esim_markup_percent", "activestore_markup_percent",
+                        "vtpass_pin_markup_percent", "activestore_markup_percent",
                         "betting_markup_percent", "service_ngn_rate")
                     feeKeys.forEach { key ->
                         val current = feeEdits[key] ?: settings.opt(key)?.toString().orEmpty()
@@ -1461,7 +1461,6 @@ private fun ColumnScope.SecondaryScreen(
         "Investment" -> "/investment"
         "Marketplace" -> "/marketplace"
         "Utility" -> "/utility"
-        "E-SIM" -> "/E-Sim"
         "Sports" -> "/sports"
         "History" -> "/history"
         "Socials" -> "/socials"
