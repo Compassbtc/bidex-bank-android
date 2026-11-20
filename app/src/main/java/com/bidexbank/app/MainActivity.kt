@@ -945,7 +945,7 @@ private fun Header(accountName: String, country: String, showBrand: Boolean, sho
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .then(if (showBrand) Modifier.offset(y = (-8).dp) else Modifier)
+            .then(if (showBrand) Modifier.offset(y = (-4).dp) else Modifier)
             .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 16.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
