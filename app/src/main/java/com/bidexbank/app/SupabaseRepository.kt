@@ -419,6 +419,157 @@ object SupabaseRepository {
     suspend fun listNativeBettingBillers() = callNativeApi("betting.billers")
     suspend fun listNativeEsimRegions() = callNativeApi("esim.regions")
 
+    private suspend fun biometricEdgeFunction(body: org.json.JSONObject): org.json.JSONObject = withContext(Dispatchers.IO) {
+        val token = client.auth.currentSessionOrNull()?.accessToken
+            ?: error("Your session has expired. Please sign in again.")
+        val connection = (URL("${BuildConfig.SUPABASE_URL}/functions/v1/native-biometric-payments")
+            .openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"
+            connectTimeout = 15_000
+            readTimeout = 30_000
+            doOutput = true
+            setRequestProperty("Accept", "application/json")
+            setRequestProperty("Content-Type", "application/json")
+            setRequestProperty("apikey", BuildConfig.SUPABASE_PUBLISHABLE_KEY)
+            setRequestProperty("Authorization", "Bearer $token")
+        }
+        try {
+            connection.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val text = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+            val result = runCatching { org.json.JSONObject(text) }.getOrElse {
+                error("Biometric authorization returned an unreadable response (HTTP $status).")
+            }
+            if (status !in 200..299 || result.has("error")) {
+                error(result.optString("error").ifBlank { "Biometric authorization failed (HTTP $status)." })
+            }
+            result
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    suspend fun registerNativeBiometricDevice(activity: androidx.fragment.app.FragmentActivity) {
+        val deviceId = NativeBiometricSigner.deviceId(activity)
+        try {
+            val begin = biometricEdgeFunction(
+                org.json.JSONObject().put("action", "begin-registration").put("deviceId", deviceId)
+            )
+            val payload = begin.getString("payload")
+            val signature = NativeBiometricSigner.signWithBiometric(
+                activity, payload, "Register BIDEX biometrics"
+            )
+            biometricEdgeFunction(
+                org.json.JSONObject()
+                    .put("action", "complete-registration")
+                    .put("deviceId", deviceId)
+                    .put("challengeId", begin.getString("challengeId"))
+                    .put("publicKeyJwk", NativeBiometricSigner.publicJwk(activity))
+                    .put("signature", signature)
+                    .put("label", android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL)
+            )
+        } catch (error: Throwable) {
+            NativeBiometricSigner.deleteSigningKey()
+            throw error
+        }
+    }
+
+    suspend fun revokeNativeBiometricDevice(context: android.content.Context) {
+        val deviceId = NativeBiometricSigner.deviceId(context)
+        biometricEdgeFunction(
+            org.json.JSONObject().put("action", "revoke-device").put("deviceId", deviceId)
+        )
+        NativeBiometricSigner.deleteSigningKey()
+    }
+
+    suspend fun authorizeNativePayment(
+        activity: androidx.fragment.app.FragmentActivity,
+        purpose: String,
+        details: org.json.JSONObject,
+        title: String
+    ): String {
+        val authorizationRaw = authenticatedRpc(
+            "create_payment_authorization",
+            org.json.JSONObject()
+                .put("_purpose", purpose)
+                .put("_details", details)
+                .toString()
+        )
+        val authorizationId = authorizationRaw.trim().trim('"')
+        require(authorizationId.matches(Regex("[0-9a-fA-F-]{36}"))) {
+            "BIDEX did not return a valid payment authorization."
+        }
+        val deviceId = NativeBiometricSigner.deviceId(activity)
+        val challenge = biometricEdgeFunction(
+            org.json.JSONObject()
+                .put("action", "create-payment-challenge")
+                .put("deviceId", deviceId)
+                .put("authorizationId", authorizationId)
+        )
+        val signature = NativeBiometricSigner.signWithBiometric(
+            activity, challenge.getString("payload"), title
+        )
+        biometricEdgeFunction(
+            org.json.JSONObject()
+                .put("action", "verify-payment")
+                .put("deviceId", deviceId)
+                .put("challengeId", challenge.getString("challengeId"))
+                .put("signature", signature)
+        )
+        return authorizationId
+    }
+
+    suspend fun internalTransferBiometric(
+        activity: androidx.fragment.app.FragmentActivity,
+        email: String,
+        amount: Double,
+        note: String
+    ) {
+        require(email.isNotBlank() && email.contains("@")) { "Enter the recipient's BIDEX email." }
+        require(amount.isFinite() && amount > 0) { "Enter a valid transfer amount." }
+        val normalizedEmail = email.trim().lowercase()
+        val normalizedNote = note.trim()
+        val details = org.json.JSONObject()
+            .put("email", normalizedEmail)
+            .put("amount", amount)
+            .put("currency", "USD")
+            .put("note", normalizedNote)
+        val authorizationId = authorizeNativePayment(
+            activity, "internal_transfer", details, "Authorize BIDEX transfer"
+        )
+        callNativeApi(
+            "transfer.internal-biometric",
+            org.json.JSONObject()
+                .put("email", normalizedEmail)
+                .put("amount", amount)
+                .put("authorizationId", authorizationId)
+                .put("note", normalizedNote)
+        )
+    }
+
+    suspend fun subscribeInvestmentBiometric(
+        activity: androidx.fragment.app.FragmentActivity,
+        amount: Double,
+        termDays: Int
+    ) {
+        require(amount.isFinite() && amount >= 100) { "The minimum investment is $100." }
+        require(termDays in listOf(90, 180, 365)) { "Select a valid investment term." }
+        val details = org.json.JSONObject()
+            .put("amount", amount)
+            .put("term_days", termDays)
+        val authorizationId = authorizeNativePayment(
+            activity, "investment", details, "Authorize BIDEX investment"
+        )
+        callNativeApi(
+            "investment.create-biometric",
+            org.json.JSONObject()
+                .put("amount", amount)
+                .put("term_days", termDays)
+                .put("authorizationId", authorizationId)
+        )
+    }
+
     suspend fun internalTransfer(email: String, amount: Double, pin: String, note: String) {
         require(email.isNotBlank() && email.contains("@")) { "Enter the recipient's BIDEX email." }
         require(amount.isFinite() && amount > 0) { "Enter a valid transfer amount." }
