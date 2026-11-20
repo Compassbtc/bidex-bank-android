@@ -2269,7 +2269,10 @@ private fun NativeTransferScreen(
     )
     val selectedCurrencyRow = currencies.firstOrNull { it.optString("code").equals(selectedCurrency, true) }
     val isNgn = selectedCurrency == "NGN"
-    val bankCountryCode = if (isNgn) "NG" else countryCode.trim().uppercase().ifBlank { bankCountryByCurrency[selectedCurrency].orEmpty() }
+    val configuredBankCountry = bankCountryByCurrency[selectedCurrency].orEmpty()
+    val bankCountryCode = if (configuredBankCountry.isNotBlank()) {
+        countryCode.trim().uppercase().ifBlank { configuredBankCountry }
+    } else ""
     val enteredAmount = payoutAmount.toDoubleOrNull() ?: 0.0
     val validPayoutAmount = enteredAmount.isFinite() && enteredAmount > 0
     val debitUsd = if (isNgn && payoutRate > 0) enteredAmount / payoutRate else enteredAmount
