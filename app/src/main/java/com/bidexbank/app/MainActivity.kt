@@ -2481,6 +2481,10 @@ private fun NativeSportsScreen(profile: BidexProfile, onRefresh: (BidexDashboard
                 }
             }
             Spacer(Modifier.height(12.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+                Text(if (loading) "REFRESHING SCORES…" else "REFRESH SCORES", color = Ink, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.clickable(enabled = !loading) { scope.launch { refresh() } }.padding(vertical = 8.dp, horizontal = 4.dp))
+            }
             if (loading && matches.isEmpty()) {
                 CircularProgressIndicator(color = Ink, modifier = Modifier.align(Alignment.CenterHorizontally))
             } else if (error.isNotBlank() && matches.isEmpty()) {
