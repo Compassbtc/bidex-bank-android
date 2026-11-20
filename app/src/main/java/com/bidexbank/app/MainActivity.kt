@@ -1146,17 +1146,23 @@ private fun ColumnScope.SecondaryScreen(
         else -> "/home"
     }
     Column(
-        modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 24.dp)
+        modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)
     ) {
-        Text(title, color = Ink, fontSize = 28.sp, fontWeight = FontWeight.Black, letterSpacing = (-0.8).sp)
-        Spacer(Modifier.height(12.dp))
-        Box(Modifier.fillMaxWidth().height(1.dp).background(Rule))
-        Spacer(Modifier.height(18.dp))
+        Spacer(Modifier.height(if (title == "Account") 20.dp else 6.dp))
+        if (title != "Account") {
+            Text(title.uppercase(), color = Color(0xFF14532D), fontSize = 24.sp, fontWeight = FontWeight.Black, letterSpacing = (-0.6).sp)
+            when (title) {
+                "Deposit" -> Text("Fund your USD balance, with fiat and crypto.", color = Muted, fontSize = 14.sp, modifier = Modifier.padding(top = 4.dp))
+                "History" -> Text("Every credit and debit on your USD balance.", color = Muted, fontSize = 14.sp, modifier = Modifier.padding(top = 4.dp))
+                "Socials" -> Text("Follow us for updates, market news and announcements — contact support directly.", color = Muted, fontSize = 14.sp, modifier = Modifier.padding(top = 4.dp))
+                "Security" -> Text("Toggle biometrics, change password and email.", color = Muted, fontSize = 14.sp, modifier = Modifier.padding(top = 4.dp))
+            }
+            Spacer(Modifier.height(14.dp))
+        }
         when (title) {
             "Admin" -> AdminDashboardScreen(adminData, onAdminRefresh)
             "Deposit" -> NativeDepositScreen(profile, onRefresh)
             "History" -> {
-                Text("Every credit and debit on your USD balance.", color = Muted, fontSize = 14.sp)
                 Spacer(Modifier.height(16.dp))
                 val grouped = transactions.groupBy { item ->
                     runCatching {
@@ -1464,9 +1470,9 @@ private fun ColumnScope.SecondaryScreen(
                             "SOL", "USDC" -> "0.95"
                             else -> rate?.optDouble("withdraw_rate")?.takeIf { it > 0 }?.let { String.format(Locale.US, "%.6f", it) } ?: "—"
                         }
-                        Row(Modifier.fillMaxWidth().border(width = 0.dp, color = Rule).padding(vertical = 11.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Row(Modifier.fillMaxWidth().padding(vertical = 11.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                             Column(Modifier.weight(1f)) {
-                                Text(if (code in listOf("BIDEX", "SOL", "USDT", "USDC")) "$code" else code, color = Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                Text(if (code in listOf("BIDEX", "SOL", "USDT", "USDC")) "\\$code" else code, color = Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                                 Text(rate?.optString("name").orEmpty().ifBlank { if (code == "BIDEX") "Bidex App" else code }, color = Muted, fontSize = 10.sp)
                             }
                             Text(deposit, modifier = Modifier.weight(1f), color = Ink, fontSize = 11.sp, textAlign = androidx.compose.ui.text.style.TextAlign.End)
