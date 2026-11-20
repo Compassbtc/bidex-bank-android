@@ -80,7 +80,8 @@ data class BidexSocialOrder(
     val quantity: Int,
     val status: String,
     @SerialName("charged_usd") val chargedUsd: Double,
-    @SerialName("created_at") val createdAt: String
+    @SerialName("created_at") val createdAt: String,
+    val delivery: List<String> = emptyList()
 )
 
 @Serializable
@@ -448,6 +449,13 @@ object SupabaseRepository {
     }
 
     // Typed entry points keep screen code on the same authenticated API contract.
+    suspend fun loadSmsOrders(): List<org.json.JSONObject> {
+        val rows = authenticatedTableRows(
+            "sms_orders?select=id,service_name,number,code,state,price_usd,created_at,ends_at,refunded&order=created_at.desc&limit=20"
+        )
+        return (0 until rows.length()).mapNotNull { rows.optJSONObject(it) }
+    }
+
     suspend fun loadPayoutCurrencies(): List<org.json.JSONObject> {
         val rows = authenticatedTableRows("fx_rates?select=code,name,symbol,withdraw_rate,withdraw_enabled&order=code")
         return (0 until rows.length()).mapNotNull { rows.optJSONObject(it) }
