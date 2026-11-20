@@ -3193,28 +3193,33 @@ private fun NativeMarketplaceScreen(
         runCatching { SupabaseRepository.loadDashboard() }.onSuccess(onRefresh)
     }
 
-    LaunchedEffect(Unit) {
-        runCatching { SupabaseRepository.callNativeApi("marketplace.sms.services") }
-            .onSuccess { result ->
-                services = array(result, "services")
-                serviceName = services.firstOrNull { it.optString("name").equals("whatsapp", true) }?.optString("name")
-                    ?: services.firstOrNull { it.optString("name").contains("whatsapp", true) }?.optString("name")
-                    ?: services.firstOrNull()?.optString("name").orEmpty()
-            }
-            .onFailure { message = it.message ?: "SMS services could not be loaded." }
-        runCatching { SupabaseRepository.callNativeApi("marketplace.social.catalogue") }
-            .onSuccess { result ->
-                socialLogs = array(result, "logs")
+    suspend fun loadMarketplaceCatalogues() {
+        servicesLoading = true
+        catalogueLoading = true
+        message = ""
+        try {
+            val smsResult = SupabaseRepository.callNativeApi("marketplace.sms.services")
+            services = array(smsResult, "services")
+            serviceName = services.firstOrNull { it.optString("name").equals("whatsapp", true) }?.optString("name")
+                ?: services.firstOrNull { it.optString("name").contains("whatsapp", true) }?.optString("name")
+                ?: services.firstOrNull()?.optString("name").orEmpty()
+            val socialResult = SupabaseRepository.callNativeApi("marketplace.social.catalogue")
+            socialLogs = array(socialResult, "logs")
+            if (selectedLogId.isBlank() || socialLogs.none { it.optString("id") == selectedLogId }) {
                 selectedLogId = socialLogs.firstOrNull { it.optString("name").equals("instagram", true) }?.optString("id")
                     ?: socialLogs.firstOrNull { it.optString("name").contains("instagram", true) }?.optString("id")
                     ?: socialLogs.firstOrNull()?.optString("id").orEmpty()
-                if (result.optString("catalogueError").isNotBlank()) message = result.optString("catalogueError")
             }
-            .onFailure { message = it.message ?: "Social account catalogue could not be loaded." }
-        runCatching { refreshSmsOrders() }
-        servicesLoading = false
-        catalogueLoading = false
+            if (socialResult.optString("catalogueError").isNotBlank()) message = socialResult.optString("catalogueError")
+            refreshSmsOrders()
+        } catch (cause: Throwable) {
+            message = cause.message ?: "Marketplace catalogues could not be refreshed."
+        } finally {
+            servicesLoading = false
+            catalogueLoading = false
+        }
     }
+    LaunchedEffect(Unit) { loadMarketplaceCatalogues() }
 
     LaunchedEffect(serviceName) {
         if (serviceName.isBlank()) { smsPrice = 0.0; return@LaunchedEffect }
@@ -3243,6 +3248,12 @@ private fun NativeMarketplaceScreen(
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text("MARKETPLACE CATALOGUE", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Text(if (servicesLoading || catalogueLoading) "REFRESHING…" else "REFRESH",
+                color = Ink, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.clickable(enabled = !servicesLoading && !catalogueLoading) { scope.launch { loadMarketplaceCatalogues() } }.padding(vertical = 6.dp))
+        }
         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(5.dp)).background(Soft).padding(3.dp)) {
             listOf("SOCIAL" to "SOCIAL MEDIA", "SMS" to "VIRTUAL NUMBER").forEach { (value, label) ->
                 Box(Modifier.weight(1f).clip(RoundedCornerShape(4.dp))
