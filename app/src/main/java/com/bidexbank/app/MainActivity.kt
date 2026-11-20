@@ -2575,7 +2575,19 @@ private fun NativeTransferScreen(
             .onSuccess { rows ->
                 currencies = rows
                 if (rows.none { it.optString("code").equals(selectedCurrency, true) }) {
-                    selectedCurrency = rows.firstOrNull()?.optString("code") ?: ""
+                    val firstCode = rows.firstOrNull()?.optString("code")?.uppercase().orEmpty()
+                    selectedCurrency = firstCode
+                    when (firstCode) {
+                        "NGN" -> { country = "Nigeria"; countryCode = "NG" }
+                        "GHS" -> { country = "Ghana"; countryCode = "GH" }
+                        "KES" -> { country = "Kenya"; countryCode = "KE" }
+                        "UGX" -> { country = "Uganda"; countryCode = "UG" }
+                        "TZS" -> { country = "Tanzania"; countryCode = "TZ" }
+                        "RWF" -> { country = "Rwanda"; countryCode = "RW" }
+                        "ZAR" -> { country = "South Africa"; countryCode = "ZA" }
+                        "XOF" -> { country = "Senegal"; countryCode = "SN" }
+                        "XAF" -> { country = "Cameroon"; countryCode = "CM" }
+                    }
                 }
             }
             .onFailure {
@@ -2922,7 +2934,15 @@ private fun NativeTransferScreen(
                             bankName = saved.bankName; bankCode = saved.bankCode.orEmpty()
                             swiftCode = saved.swiftCode.orEmpty(); routingNumber = saved.routingNumber.orEmpty()
                             country = saved.country.orEmpty(); selectedCurrency = saved.currency
-                            countryCode = when (saved.currency) { "NGN" -> "NG"; "USD" -> "US"; "GBP" -> "GB"; "EUR" -> "DE"; else -> countryCode }
+                            countryCode = when (saved.currency) {
+                                "NGN" -> "NG"; "GHS" -> "GH"; "KES" -> "KE"; "UGX" -> "UG"
+                                "TZS" -> "TZ"; "RWF" -> "RW"; "ZAR" -> "ZA"; "ZMW" -> "ZM"
+                                "MWK" -> "MW"; "XAF" -> "CM"; "XOF" -> "SN"; "EGP" -> "EG"
+                                "MAD" -> "MA"; "SLL" -> "SL"; "ETB" -> "ET"; "CDF" -> "CD"
+                                "GNF" -> "GN"; "MZN" -> "MZ"; "USD" -> "US"; "GBP" -> "GB"
+                                "EUR" -> "DE"; "CAD" -> "CA"; "BRL" -> "BR"; "MXN" -> "MX"; "COP" -> "CO"
+                                else -> countryCode
+                            }
                         }.padding(10.dp)) {
                         Text(saved.label.ifBlank { saved.accountName }, color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                         Text(saved.bankName + " · " + saved.accountNumber + " · " + saved.currency, color = Muted, fontSize = 11.sp)
