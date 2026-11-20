@@ -2522,6 +2522,9 @@ private fun NativeTransferScreen(
     var internalAmount by rememberSaveable { mutableStateOf("") }
     var note by rememberSaveable { mutableStateOf("") }
     var internalPin by rememberSaveable { mutableStateOf("") }
+    var saveRecipient by rememberSaveable { mutableStateOf(false) }
+    var recipientLabel by rememberSaveable { mutableStateOf("") }
+    var savedRecipients by remember { mutableStateOf<List<org.json.JSONObject>>(emptyList()) }
 
     // Global bank payout state.
     var currencies by remember { mutableStateOf<List<org.json.JSONObject>>(emptyList()) }
@@ -2568,6 +2571,17 @@ private fun NativeTransferScreen(
 
     suspend fun refreshDashboard() {
         runCatching { SupabaseRepository.loadDashboard() }.onSuccess(onRefresh)
+    }
+    suspend fun refreshSavedRecipients() {
+        runCatching { SupabaseRepository.listNativeRecipients() }.onSuccess { result ->
+            val rows = result.optJSONArray("result")
+            savedRecipients = if (rows == null) emptyList() else
+                (0 until rows.length()).mapNotNull { rows.optJSONObject(it) }
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        refreshSavedRecipients()
     }
 
     LaunchedEffect(Unit) {
@@ -2733,6 +2747,35 @@ private fun NativeTransferScreen(
                 modifier = Modifier.fillMaxWidth(), singleLine = true,
                 label = { Text("Note (optional)") }, shape = RoundedCornerShape(5.dp)
             )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Checkbox(checked = saveRecipient, onCheckedChange = { saveRecipient = it })
+                Text("Save this user for next time", color = Ink, fontSize = 12.sp)
+            }
+            if (saveRecipient) {
+                OutlinedTextField(value = recipientLabel, onValueChange = { recipientLabel = it.take(80) },
+                    modifier = Modifier.fillMaxWidth(), singleLine = true,
+                    label = { Text("Nickname (optional)") }, shape = RoundedCornerShape(5.dp))
+            }
+            if (savedRecipients.isNotEmpty()) {
+                Text("SAVED USERS", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                savedRecipients.forEach { saved ->
+                    Row(Modifier.fillMaxWidth().border(1.dp, Rule, RoundedCornerShape(5.dp)).padding(9.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f).clickable { recipientEmail = saved.optString("recipient_email") }) {
+                            Text(saved.optString("label").ifBlank { saved.optString("recipient_email") }, color = Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            Text(saved.optString("recipient_email"), color = Muted, fontSize = 10.sp)
+                        }
+                        Text("REMOVE", color = Color(0xFFB00020), fontSize = 10.sp, fontWeight = FontWeight.Bold,
+                            modifier = Modifier.clickable {
+                                scope.launch {
+                                    runCatching { SupabaseRepository.deleteNativeRecipient(saved.optString("id")) }
+                                        .onSuccess { refreshSavedRecipients() }
+                                        .onFailure { message = it.message ?: "Could not remove saved user." }
+                                }
+                            }.padding(6.dp))
+                    }
+                }
+            }
             OutlinedTextField(
                 value = internalPin, onValueChange = { internalPin = it.filter(Char::isDigit).take(4) },
                 modifier = Modifier.fillMaxWidth(), singleLine = true,
@@ -2746,7 +2789,8 @@ private fun NativeTransferScreen(
                     val amount = internalAmount.toDoubleOrNull()
                     message = when {
                         !recipientEmail.contains("@") -> "Enter the recipient's BIDEX email."
-                        amount == null || !amount.isFinite() || amount <= 0 -> "Enter a valid amount."
+                        amount == null || !amount.isFinite() || amount <= 0 || kotlin.math.round(amount * 100.0) / 100.0 != amount -> "Enter a valid USD amount (up to 2 decimal places)."
+                        amount > profile.balance -> "Insufficient USD balance."
                         !internalPin.matches(Regex("[0-9]{4}")) -> "Enter your 4-digit transaction PIN."
                         else -> ""
                     }
@@ -2754,10 +2798,12 @@ private fun NativeTransferScreen(
                     if (message.isBlank() && !busy) {
                         busy = true
                         scope.launch {
-                            runCatching { SupabaseRepository.internalTransfer(recipientEmail, amount!!, internalPin, note) }
+                            runCatching { SupabaseRepository.internalTransfer(recipientEmail, amount!!, internalPin, note, saveRecipient, recipientLabel) }
                                 .onSuccess {
                                     refreshDashboard()
-                                    internalAmount = ""; note = ""; internalPin = ""
+                                    if (saveRecipient) refreshSavedRecipients()
+                                    recipientEmail = ""; internalAmount = ""; note = ""; internalPin = ""
+                                    saveRecipient = false; recipientLabel = ""
                                     message = "Transfer completed successfully."; succeeded = true
                                 }
                                 .onFailure { message = it.message ?: "Transfer could not be completed."; succeeded = false }
@@ -2777,7 +2823,8 @@ private fun NativeTransferScreen(
                     val amount = internalAmount.toDoubleOrNull()
                     message = when {
                         !recipientEmail.contains("@") -> "Enter the recipient's BIDEX email."
-                        amount == null || !amount.isFinite() || amount <= 0 -> "Enter a valid amount."
+                        amount == null || !amount.isFinite() || amount <= 0 || kotlin.math.round(amount * 100.0) / 100.0 != amount -> "Enter a valid USD amount (up to 2 decimal places)."
+                        amount > profile.balance -> "Insufficient USD balance."
                         !profile.biometricsEnabled -> "Enable biometric authorization in Security first."
                         else -> ""
                     }
@@ -2788,10 +2835,12 @@ private fun NativeTransferScreen(
                         else {
                             busy = true
                             scope.launch {
-                                runCatching { SupabaseRepository.internalTransferBiometric(activity, recipientEmail, amount!!, note) }
+                                runCatching { SupabaseRepository.internalTransferBiometric(activity, recipientEmail, amount!!, note, saveRecipient, recipientLabel) }
                                     .onSuccess {
                                         refreshDashboard()
-                                        internalAmount = ""; note = ""
+                                        if (saveRecipient) refreshSavedRecipients()
+                                        recipientEmail = ""; internalAmount = ""; note = ""
+                                        saveRecipient = false; recipientLabel = ""
                                         message = "Transfer completed successfully."; succeeded = true
                                     }
                                     .onFailure { message = it.message ?: "Biometric transfer could not be completed."; succeeded = false }
