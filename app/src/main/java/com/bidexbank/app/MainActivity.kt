@@ -1605,18 +1605,23 @@ private fun NativeSecurityScreen(profile: BidexProfile, onRefresh: () -> Unit) {
                     enabled = !busy,
                     onCheckedChange = { next ->
                         runSecurityAction {
+                            val activity = context.findBidexActivity() ?: error("Native biometric prompt is unavailable.")
                             if (next) {
-                                val activity = context.findBidexActivity() ?: error("Native biometric prompt is unavailable.")
-                                val manager = BiometricManager.from(activity)
-                                val authenticators = BiometricManager.Authenticators.BIOMETRIC_WEAK
-                                if (manager.canAuthenticate(authenticators) != BiometricManager.BIOMETRIC_SUCCESS) {
-                                    error("Set up fingerprint, face unlock or a secure screen lock in Android settings first.")
+                                // The server requires the profile flag before it will issue
+                                // a one-time registration challenge. Roll it back if signing fails.
+                                SupabaseRepository.setBiometricsEnabled(true)
+                                try {
+                                    SupabaseRepository.registerNativeBiometricDevice(activity)
+                                } catch (error: Throwable) {
+                                    runCatching { SupabaseRepository.setBiometricsEnabled(false) }
+                                    throw error
                                 }
-                                authenticateNativeBiometric(activity, "Enable BIDEX biometrics", "Confirm your identity on this device.")
+                            } else {
+                                runCatching { SupabaseRepository.revokeNativeBiometricDevice(context) }
+                                SupabaseRepository.setBiometricsEnabled(false)
                             }
-                            SupabaseRepository.setBiometricsEnabled(next)
                             biometricEnabled = next
-                            message = if (next) "Biometric preference enabled." else "Biometric preference disabled."
+                            message = if (next) "Biometric authorization enabled." else "Biometric authorization disabled."
                         }
                     }
                 )
