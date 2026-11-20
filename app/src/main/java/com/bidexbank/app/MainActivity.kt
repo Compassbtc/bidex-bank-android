@@ -2154,7 +2154,12 @@ private fun NativeBettingScreen(profile: BidexProfile, onRefresh: (BidexDashboar
     val validAmount = amountNgn in minAmount..maxAmount
 
     suspend fun refreshDashboard() {
-        runCatching { SupabaseRepository.loadDashboard() }.onSuccess(onRefresh)
+        runCatching { SupabaseRepository.loadDashboard() }
+            .onSuccess(onRefresh)
+            .onFailure {
+                message = it.message ?: "Marketplace account/order refresh failed."
+                success = false
+            }
     }
 
     fun clearQuote() {
