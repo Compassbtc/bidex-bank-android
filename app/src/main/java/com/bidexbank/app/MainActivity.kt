@@ -1449,6 +1449,19 @@ private fun ColumnScope.SecondaryScreen(
     var investmentTerm by rememberSaveable { mutableStateOf(90) }
     var investmentPin by remember { mutableStateOf("") }
     var accountSection by rememberSaveable { mutableStateOf("ACCOUNT") }
+    var referralCount by remember { mutableStateOf<Int?>(null) }
+    var referralCountBusy by remember { mutableStateOf(false) }
+    var referralCountMessage by remember { mutableStateOf("") }
+    LaunchedEffect(title) {
+        if (title == "Account") {
+            referralCountBusy = true
+            referralCountMessage = ""
+            runCatching { SupabaseRepository.loadReferralCount() }
+                .onSuccess { referralCount = it }
+                .onFailure { referralCountMessage = it.message ?: "Referral statistics unavailable." }
+            referralCountBusy = false
+        }
+    }
     var accountRates by remember { mutableStateOf<List<org.json.JSONObject>>(emptyList()) }
     var accountRatesBusy by remember { mutableStateOf(false) }
     var transactionBusy by remember { mutableStateOf(false) }
@@ -1736,6 +1749,9 @@ private fun ColumnScope.SecondaryScreen(
                             }.padding(horizontal = 14.dp, vertical = 9.dp), color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                         }
                     }
+                    Spacer(Modifier.height(8.dp))
+                    Text(if (referralCountBusy) "Loading referral statistics…" else "${referralCount ?: 0} friends joined with your code", color = Muted, fontSize = 12.sp)
+                    if (referralCountMessage.isNotBlank()) Text(referralCountMessage, color = Muted, fontSize = 11.sp)
                     Spacer(Modifier.height(12.dp))
                     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).border(1.dp, Rule, RoundedCornerShape(12.dp))
                         .clickable { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/6282144261382"))) }
