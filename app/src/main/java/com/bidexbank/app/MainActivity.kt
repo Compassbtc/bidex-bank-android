@@ -115,7 +115,7 @@ class MainActivity : FragmentActivity() {
         setContent {
             var showFullSplash by rememberSaveable { mutableStateOf(true) }
             LaunchedEffect(Unit) {
-                delay(900)
+                delay(800)
                 showFullSplash = false
             }
             MaterialTheme {
