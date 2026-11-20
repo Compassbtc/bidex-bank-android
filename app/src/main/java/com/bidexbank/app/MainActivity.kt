@@ -3295,6 +3295,9 @@ private fun NativeMarketplaceScreen(
                     runCatching { refreshSmsOrders() }
                     refreshDashboard()
                 }
+            }.onFailure { cause ->
+                message = cause.message ?: "SMS status polling is temporarily unavailable. Retry by refreshing the marketplace."
+                success = false
             }
         }
     }
