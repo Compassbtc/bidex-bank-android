@@ -2436,11 +2436,14 @@ private fun NativeSportsScreen(profile: BidexProfile, onRefresh: (BidexDashboard
                                 setRequestProperty("Accept", "application/json")
                             }
                             try {
-                                if (connection.responseCode in 200..299) {
+                                val responseCode = connection.responseCode
+                                if (responseCode in 200..299) {
                                     val body = connection.inputStream.bufferedReader().use { it.readText() }
                                     val root = org.json.JSONObject(body)
                                     val array = root.optJSONArray("matches") ?: root.optJSONArray("fixtures") ?: root.optJSONArray("data")
-                                    if (array != null) for (i in 0 until array.length()) {
+                                    if (array == null) {
+                                        failedDates.incrementAndGet()
+                                    } else for (i in 0 until array.length()) {
                                         val item = array.optJSONObject(i) ?: continue
                                         val status = item.optString("status_text").ifBlank { item.optString("status") }
                                         val statusLower = status.lowercase()
@@ -2463,8 +2466,10 @@ private fun NativeSportsScreen(profile: BidexProfile, onRefresh: (BidexDashboard
                                             slug = slug
                                         )
                                     }
+                                } else {
+                                    failedDates.incrementAndGet()
                                 }
-                            } catch (_: Throwable) {
+                            } catch (_: Exception) {
                                 failedDates.incrementAndGet()
                                 // One failed date doesn't cancel the batch.
                             } finally {
