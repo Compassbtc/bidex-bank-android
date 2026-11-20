@@ -185,7 +185,7 @@ private fun BidexApp() {
                 .background(Paper)
         ) {
             Spacer(Modifier.height(6.dp))
-            Header(profile!!.fullName, profile!!.country.orEmpty())
+            Header(profile!!.fullName, profile!!.country.orEmpty(), showAccountDetails = selectedAction.isBlank())
             if (selectedAction.isBlank()) {
                 HomeScreen(
                     profile = profile!!,
@@ -227,9 +227,11 @@ private fun BidexApp() {
                     }
                 )
             }
-            BottomNavigation(activeTab) { tab ->
-                selectedTab = tab.name
-                selectedAction = if (tab == AppTab.Home) "" else tab.label
+            if (WindowInsets.ime.getBottom(LocalDensity.current) == 0) {
+                BottomNavigation(activeTab) { tab ->
+                    selectedTab = tab.name
+                    selectedAction = if (tab == AppTab.Home) "" else tab.label
+                }
             }
         }
     }
@@ -616,7 +618,7 @@ private fun LoginScreen(
     }
 }
 @Composable
-private fun Header(accountName: String, country: String) {
+private fun Header(accountName: String, country: String, showAccountDetails: Boolean) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -628,7 +630,7 @@ private fun Header(accountName: String, country: String) {
             Text("BIDEX", color = Ink, fontSize = 24.sp, fontWeight = FontWeight.Black, letterSpacing = (-1.5).sp)
             Text("APP", modifier = Modifier.padding(start = 6.dp), color = Ink, fontSize = 24.sp, fontWeight = FontWeight.Black, letterSpacing = (-1.5).sp)
         }
-        Column(horizontalAlignment = Alignment.End) {
+        if (showAccountDetails) Column(horizontalAlignment = Alignment.End) {
             Text(accountName.substringBefore(" ").ifBlank { "Welcome" }, color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
             if (country.isNotBlank()) Text(country, color = Muted, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
         }
@@ -705,14 +707,14 @@ private fun ColumnScope.HomeScreen(profile: BidexProfile, transactions: List<Bid
             }
         }
 
-        Spacer(Modifier.height(32.dp))
+        Spacer(Modifier.height(20.dp))
         val actions = listOf(
-            Triple("Deposit", "↓", "Deposit"),
+            Triple("Deposit", "↙", "Deposit"),
             Triple("Transfer", "↗", "Transfer"),
             Triple("Investment", "⌁", "Investment"),
             Triple("Marketplace", "▦", "Marketplace"),
             Triple("Utility", "▣", "Utility"),
-            Triple("E-SIM", "▤", "E-SIM")
+            Triple("Football", "⚽", "Sports")
         )
         Column(
             modifier = Modifier.padding(horizontal = 20.dp),
@@ -721,13 +723,13 @@ private fun ColumnScope.HomeScreen(profile: BidexProfile, transactions: List<Bid
             actions.chunked(3).forEach { group ->
                 Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                     group.forEach { (label, glyph, target) ->
-                        ActionTile(label, glyph, Modifier.weight(1f)) { onAction(target) }
+                        ActionTile(label, glyph, Modifier.weight(1f), highlight = label == "Investment") { onAction(target) }
                     }
                 }
             }
         }
 
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(9.dp))
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -750,7 +752,7 @@ private fun ColumnScope.HomeScreen(profile: BidexProfile, transactions: List<Bid
                 Spacer(Modifier.height(4.dp))
                 Text("Your account activity will appear here.", color = Muted, fontSize = 12.sp)
             } else {
-                transactions.take(5).forEachIndexed { index, item ->
+                transactions.take(6).forEachIndexed { index, item ->
                     if (index > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(Rule))
                     Row(modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                         Column(modifier = Modifier.weight(1f)) {
@@ -1057,7 +1059,7 @@ private fun AdminDashboardScreen(data: String, onRefresh: () -> Unit) {
 }
 
 @Composable
-private fun ActionTile(label: String, glyph: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+private fun ActionTile(label: String, glyph: String, modifier: Modifier = Modifier, highlight: Boolean = false, onClick: () -> Unit) {
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(11.dp))
@@ -1072,7 +1074,7 @@ private fun ActionTile(label: String, glyph: String, modifier: Modifier = Modifi
             modifier = Modifier
                 .size(40.dp)
                 .clip(RoundedCornerShape(11.dp))
-                .background(Ink),
+                .background(if (highlight) Color(0xFF14532D) else Ink),
             contentAlignment = Alignment.Center
         ) {
             Text(glyph, color = Paper, fontSize = 23.sp, fontWeight = FontWeight.Medium)
@@ -1120,6 +1122,7 @@ private fun ColumnScope.SecondaryScreen(
         "Marketplace" -> "/marketplace"
         "Utility" -> "/utility"
         "E-SIM" -> "/E-Sim"
+        "Sports" -> "/sports"
         "History" -> "/history"
         "Socials" -> "/socials"
         "Security" -> "/security"
@@ -1137,12 +1140,35 @@ private fun ColumnScope.SecondaryScreen(
             "Admin" -> AdminDashboardScreen(adminData, onAdminRefresh)
             "Deposit" -> NativeDepositScreen(profile, onRefresh)
             "History" -> {
-                Text("TRANSACTION HISTORY", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                if (transactions.isEmpty()) EmptyState("No transactions yet", "Your account activity will appear here.")
-                transactions.forEach { item ->
-                    DataRow(item.description.ifBlank { item.type }, item.status.uppercase() + " · " + item.createdAt.take(10),
-                        (if (item.direction.equals("credit", true)) "+" else "−") + NumberFormat.getCurrencyInstance(Locale.US).format(item.amount))
+                Text("Every credit and debit on your USD balance.", color = Muted, fontSize = 14.sp)
+                Spacer(Modifier.height(16.dp))
+                val grouped = transactions.groupBy { item ->
+                    runCatching {
+                        java.time.LocalDate.parse(item.createdAt.take(10)).format(java.time.format.DateTimeFormatter.ofPattern("MMM.d.yyyy", Locale.US))
+                    }.getOrDefault(item.createdAt.take(10))
                 }
+                if (grouped.isEmpty()) EmptyState("No transactions yet", "Fund your USD balance to get started.")
+                grouped.forEach { (date, items) ->
+                    Text(date, color = Muted, fontSize = 11.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.sp)
+                    Spacer(Modifier.height(5.dp))
+                    items.forEachIndexed { index, item ->
+                        if (index > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(Rule))
+                        Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Column(Modifier.weight(1f)) {
+                                Text(item.description.ifBlank { item.type }, color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                val time = runCatching { java.time.Instant.parse(item.createdAt).atZone(java.time.ZoneId.systemDefault()).format(java.time.format.DateTimeFormatter.ofPattern("hh:mm a", Locale.US)) }.getOrDefault("")
+                                Text(item.status.uppercase() + if (time.isBlank()) "" else " · $time", color = Muted, fontSize = 11.sp)
+                            }
+                            Text((if (item.direction.equals("credit", true)) "+" else "−") + NumberFormat.getCurrencyInstance(Locale.US).format(item.amount), color = Ink, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                    Spacer(Modifier.height(16.dp))
+                }
+            }
+            "Sports" -> {
+                Text("LIVE SCORES", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text("Football livescore is available in the BIDEX web app.", color = Ink, fontSize = 14.sp)
+                Button(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://app.bidexbank.com/sports"))) }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Ink, contentColor = Paper)) { Text("OPEN LIVESCORE") }
             }
             "Transfer" -> {
                 Text("BIDEX-TO-BIDEX TRANSFER", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
