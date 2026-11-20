@@ -183,14 +183,14 @@ private fun BidexApp() {
             modifier = Modifier
                 .fillMaxSize()
                 .background(Paper)
-                .offset(y = (-12).dp)
         ) {
+            Spacer(Modifier.height(6.dp))
             Header(profile!!.fullName, profile!!.country.orEmpty())
             if (selectedAction.isBlank()) {
                 HomeScreen(
                     profile = profile!!,
                     transactions = transactions,
-                    showAdmin = adminData.isNotBlank(),
+                    investments = investments,
                     onAction = { action -> selectedAction = action }
                 )
                 BottomNavigation(activeTab) { tab ->
@@ -620,8 +620,7 @@ private fun Header(accountName: String, country: String) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .offset(y = (-16).dp)
-            .padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 16.dp),
+            .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 16.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -637,29 +636,29 @@ private fun Header(accountName: String, country: String) {
 }
 
 @Composable
-private fun ColumnScope.HomeScreen(profile: BidexProfile, transactions: List<BidexTransaction>, showAdmin: Boolean, onAction: (String) -> Unit) {
+private fun ColumnScope.HomeScreen(profile: BidexProfile, transactions: List<BidexTransaction>, investments: List<BidexInvestment>, onAction: (String) -> Unit) {
     var balanceVisible by rememberSaveable { mutableStateOf(true) }
     Column(
         modifier = Modifier
             .weight(1f)
             .fillMaxWidth()
-            .offset(y = (-16).dp)
             .verticalScroll(rememberScrollState())
             .padding(bottom = 18.dp)
     ) {
+        Spacer(Modifier.height(17.dp))
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 12.dp)
                 .clip(RoundedCornerShape(8.dp))
-                .background(Ink)
-                .padding(horizontal = 20.dp, vertical = 27.dp)
+                .background(Color(0xFF052E16))
+                .padding(horizontal = 20.dp, vertical = 25.dp)
         ) {
             Column(modifier = Modifier.fillMaxWidth()) {
                 Text(
                     "USD BALANCE",
                     color = Paper,
-                    fontSize = 20.sp,
+                    fontSize = 22.sp,
                     fontWeight = FontWeight.ExtraBold,
                     letterSpacing = (-0.6).sp
                 )
@@ -681,15 +680,16 @@ private fun ColumnScope.HomeScreen(profile: BidexProfile, transactions: List<Bid
                         fontSize = 19.sp
                     )
                 }
-                Spacer(Modifier.height(14.dp))
+                Spacer(Modifier.height(12.dp))
+                val fixedDeposit = investments.filter { it.status == "active" }.sumOf { it.amount }
                 Text(
-                    "Welcome Back👋",
+                    NumberFormat.getCurrencyInstance(Locale.US).format(fixedDeposit) + " 🔒",
                     color = Paper,
-                    fontSize = 20.sp,
+                    fontSize = 25.sp,
                     fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = (-0.5).sp
+                    letterSpacing = (-0.8).sp
                 )
-                Spacer(Modifier.height(17.dp))
+                Spacer(Modifier.height(16.dp))
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -712,8 +712,8 @@ private fun ColumnScope.HomeScreen(profile: BidexProfile, transactions: List<Bid
             Triple("Investment", "⌁", "Investment"),
             Triple("Marketplace", "▦", "Marketplace"),
             Triple("Utility", "▣", "Utility"),
-            Triple("E-SIM", "▤", "E-SIM")
-        ) + if (showAdmin) listOf(Triple("Admin", "⌘", "Admin")) else emptyList()
+            Triple("Football", "⚽", "Sports")
+        )
         Column(
             modifier = Modifier.padding(horizontal = 20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -727,7 +727,7 @@ private fun ColumnScope.HomeScreen(profile: BidexProfile, transactions: List<Bid
             }
         }
 
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(24.dp))
         Row(
             modifier = Modifier
                 .fillMaxWidth()
