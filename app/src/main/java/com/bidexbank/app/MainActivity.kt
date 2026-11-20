@@ -1042,7 +1042,7 @@ private fun ColumnScope.HomeScreen(profile: BidexProfile, transactions: List<Bid
             Triple("Football", "⚽", "Sports")
         )
         Column(
-            modifier = Modifier.padding(horizontal = 20.dp),
+            modifier = Modifier.offset(y = (-16).dp).padding(horizontal = 20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             actions.chunked(3).forEach { group ->
