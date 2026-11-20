@@ -1679,6 +1679,7 @@ private data class NativeSportMatch(
 
 @Composable
 private fun NativeSportsScreen() {
+    val context = LocalContext.current
     var tab by rememberSaveable { mutableStateOf("BETTING") }
     var filter by rememberSaveable { mutableStateOf("LIVE") }
     var matches by remember { mutableStateOf<List<NativeSportMatch>>(emptyList()) }
@@ -1841,8 +1842,8 @@ private fun NativeSportsScreen() {
                     Box(Modifier.fillMaxWidth().height(1.dp).background(Rule))
                 }
                 if (loading) Text("Updating scores…", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 8.dp))
-                Text("SPORTS DATA BY SPORTscore.com", color = Muted, fontSize = 10.sp,
-                    modifier = Modifier.padding(top = 10.dp))
+                Text("SPORTS DATA BY SPORTscore.com", color = Color(0xFF14532D), fontSize = 10.sp,
+                    modifier = Modifier.clickable { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://sportscore.com"))) }.padding(top = 10.dp))
             }
         }
     }
