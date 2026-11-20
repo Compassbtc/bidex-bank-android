@@ -27,6 +27,7 @@ import androidx.core.content.ContextCompat
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -63,6 +64,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -79,6 +81,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import kotlinx.coroutines.launch
+import com.onesignal.OneSignal
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
@@ -105,9 +108,23 @@ class MainActivity : FragmentActivity() {
         installSplashScreen()
         super.onCreate(savedInstanceState)
         setContent {
+            var showFullSplash by rememberSaveable { mutableStateOf(true) }
+            LaunchedEffect(Unit) {
+                delay(900)
+                showFullSplash = false
+            }
             MaterialTheme {
                 Surface(modifier = Modifier.fillMaxSize(), color = Paper) {
-                    BidexApp()
+                    if (showFullSplash) {
+                        Image(
+                            painter = painterResource(id = R.drawable.bidex_splash),
+                            contentDescription = "BIDEX BANK",
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Fit
+                        )
+                    } else {
+                        BidexApp()
+                    }
                 }
             }
         }
@@ -148,6 +165,7 @@ private fun BidexApp() {
     }
 
     LaunchedEffect(Unit) {
+        SupabaseRepository.currentUserId()?.let { BidexPushNotifications.identify(it) }
         if (SupabaseRepository.currentUserId() != null) {
             loading = true
             runCatching { refreshDashboard() }
@@ -199,6 +217,10 @@ private fun BidexApp() {
                         runCatching { SupabaseRepository.signIn(email.trim(), password) }
                             .onSuccess {
                                 applyDashboard(it)
+                                BidexPushNotifications.identify(it.profile.id)
+                                if (hostActivity != null) runCatching {
+                                    BidexPushNotifications.requestPermissionIfNeeded(hostActivity)
+                                }
                                 adminData = runCatching { SupabaseRepository.loadAdminData() }.getOrDefault("")
                                 if (hostActivity != null && !BiometricCredentialVault.hasCredentials(hostActivity)) {
                                     showBiometricEnrollment = true
@@ -223,6 +245,10 @@ private fun BidexApp() {
                                 SupabaseRepository.signIn(credentials.email, credentials.password)
                             }.onSuccess {
                                 applyDashboard(it)
+                                BidexPushNotifications.identify(it.profile.id)
+                                if (hostActivity != null) runCatching {
+                                    BidexPushNotifications.requestPermissionIfNeeded(hostActivity)
+                                }
                                 email = it.profile.email
                                 adminData = runCatching { SupabaseRepository.loadAdminData() }.getOrDefault("")
                             }.onFailure {
@@ -235,6 +261,10 @@ private fun BidexApp() {
                 },
                 onRegistered = { dashboard ->
                     applyDashboard(dashboard)
+                    BidexPushNotifications.identify(dashboard.profile.id)
+                    if (hostActivity != null) scope.launch {
+                        runCatching { BidexPushNotifications.requestPermissionIfNeeded(hostActivity) }
+                    }
                     scope.launch { adminData = runCatching { SupabaseRepository.loadAdminData() }.getOrDefault("") }
                 }
             )
@@ -277,6 +307,7 @@ private fun BidexApp() {
                     onBack = { selectedAction = "" },
                     onSignOut = {
                         scope.launch {
+                            BidexPushNotifications.clearIdentity()
                             SupabaseRepository.signOut()
                             profile = null
                             transactions = emptyList()
