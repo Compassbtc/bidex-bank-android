@@ -3842,7 +3842,7 @@ private fun NativeExchangeScreen(profile: BidexProfile, onRefresh: (BidexDashboa
         OutlinedTextField(
             value = amount,
             onValueChange = { value ->
-                if (value.matches(Regex("^\\d{0,12}(\\.\\d{0,\$sourceScale})?$"))) amount = value
+                if (value.matches(Regex("^\\d{0,12}(\\.\\d{0,$sourceScale})?$"))) amount = value
             },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
@@ -3880,7 +3880,7 @@ private fun NativeExchangeScreen(profile: BidexProfile, onRefresh: (BidexDashboa
                 color = Muted, fontSize = 11.sp
             )
             if (quoteRequired && bidexPriceUsd > 0.0) {
-                Text("Live BIDEX price: " + String.format(Locale.US, "$%.10f USD", bidexPriceUsd), color = Muted, fontSize = 10.sp)
+                Text("Live BIDEX price: " + String.format(Locale.US, "\$%.10f USD", bidexPriceUsd), color = Muted, fontSize = 10.sp)
             }
         }
         OutlinedTextField(
