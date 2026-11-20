@@ -1286,7 +1286,7 @@ private fun AdminDashboardScreen(data: String, onRefresh: () -> Unit) {
                             Button(enabled = !busy, modifier = Modifier.fillMaxWidth(), onClick = {
                                 val value = current.toDoubleOrNull()
                                 val maximum = if (key.contains("percent")) 200.0 else 100000.0
-                                if (value == null || value < 0 || value > maximum) message = "Enter a valid value for ${key.replace("_", " ")}."
+                                if (value == null || !value.isFinite() || value < 0 || value > maximum) message = "Enter a valid value for ${key.replace("_", " ")}."
                                 else runAction(org.json.JSONObject().put("action", "update_settings")
                                     .put("patch", org.json.JSONObject().put(key, value)), "${key.replace("_", " ")} saved")
                             }) { Text("Save") }
