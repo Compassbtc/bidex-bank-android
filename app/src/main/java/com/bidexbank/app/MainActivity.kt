@@ -979,7 +979,7 @@ private fun ColumnScope.HomeScreen(profile: BidexProfile, transactions: List<Bid
                 .padding(horizontal = 12.dp)
                 .clip(RoundedCornerShape(8.dp))
                 .background(Color(0xFF052E16))
-                .padding(horizontal = 20.dp, vertical = 25.dp)
+                .padding(horizontal = 20.dp, top = 25.dp, bottom = 23.dp)
         ) {
             Column(modifier = Modifier.fillMaxWidth()) {
                 Text(
