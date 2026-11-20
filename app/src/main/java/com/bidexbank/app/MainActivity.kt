@@ -3693,7 +3693,7 @@ private fun NativeUtilityScreen(profile: BidexProfile, onRefresh: (BidexDashboar
         }.onFailure { plans = emptyList(); variationCode = ""; message = it.message ?: "Plans could not be loaded." }
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(modifier = Modifier.offset(y = (-16).dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(5.dp)).background(Soft).padding(3.dp)) {
             listOf("DATA", "AIRTIME").forEach { value ->
                 Box(Modifier.weight(1f).clip(RoundedCornerShape(4.dp))
