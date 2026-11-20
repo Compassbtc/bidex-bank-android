@@ -2676,7 +2676,12 @@ private fun NativeTransferScreen(
     val availableCurrency = selectedCurrencyRow?.optBoolean("withdraw_enabled", true) != false
 
     suspend fun refreshDashboard() {
-        runCatching { SupabaseRepository.loadDashboard() }.onSuccess(onRefresh)
+        runCatching { SupabaseRepository.loadDashboard() }
+            .onSuccess(onRefresh)
+            .onFailure { cause ->
+                message = cause.message ?: "Marketplace account refresh failed."
+                success = false
+            }
     }
     suspend fun refreshSavedRecipients() {
         runCatching { SupabaseRepository.listNativeRecipients() }.onSuccess { result ->
