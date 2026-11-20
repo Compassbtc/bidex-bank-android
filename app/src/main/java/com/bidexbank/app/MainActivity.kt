@@ -2408,15 +2408,16 @@ private fun NativeSportsScreen(profile: BidexProfile, onRefresh: (BidexDashboard
         error = ""
         try {
             val result = withContext(kotlinx.coroutines.Dispatchers.IO) {
-                val dates = (-7..14).map { offset ->
+                val dates = (-14..30).map { offset ->
                     java.time.LocalDate.now(java.time.ZoneOffset.UTC).plusDays(offset.toLong()).toString()
                 }
                 val collected = linkedMapOf<String, NativeSportMatch>()
+                val failedDates = java.util.concurrent.atomic.AtomicInteger(0)
                 val dateResults = kotlinx.coroutines.coroutineScope {
                     dates.chunked(4).flatMap { batch ->
                         batch.map { date -> kotlinx.coroutines.async {
                             val rows = linkedMapOf<String, NativeSportMatch>()
-                            val connection = (java.net.URL("https://sportscore.com/api/v1/fixtures/?sport=football&date=$date&limit=500").openConnection() as java.net.HttpURLConnection).apply {
+                            val connection = (java.net.URL("https://sportscore.com/api/v1/fixtures/?sport=football&date=$date&limit=200").openConnection() as java.net.HttpURLConnection).apply {
                                 requestMethod = "GET"
                                 connectTimeout = 12000
                                 readTimeout = 18000
@@ -2452,6 +2453,7 @@ private fun NativeSportsScreen(profile: BidexProfile, onRefresh: (BidexDashboard
                                     }
                                 }
                             } catch (_: Throwable) {
+                                failedDates.incrementAndGet()
                                 // One failed date doesn't cancel the batch.
                             } finally {
                                 connection.disconnect()
@@ -2488,9 +2490,10 @@ private fun NativeSportsScreen(profile: BidexProfile, onRefresh: (BidexDashboard
                         connection.disconnect()
                     }
                 }
-                collected.values.toList()
+                Pair(collected.values.toList(), failedDates.get())
             }
-            matches = result
+            matches = result.first
+            error = if (result.second > 0) "${result.second} fixture dates could not be loaded. Refresh to retry." else ""
         } catch (cause: Throwable) {
             error = cause.message ?: "Unable to load live scores."
         } finally {
