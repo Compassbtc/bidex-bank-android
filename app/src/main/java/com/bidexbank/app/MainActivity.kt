@@ -1112,9 +1112,25 @@ private fun ColumnScope.SecondaryScreen(
     var investmentAmount by remember { mutableStateOf("") }
     var investmentTerm by rememberSaveable { mutableStateOf(90) }
     var investmentPin by remember { mutableStateOf("") }
+    var accountSection by rememberSaveable { mutableStateOf("ACCOUNT") }
+    var accountRates by remember { mutableStateOf<List<org.json.JSONObject>>(emptyList()) }
+    var accountRatesBusy by remember { mutableStateOf(false) }
     var transactionBusy by remember { mutableStateOf(false) }
     var transactionMessage by remember { mutableStateOf("") }
     var transactionSucceeded by remember { mutableStateOf(false) }
+    LaunchedEffect(title, accountSection) {
+        if (title == "Account" && accountSection == "RATES" && accountRates.isEmpty() && !accountRatesBusy) {
+            accountRatesBusy = true
+            runCatching { SupabaseRepository.loadDepositConfig() }
+                .onSuccess { data ->
+                    val rows = data.optJSONArray("rates")
+                    val parsed = mutableListOf<org.json.JSONObject>()
+                    if (rows != null) for (i in 0 until rows.length()) rows.optJSONObject(i)?.let(parsed::add)
+                    accountRates = parsed
+                }
+            accountRatesBusy = false
+        }
+    }
     val pagePath = when (title) {
         "Deposit" -> "/deposit"
         "Transfer" -> "/transfer"
@@ -1377,23 +1393,112 @@ private fun ColumnScope.SecondaryScreen(
                 }
             }
             "Account" -> {
-                InfoRow("Full name", profile.fullName)
-                InfoRow("Email", profile.email)
-                InfoRow("Country", profile.country ?: "Not provided")
-                InfoRow("Phone", profile.phone ?: "Not provided")
-                InfoRow("Referral code", profile.referralCode ?: "Not available")
-                Spacer(Modifier.height(12.dp))
-                Text("SAVED BENEFICIARIES", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                if (beneficiaries.isEmpty()) Text("No beneficiaries saved.", color = Muted, fontSize = 13.sp)
-                beneficiaries.forEach { item ->
-                    DataRow(item.label.ifBlank { item.accountName }, item.bankName + " · " + item.accountNumber + " · " + item.currency, "")
+                Row(Modifier.fillMaxWidth().padding(bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("ACCOUNT", "RATES").forEach { tab ->
+                        Box(Modifier.weight(1f).clip(RoundedCornerShape(5.dp))
+                            .background(if (accountSection == tab) Color(0xFF14532D) else Soft)
+                            .clickable { accountSection = tab }.padding(vertical = 11.dp), contentAlignment = Alignment.Center) {
+                            Text(tab, color = if (accountSection == tab) Paper else Ink, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
                 }
-                Spacer(Modifier.height(12.dp))
-                Text("SOLANA WALLET", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                Text(wallet?.address ?: "No wallet linked", color = Ink, fontSize = 12.sp)
-                Spacer(Modifier.height(22.dp))
-                Button(onClick = onSignOut, modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(containerColor = Ink, contentColor = Paper)) { Text("SIGN OUT") }
+                if (accountSection == "ACCOUNT") {
+                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFF052E16)).padding(28.dp)) {
+                        Text("Account Holder", color = Color(0xCCFFFFFF), fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
+                        Text(profile.fullName.ifBlank { "—" }, color = Paper, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
+                        Text(profile.email.ifBlank { "—" }, color = Color(0xCCFFFFFF), fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
+                        val memberSince = profile.createdAt?.let { raw ->
+                            runCatching { java.time.LocalDate.parse(raw.take(10)).format(java.time.format.DateTimeFormatter.ofPattern("MMM.d.yyyy", Locale.US)) }.getOrDefault("—")
+                        } ?: "—"
+                        Text("Member Since $memberSince", color = Paper, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
+                    }
+                    Spacer(Modifier.height(16.dp))
+                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).border(1.dp, Rule, RoundedCornerShape(12.dp)).padding(16.dp)) {
+                        Text("Your referral code", color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                        Spacer(Modifier.height(10.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(profile.referralCode ?: "", modifier = Modifier.weight(1f), color = Ink, fontFamily = FontFamily.Monospace, fontSize = 13.sp)
+                            Text("Copy", modifier = Modifier.clip(RoundedCornerShape(5.dp)).border(1.dp, Rule, RoundedCornerShape(5.dp)).clickable {
+                                val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                                clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Referral code", profile.referralCode.orEmpty()))
+                                transactionMessage = "Referral code copied"
+                                transactionSucceeded = true
+                            }.padding(horizontal = 14.dp, vertical = 9.dp), color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).border(1.dp, Rule, RoundedCornerShape(12.dp))
+                        .clickable { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/6282144261382"))) }
+                        .padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column {
+                            Text("Customer service", color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                            Text("Chat with us on WhatsApp", color = Muted, fontSize = 12.sp)
+                        }
+                    }
+                    Spacer(Modifier.height(16.dp))
+                    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color(0xFF052E16)).padding(16.dp)) {
+                        Button(onClick = onSignOut, modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.buttonColors(containerColor = Paper, contentColor = Ink)) { Text("Sign out", fontSize = 15.sp) }
+                    }
+                    if (transactionMessage == "Referral code copied") Text(transactionMessage, color = Muted, fontSize = 12.sp)
+                } else {
+                    val displayOrder = listOf("USD", "EUR", "GBP", "NGN", "BRL", "MXN", "COP", "BIDEX", "SOL", "USDT", "USDC")
+                    Text("Currency Per $1", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Currency", modifier = Modifier.weight(1f), color = Muted, fontSize = 11.sp)
+                        Text("Deposit", modifier = Modifier.weight(1f), color = Muted, fontSize = 11.sp, textAlign = androidx.compose.ui.text.style.TextAlign.End)
+                        Text("Withdrawal", modifier = Modifier.weight(1f), color = Muted, fontSize = 11.sp, textAlign = androidx.compose.ui.text.style.TextAlign.End)
+                    }
+                    if (accountRatesBusy) CircularProgressIndicator(color = Ink)
+                    displayOrder.forEach { code ->
+                        val rate = accountRates.firstOrNull { it.optString("code").equals(code, true) }
+                        val fiat = code in listOf("USD", "EUR", "GBP", "NGN", "BRL", "MXN", "COP")
+                        val deposit = when (code) {
+                            "USD", "USDT", "USDC" -> "1"
+                            "BIDEX", "SOL" -> "—"
+                            else -> rate?.optDouble("deposit_rate")?.takeIf { it > 0 }?.let { String.format(Locale.US, "%.6f", it) } ?: "—"
+                        }
+                        val withdrawal = when (code) {
+                            "BIDEX", "USDT" -> "0.99"
+                            "USD" -> rate?.optDouble("withdraw_rate")?.takeIf { it > 0 }?.let { String.format(Locale.US, "%.6f", it) } ?: "0.95"
+                            "SOL", "USDC" -> "0.95"
+                            else -> rate?.optDouble("withdraw_rate")?.takeIf { it > 0 }?.let { String.format(Locale.US, "%.6f", it) } ?: "—"
+                        }
+                        Row(Modifier.fillMaxWidth().border(width = 0.dp, color = Rule).padding(vertical = 11.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Column(Modifier.weight(1f)) {
+                                Text(if (code in listOf("BIDEX", "SOL", "USDT", "USDC")) "$code" else code, color = Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                Text(rate?.optString("name").orEmpty().ifBlank { if (code == "BIDEX") "Bidex App" else code }, color = Muted, fontSize = 10.sp)
+                            }
+                            Text(deposit, modifier = Modifier.weight(1f), color = Ink, fontSize = 11.sp, textAlign = androidx.compose.ui.text.style.TextAlign.End)
+                            Text(withdrawal, modifier = Modifier.weight(1f), color = Ink, fontSize = 11.sp, textAlign = androidx.compose.ui.text.style.TextAlign.End)
+                        }
+                        Box(Modifier.fillMaxWidth().height(1.dp).background(Rule))
+                    }
+                }
+            }
+            "Socials" -> {
+                val links = listOf(
+                    Triple("Website", "bidexbank.com", "https://bidexbank.com"),
+                    Triple("Telegram", "t.me/bidexmobileapp", "https://t.me/bidexmobileapp"),
+                    Triple("X (Twitter)", "@bidexmobileapp", "https://x.com/bidexmobileapp"),
+                    Triple("Customer service", "Chat with us on WhatsApp", "https://wa.me/6282144261382"),
+                    Triple("Email", "support@bidexbank.com", "mailto:support@bidexbank.com"),
+                    Triple("Instagram", "@bidexmobileapp", "https://instagram.com/bidexmobileapp"),
+                    Triple("TikTok", "@bidexapps", "https://tiktok.com/@bidexapps")
+                )
+                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).border(1.dp, Rule, RoundedCornerShape(16.dp))) {
+                    links.forEachIndexed { index, (label, handle, url) ->
+                        Row(Modifier.fillMaxWidth().clickable { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }.padding(horizontal = 16.dp, vertical = 15.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(label, color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                                Text(handle, color = Muted, fontSize = 12.sp, fontFamily = FontFamily.Monospace)
+                            }
+                            Text("OPEN", color = Color(0xFF14532D), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                        }
+                        if (index < links.lastIndex) Box(Modifier.fillMaxWidth().height(1.dp).background(Rule))
+                    }
+                }
             }
             else -> {
                 Text("Continue to this service through your secure BIDEX account. Native payment flows are being connected in stages.",
