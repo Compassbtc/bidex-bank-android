@@ -3652,7 +3652,7 @@ private fun NativeUtilityScreen(profile: BidexProfile, onRefresh: (BidexDashboar
                             success = true; amount = ""; pin = ""; variationCode = ""
                             runCatching { SupabaseRepository.loadDashboard() }.onSuccess(onRefresh)
                         } else { message = result.optString("error").ifBlank { "Utility purchase failed." }; success = false }
-                    }.onFailure { message = it.message ?: "Utility purchase failed."; success = false }
+                    }.onFailure { message = it.message ?: "Purchase response was unclear. Check transaction history before retrying."; success = false }
                     busy = false
                 }
             }
@@ -3698,7 +3698,7 @@ private fun NativeUtilityScreen(profile: BidexProfile, onRefresh: (BidexDashboar
                                 success = true; amount = ""; pin = ""; variationCode = ""
                                 runCatching { SupabaseRepository.loadDashboard() }.onSuccess(onRefresh)
                             } else { message = result.optString("error").ifBlank { "Utility purchase failed." }; success = false }
-                        }.onFailure { message = it.message ?: "Biometric utility purchase failed."; success = false }
+                        }.onFailure { message = it.message ?: "Biometric purchase response was unclear. Check transaction history before retrying."; success = false }
                         busy = false
                     }
                 }
