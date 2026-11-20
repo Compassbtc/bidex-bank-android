@@ -1263,6 +1263,45 @@ private fun ColumnScope.SecondaryScreen(
                     if (transactionBusy) CircularProgressIndicator(modifier = Modifier.size(18.dp), color = Paper, strokeWidth = 2.dp)
                     else Text("SEND MONEY", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 }
+                Button(
+                    onClick = {
+                        val amount = transferAmount.toDoubleOrNull()
+                        transactionMessage = when {
+                            !transferEmail.contains("@") -> "Enter the recipient's BIDEX email."
+                            amount == null || !amount.isFinite() || amount <= 0 -> "Enter a valid amount."
+                            !profile.biometricsEnabled -> "Enable biometric authorization in Security first."
+                            else -> ""
+                        }
+                        transactionSucceeded = false
+                        if (transactionMessage.isBlank() && !transactionBusy) {
+                            val activity = context.findBidexActivity()
+                            if (activity == null) transactionMessage = "Native biometric prompt is unavailable."
+                            else {
+                                transactionBusy = true
+                                actionScope.launch {
+                                    runCatching {
+                                        SupabaseRepository.internalTransferBiometric(activity, transferEmail, amount!!, transferNote)
+                                    }.onSuccess {
+                                        refreshAccountQuietly()
+                                        transferAmount = ""
+                                        transferNote = ""
+                                        transactionMessage = "Transfer completed successfully."
+                                        transactionSucceeded = true
+                                    }.onFailure {
+                                        transactionMessage = it.message ?: "Biometric transfer could not be completed."
+                                    }
+                                    transactionBusy = false
+                                }
+                            }
+                        }
+                    },
+                    enabled = !transactionBusy,
+                    modifier = Modifier.fillMaxWidth().height(46.dp),
+                    shape = RoundedCornerShape(5.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF333333), contentColor = Paper)
+                ) {
+                    Text("AUTHORIZE WITH BIOMETRICS", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                }
                 if (transactionMessage.isNotBlank()) {
                     Text(transactionMessage, color = if (transactionSucceeded) Ink else Color(0xFFB00020), fontSize = 12.sp)
                 }
@@ -1354,6 +1393,43 @@ private fun ColumnScope.SecondaryScreen(
                 ) {
                     if (transactionBusy) CircularProgressIndicator(modifier = Modifier.size(18.dp), color = Paper, strokeWidth = 2.dp)
                     else Text("CREATE FIXED DEPOSIT", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                }
+                Button(
+                    onClick = {
+                        val amount = investmentAmount.toDoubleOrNull()
+                        transactionMessage = when {
+                            amount == null || !amount.isFinite() || amount < 100 -> "The minimum investment is $100."
+                            !profile.biometricsEnabled -> "Enable biometric authorization in Security first."
+                            else -> ""
+                        }
+                        transactionSucceeded = false
+                        if (transactionMessage.isBlank() && !transactionBusy) {
+                            val activity = context.findBidexActivity()
+                            if (activity == null) transactionMessage = "Native biometric prompt is unavailable."
+                            else {
+                                transactionBusy = true
+                                actionScope.launch {
+                                    runCatching {
+                                        SupabaseRepository.subscribeInvestmentBiometric(activity, amount!!, investmentTerm)
+                                    }.onSuccess {
+                                        refreshAccountQuietly()
+                                        investmentAmount = ""
+                                        transactionMessage = "Fixed deposit created successfully."
+                                        transactionSucceeded = true
+                                    }.onFailure {
+                                        transactionMessage = it.message ?: "Biometric investment could not be created."
+                                    }
+                                    transactionBusy = false
+                                }
+                            }
+                        }
+                    },
+                    enabled = !transactionBusy,
+                    modifier = Modifier.fillMaxWidth().height(46.dp),
+                    shape = RoundedCornerShape(5.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF333333), contentColor = Paper)
+                ) {
+                    Text("AUTHORIZE WITH BIOMETRICS", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 }
                 if (transactionMessage.isNotBlank()) {
                     Text(transactionMessage, color = if (transactionSucceeded) Ink else Color(0xFFB00020), fontSize = 12.sp)
