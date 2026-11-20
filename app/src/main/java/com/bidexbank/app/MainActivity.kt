@@ -1167,7 +1167,11 @@ private fun AdminDashboardScreen(data: String, onRefresh: () -> Unit) {
             busy = true
             message = ""
             try {
-                SupabaseRepository.performAdminAction(payload)
+                val response = SupabaseRepository.performAdminAction(payload)
+                val result = runCatching { org.json.JSONObject(response) }.getOrNull()
+                if (result != null && (result.optBoolean("success") == false || result.optString("error").isNotBlank())) {
+                    error(result.optString("error").ifBlank { result.optString("message").ifBlank { "Admin operation was not confirmed." } })
+                }
                 message = success
                 close?.invoke()
                 onRefresh()
