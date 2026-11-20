@@ -1274,10 +1274,16 @@ private fun ColumnScope.SecondaryScreen(
                 Text("20% APY · Minimum $100", color = Muted, fontSize = 12.sp)
                 Text("Available balance: " + NumberFormat.getCurrencyInstance(Locale.US).format(profile.balance),
                     color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text("Amount (USD)", color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                    Text("MAX  " + NumberFormat.getCurrencyInstance(Locale.US).format(profile.balance),
+                        color = Color(0xFF14532D), fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                        modifier = Modifier.clickable { investmentAmount = String.format(Locale.US, "%.2f", profile.balance) }.padding(vertical = 6.dp))
+                }
                 OutlinedTextField(
                     value = investmentAmount, onValueChange = { investmentAmount = it.filter { ch -> ch.isDigit() || ch == '.' }.take(14) },
                     modifier = Modifier.fillMaxWidth(), singleLine = true,
-                    label = { Text("Investment amount (minimum $100)") },
+                    label = { Text("Minimum $100") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     shape = RoundedCornerShape(5.dp)
                 )
