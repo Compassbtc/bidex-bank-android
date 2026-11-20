@@ -3215,12 +3215,19 @@ private fun NativeMarketplaceScreen(
         servicesLoading = true
         catalogueLoading = true
         message = ""
+        val catalogueErrors = mutableListOf<String>()
         try {
             val smsResult = SupabaseRepository.callNativeApi("marketplace.sms.services")
             services = array(smsResult, "services")
             serviceName = services.firstOrNull { it.optString("name").equals("whatsapp", true) }?.optString("name")
                 ?: services.firstOrNull { it.optString("name").contains("whatsapp", true) }?.optString("name")
                 ?: services.firstOrNull()?.optString("name").orEmpty()
+        } catch (cause: Throwable) {
+            catalogueErrors += "SMS services: " + (cause.message ?: "unavailable")
+        } finally {
+            servicesLoading = false
+        }
+        try {
             val socialResult = SupabaseRepository.callNativeApi("marketplace.social.catalogue")
             socialLogs = array(socialResult, "logs")
             if (selectedLogId.isBlank() || socialLogs.none { it.optString("id") == selectedLogId }) {
@@ -3228,14 +3235,18 @@ private fun NativeMarketplaceScreen(
                     ?: socialLogs.firstOrNull { it.optString("name").contains("instagram", true) }?.optString("id")
                     ?: socialLogs.firstOrNull()?.optString("id").orEmpty()
             }
-            if (socialResult.optString("catalogueError").isNotBlank()) message = socialResult.optString("catalogueError")
-            refreshSmsOrders()
+            if (socialResult.optString("catalogueError").isNotBlank()) catalogueErrors += socialResult.optString("catalogueError")
         } catch (cause: Throwable) {
-            message = cause.message ?: "Marketplace catalogues could not be refreshed."
+            catalogueErrors += "Social catalogue: " + (cause.message ?: "unavailable")
         } finally {
-            servicesLoading = false
             catalogueLoading = false
         }
+        try {
+            refreshSmsOrders()
+        } catch (cause: Throwable) {
+            catalogueErrors += "SMS orders: " + (cause.message ?: "unavailable")
+        }
+        message = catalogueErrors.joinToString(" · ")
     }
     LaunchedEffect(Unit) { loadMarketplaceCatalogues() }
 
