@@ -1502,7 +1502,7 @@ private fun ColumnScope.SecondaryScreen(
             "Exchange" -> NativeExchangeScreen(profile, onRefresh)
             "History" -> {
                 Spacer(Modifier.height(16.dp))
-                val grouped = transactions.groupBy { item ->
+                val grouped = transactions.sortedByDescending { item -> item.createdAt }.groupBy { item ->
                     runCatching {
                         java.time.LocalDate.parse(item.createdAt.take(10)).format(java.time.format.DateTimeFormatter.ofPattern("MMM.d.yyyy", Locale.US))
                     }.getOrDefault(item.createdAt.take(10))
