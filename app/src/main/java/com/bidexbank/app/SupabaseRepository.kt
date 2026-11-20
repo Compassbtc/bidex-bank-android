@@ -59,7 +59,10 @@ data class BidexBeneficiary(
     @SerialName("account_number") val accountNumber: String,
     @SerialName("bank_name") val bankName: String,
     val currency: String,
-    val country: String? = null
+    val country: String? = null,
+    @SerialName("bank_code") val bankCode: String? = null,
+    @SerialName("swift_code") val swiftCode: String? = null,
+    @SerialName("routing_number") val routingNumber: String? = null
 )
 
 @Serializable
@@ -445,6 +448,68 @@ object SupabaseRepository {
     }
 
     // Typed entry points keep screen code on the same authenticated API contract.
+    suspend fun loadPayoutCurrencies(): List<org.json.JSONObject> {
+        val rows = authenticatedTableRows("fx_rates?select=code,name,symbol,withdraw_rate,withdraw_enabled&order=code")
+        return (0 until rows.length()).mapNotNull { rows.optJSONObject(it) }
+            .filter { it.optBoolean("withdraw_enabled", true) }
+    }
+
+    suspend fun submitBankPayout(
+        amountUsd: Double,
+        pin: String,
+        meta: org.json.JSONObject,
+        saveBeneficiary: Boolean,
+        beneficiary: org.json.JSONObject
+    ): org.json.JSONObject {
+        require(amountUsd.isFinite() && amountUsd > 0) { "Enter a valid payout amount." }
+        require(pin.matches(Regex("[0-9]{4}"))) { "PIN must be exactly 4 digits." }
+        return callNativeApi(
+            "transfer.bank",
+            org.json.JSONObject()
+                .put("amount", amountUsd)
+                .put("pin", pin)
+                .put("meta", meta)
+                .put("saveBeneficiary", saveBeneficiary)
+                .put("beneficiary", beneficiary)
+        )
+    }
+
+    suspend fun submitBankPayoutBiometric(
+        activity: androidx.fragment.app.FragmentActivity,
+        amountUsd: Double,
+        meta: org.json.JSONObject
+    ): org.json.JSONObject {
+        require(amountUsd.isFinite() && amountUsd > 0) { "Enter a valid payout amount." }
+        val authorizationId = authorizeNativePayment(
+            activity,
+            "bank_transfer",
+            org.json.JSONObject().put("amount", amountUsd).put("meta", meta),
+            "Authorize bank transfer"
+        )
+        return callNativeApi(
+            "transfer.bank-biometric",
+            org.json.JSONObject()
+                .put("amount", amountUsd)
+                .put("authorizationId", authorizationId)
+                .put("meta", meta)
+        )
+    }
+
+    suspend fun saveNativeBeneficiary(details: org.json.JSONObject) =
+        callNativeApi("beneficiaries.save", details)
+
+    suspend fun resolveNativeNgnAccount(accountNumber: String, bankCode: String) =
+        callNativeApi(
+            "payout.resolve-ngn-account",
+            org.json.JSONObject().put("accountNumber", accountNumber).put("bankCode", bankCode)
+        )
+
+    suspend fun loadNativePayoutBanks(country: String) =
+        callNativeApi("payout.banks", org.json.JSONObject().put("country", country))
+
+    suspend fun loadNativePayoutRate(currency: String) =
+        callNativeApi("payout.rate", org.json.JSONObject().put("to", currency).put("kind", "withdraw"))
+
     suspend fun listNativeBeneficiaries() = callNativeApi("beneficiaries.list")
     suspend fun listNativeRecipients() = callNativeApi("recipients.list")
     suspend fun listNativeInvestments() = callNativeApi("investment.list")
