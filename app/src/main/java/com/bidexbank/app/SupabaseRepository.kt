@@ -326,29 +326,96 @@ object SupabaseRepository {
         }
     }
 
+    /**
+     * Calls the authenticated server-only BIDEX native API.
+     * Provider secrets remain on the server; only the user's Supabase access token
+     * is sent from the Android client.
+     *
+     * Array results are returned under the "result" key so callers can consume
+     * both object and list responses through a single JSONObject contract.
+     */
+    suspend fun callNativeApi(
+        action: String,
+        data: org.json.JSONObject = org.json.JSONObject()
+    ): org.json.JSONObject = withContext(Dispatchers.IO) {
+        require(action.isNotBlank() && action.length <= 80) { "Invalid BIDEX operation." }
+        val accessToken = client.auth.currentSessionOrNull()?.accessToken
+            ?: error("Your session has expired. Please sign in again.")
+        val connection = (URL("https://app.bidexbank.com/api/native")
+            .openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"
+            connectTimeout = 20_000
+            readTimeout = 60_000
+            doOutput = true
+            setRequestProperty("Accept", "application/json")
+            setRequestProperty("Content-Type", "application/json")
+            setRequestProperty("Authorization", "Bearer $accessToken")
+            setRequestProperty("Cache-Control", "no-store")
+        }
+        try {
+            val body = org.json.JSONObject()
+                .put("action", action)
+                .put("data", org.json.JSONObject(data.toString()))
+            connection.outputStream.use {
+                it.write(body.toString().toByteArray(Charsets.UTF_8))
+            }
+            val status = connection.responseCode
+            val responseText = (if (status in 200..299) connection.inputStream else connection.errorStream)
+                ?.bufferedReader()?.use { it.readText() }.orEmpty()
+            val envelope = runCatching { org.json.JSONObject(responseText) }
+                .getOrElse { error("BIDEX API returned an unreadable response (HTTP $status).") }
+            if (status !in 200..299 || !envelope.optBoolean("success", false)) {
+                val message = envelope.optString("error").ifBlank {
+                    "BIDEX operation failed (HTTP $status)."
+                }
+                error(message)
+            }
+            when (val result = envelope.opt("data")) {
+                is org.json.JSONObject -> result
+                is org.json.JSONArray -> org.json.JSONObject().put("result", result)
+                null, org.json.JSONObject.NULL -> org.json.JSONObject()
+                else -> org.json.JSONObject().put("result", result)
+            }
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    // Typed entry points keep screen code on the same authenticated API contract.
+    suspend fun listNativeBeneficiaries() = callNativeApi("beneficiaries.list")
+    suspend fun listNativeRecipients() = callNativeApi("recipients.list")
+    suspend fun listNativeInvestments() = callNativeApi("investment.list")
+    suspend fun listNativeSmsServices() = callNativeApi("marketplace.sms.services")
+    suspend fun listNativeSocialCatalogue() = callNativeApi("marketplace.social.catalogue")
+    suspend fun listNativeUtilityCountries() = callNativeApi("utility.countries")
+    suspend fun listNativeBettingBillers() = callNativeApi("betting.billers")
+    suspend fun listNativeEsimRegions() = callNativeApi("esim.regions")
+
     suspend fun internalTransfer(email: String, amount: Double, pin: String, note: String) {
         require(email.isNotBlank() && email.contains("@")) { "Enter the recipient's BIDEX email." }
         require(amount.isFinite() && amount > 0) { "Enter a valid transfer amount." }
         require(pin.matches(Regex("[0-9]{4}"))) { "PIN must be exactly 4 digits." }
-        val payload = org.json.JSONObject()
-            .put("_email", email.trim().lowercase())
-            .put("_amount", amount)
-            .put("_pin", pin)
-            .put("_note", note.trim())
-            .toString()
-        authenticatedRpc("internal_transfer", payload)
+        callNativeApi(
+            "transfer.internal",
+            org.json.JSONObject()
+                .put("email", email.trim().lowercase())
+                .put("amount", amount)
+                .put("pin", pin)
+                .put("note", note.trim())
+        )
     }
 
     suspend fun subscribeInvestment(amount: Double, termDays: Int, pin: String) {
         require(amount.isFinite() && amount >= 100) { "The minimum investment is $100." }
         require(termDays in listOf(90, 180, 365)) { "Select a valid investment term." }
         require(pin.matches(Regex("[0-9]{4}"))) { "PIN must be exactly 4 digits." }
-        val payload = org.json.JSONObject()
-            .put("_amount", amount)
-            .put("_term_days", termDays)
-            .put("_pin", pin)
-            .toString()
-        authenticatedRpc("subscribe_investment", payload)
+        callNativeApi(
+            "investment.create",
+            org.json.JSONObject()
+                .put("amount", amount)
+                .put("term_days", termDays)
+                .put("pin", pin)
+        )
     }
 
     suspend fun withdrawInvestment(investmentId: String, pin: String) {
