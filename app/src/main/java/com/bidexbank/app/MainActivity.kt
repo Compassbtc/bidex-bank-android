@@ -3285,7 +3285,7 @@ private fun NativeMarketplaceScreen(
                                         success = true; pin = ""; refreshSmsOrders(); refreshDashboard()
                                     }
                                 }
-                                .onFailure { message = it.message ?: "SMS number could not be activated."; success = false }
+                                .onFailure { message = it.message ?: "SMS rental response was unclear. Check your order history before retrying."; success = false }
                             busy = false
                         }
                     }
@@ -3320,7 +3320,7 @@ private fun NativeMarketplaceScreen(
                                         message = "SMS number activated: " + result.optJSONObject("order")?.optString("number").orEmpty()
                                         success = true; pin = ""; refreshSmsOrders(); refreshDashboard()
                                     }
-                                }.onFailure { message = it.message ?: "Biometric SMS rental failed."; success = false }
+                                }.onFailure { message = it.message ?: "Biometric SMS response was unclear. Check your order history before retrying."; success = false }
                                 busy = false
                             }
                         }
@@ -3393,7 +3393,7 @@ private fun NativeMarketplaceScreen(
                                     message = "Social account purchased successfully."
                                     success = true; pin = ""; refreshDashboard()
                                 }
-                            }.onFailure { message = it.message ?: "Social account purchase failed."; success = false }
+                            }.onFailure { message = it.message ?: "Social purchase response was unclear. Check your order history before retrying."; success = false }
                         busy = false
                     }
                 }
@@ -3439,7 +3439,7 @@ private fun NativeMarketplaceScreen(
                                     message = "Social account purchased successfully."
                                     success = true; refreshDashboard()
                                 }
-                            }.onFailure { message = it.message ?: "Biometric social purchase failed."; success = false }
+                            }.onFailure { message = it.message ?: "Biometric social purchase response was unclear. Check your order history before retrying."; success = false }
                             busy = false
                         }
                     }
