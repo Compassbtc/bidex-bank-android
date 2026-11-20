@@ -1808,6 +1808,7 @@ private fun ColumnScope.SecondaryScreen(
                 }
             }
             "Utility" -> NativeUtilityScreen(profile, onRefresh)
+            "Marketplace" -> NativeMarketplaceScreen(profile, socialOrders, onRefresh)
             else -> {
                 Text("Continue to this service through your secure BIDEX account. Native payment flows are being connected in stages.",
                     color = Muted, fontSize = 14.sp)
@@ -3006,6 +3007,348 @@ private fun NativeTransferScreen(
         if (currenciesLoading || busy) {
             CircularProgressIndicator(modifier = Modifier.size(18.dp), color = Ink, strokeWidth = 2.dp)
         }
+    }
+}
+
+@Composable
+private fun NativeMarketplaceScreen(
+    profile: BidexProfile,
+    socialOrders: List<BidexSocialOrder>,
+    onRefresh: (BidexDashboard) -> Unit
+) {
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    var tab by rememberSaveable { mutableStateOf("SOCIAL") }
+    var services by remember { mutableStateOf<List<org.json.JSONObject>>(emptyList()) }
+    var socialLogs by remember { mutableStateOf<List<org.json.JSONObject>>(emptyList()) }
+    var smsOrders by remember { mutableStateOf<List<org.json.JSONObject>>(emptyList()) }
+    var serviceName by rememberSaveable { mutableStateOf("") }
+    var selectedLogId by rememberSaveable { mutableStateOf("") }
+    var smsPrice by remember { mutableStateOf(0.0) }
+    var smsPriceLoading by remember { mutableStateOf(false) }
+    var servicesLoading by remember { mutableStateOf(true) }
+    var catalogueLoading by remember { mutableStateOf(true) }
+    var serviceMenu by remember { mutableStateOf(false) }
+    var logMenu by remember { mutableStateOf(false) }
+    var pin by rememberSaveable { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf("") }
+    var success by remember { mutableStateOf(false) }
+    var deliveredCredentials by remember { mutableStateOf<List<String>>(emptyList()) }
+
+    fun array(result: org.json.JSONObject, key: String): List<org.json.JSONObject> {
+        val rows = result.optJSONArray(key) ?: return emptyList()
+        return (0 until rows.length()).mapNotNull { rows.optJSONObject(it) }
+    }
+    val selectedLog = socialLogs.firstOrNull { it.optString("id") == selectedLogId }
+    val activeSms = smsOrders.firstOrNull {
+        it.optString("state") == "active" && !it.optBoolean("refunded") && it.optString("code").isBlank()
+    }
+
+    suspend fun refreshSmsOrders() {
+        smsOrders = SupabaseRepository.loadSmsOrders()
+    }
+    suspend fun refreshDashboard() {
+        runCatching { SupabaseRepository.loadDashboard() }.onSuccess(onRefresh)
+    }
+
+    LaunchedEffect(Unit) {
+        runCatching { SupabaseRepository.callNativeApi("marketplace.sms.services") }
+            .onSuccess { result ->
+                services = array(result, "services")
+                serviceName = services.firstOrNull { it.optString("name").equals("whatsapp", true) }?.optString("name")
+                    ?: services.firstOrNull { it.optString("name").contains("whatsapp", true) }?.optString("name")
+                    ?: services.firstOrNull()?.optString("name").orEmpty()
+            }
+            .onFailure { message = it.message ?: "SMS services could not be loaded." }
+        runCatching { SupabaseRepository.callNativeApi("marketplace.social.catalogue") }
+            .onSuccess { result ->
+                socialLogs = array(result, "logs")
+                selectedLogId = socialLogs.firstOrNull { it.optString("name").equals("instagram", true) }?.optString("id")
+                    ?: socialLogs.firstOrNull { it.optString("name").contains("instagram", true) }?.optString("id")
+                    ?: socialLogs.firstOrNull()?.optString("id").orEmpty()
+                if (result.optString("catalogueError").isNotBlank()) message = result.optString("catalogueError")
+            }
+            .onFailure { message = it.message ?: "Social account catalogue could not be loaded." }
+        runCatching { refreshSmsOrders() }
+        servicesLoading = false
+        catalogueLoading = false
+    }
+
+    LaunchedEffect(serviceName) {
+        if (serviceName.isBlank()) { smsPrice = 0.0; return@LaunchedEffect }
+        smsPriceLoading = true
+        runCatching {
+            SupabaseRepository.callNativeApi("marketplace.sms.price", org.json.JSONObject().put("serviceName", serviceName))
+        }.onSuccess { result -> smsPrice = result.optDouble("price", 0.0) }
+            .onFailure { smsPrice = 0.0; message = it.message ?: "SMS price is unavailable." }
+        smsPriceLoading = false
+    }
+
+    LaunchedEffect(activeSms?.optString("id"), activeSms?.optString("code")) {
+        val orderId = activeSms?.optString("id").orEmpty()
+        if (orderId.isBlank()) return@LaunchedEffect
+        while (true) {
+            kotlinx.coroutines.delay(5000)
+            runCatching {
+                SupabaseRepository.callNativeApi("marketplace.sms.poll", org.json.JSONObject().put("orderId", orderId))
+            }.onSuccess {
+                if (it.optString("code").isNotBlank() || it.optString("state") == "cancelled" || it.optBoolean("refunded")) {
+                    runCatching { refreshSmsOrders() }
+                    refreshDashboard()
+                }
+            }
+        }
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(5.dp)).background(Soft).padding(3.dp)) {
+            listOf("SOCIAL" to "SOCIAL MEDIA", "SMS" to "VIRTUAL NUMBER").forEach { (value, label) ->
+                Box(Modifier.weight(1f).clip(RoundedCornerShape(4.dp))
+                    .background(if (tab == value) Color(0xFF14532D) else Color.Transparent)
+                    .clickable { tab = value; message = ""; success = false }
+                    .padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
+                    Text(label, color = if (tab == value) Paper else Ink, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+        Text("Available USD balance: " + NumberFormat.getCurrencyInstance(Locale.US).format(profile.balance),
+            color = Muted, fontSize = 12.sp)
+
+        if (tab == "SMS") {
+            Text("RENT A TEMPORARY SMS NUMBER", color = Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            Box {
+                OutlinedTextField(value = services.firstOrNull { it.optString("name") == serviceName }?.optString("label").orEmpty(),
+                    onValueChange = {}, readOnly = true, modifier = Modifier.fillMaxWidth().clickable { serviceMenu = true },
+                    label = { Text("Verification service") },
+                    trailingIcon = { Text("⌄", modifier = Modifier.clickable { serviceMenu = true }.padding(8.dp)) },
+                    shape = RoundedCornerShape(5.dp))
+                DropdownMenu(expanded = serviceMenu, onDismissRequest = { serviceMenu = false }) {
+                    services.forEach { row ->
+                        DropdownMenuItem(text = { Text(row.optString("label").ifBlank { row.optString("name") }) },
+                            onClick = { serviceName = row.optString("name"); serviceMenu = false })
+                    }
+                }
+            }
+            Text(if (smsPriceLoading) "Checking current price…" else "Price: " +
+                if (smsPrice > 0) NumberFormat.getCurrencyInstance(Locale.US).format(smsPrice) else "Unavailable",
+                color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            if (activeSms != null) {
+                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(5.dp)).background(Soft).padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("ACTIVE NUMBER", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Text(activeSms.optString("number").ifBlank { "Waiting for number…" }, color = Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    Text("Service: " + activeSms.optString("service_name"), color = Muted, fontSize = 12.sp)
+                    Text("Verification code: " + activeSms.optString("code").ifBlank { "Waiting for SMS…" }, color = Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    Button(onClick = {
+                        scope.launch {
+                            busy = true
+                            runCatching { SupabaseRepository.callNativeApi("marketplace.sms.cancel", org.json.JSONObject().put("orderId", activeSms.optString("id"))) }
+                                .onSuccess { message = if (it.optString("error").isBlank()) "Number cancelled. Refund status has been updated." else it.optString("error"); success = it.optString("error").isBlank(); refreshSmsOrders(); refreshDashboard() }
+                                .onFailure { message = it.message ?: "Could not cancel this number."; success = false }
+                            busy = false
+                        }
+                    }, enabled = !busy && activeSms.optString("code").isBlank(),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF333333), contentColor = Paper)) {
+                        Text("CANCEL NUMBER")
+                    }
+                }
+            } else {
+                OutlinedTextField(value = pin, onValueChange = { pin = it.filter(Char::isDigit).take(4) },
+                    modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("4-digit transaction PIN") },
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword), shape = RoundedCornerShape(5.dp))
+                Button(onClick = {
+                    message = when {
+                        serviceName.isBlank() -> "Choose an SMS service."
+                        smsPrice <= 0 -> "The SMS price is unavailable."
+                        !pin.matches(Regex("[0-9]{4}")) -> "Enter your 4-digit transaction PIN."
+                        smsPrice > profile.balance -> "Insufficient USD balance."
+                        else -> ""
+                    }
+                    success = false
+                    if (message.isBlank() && !busy) {
+                        busy = true
+                        scope.launch {
+                            runCatching { SupabaseRepository.callNativeApi("marketplace.sms.create",
+                                org.json.JSONObject().put("serviceName", serviceName).put("pin", pin)) }
+                                .onSuccess { result ->
+                                    if (result.optString("error").isNotBlank()) { message = result.optString("error"); success = false }
+                                    else {
+                                        val order = result.optJSONObject("order")
+                                        message = "SMS number activated: " + order?.optString("number").orEmpty()
+                                        success = true; pin = ""; refreshSmsOrders(); refreshDashboard()
+                                    }
+                                }
+                                .onFailure { message = it.message ?: "SMS number could not be activated."; success = false }
+                            busy = false
+                        }
+                    }
+                }, enabled = !busy && !servicesLoading && !smsPriceLoading,
+                    modifier = Modifier.fillMaxWidth().height(44.dp), shape = RoundedCornerShape(5.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Ink, contentColor = Paper)) {
+                    Text("RENT NUMBER WITH PIN", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                }
+                Button(onClick = {
+                    message = when {
+                        serviceName.isBlank() -> "Choose an SMS service."
+                        smsPrice <= 0 -> "The SMS price is unavailable."
+                        !profile.biometricsEnabled -> "Enable biometric authorization in Security first."
+                        smsPrice > profile.balance -> "Insufficient USD balance."
+                        else -> ""
+                    }
+                    success = false
+                    if (message.isBlank() && !busy) {
+                        val activity = context.findBidexActivity()
+                        if (activity == null) message = "Native biometric prompt is unavailable."
+                        else {
+                            busy = true
+                            scope.launch {
+                                runCatching {
+                                    val details = org.json.JSONObject().put("kind", "sms").put("service_name", serviceName).put("amount", smsPrice)
+                                    val authId = SupabaseRepository.authorizeNativePayment(activity, "marketplace_purchase", details, "Authorize SMS rental")
+                                    SupabaseRepository.callNativeApi("marketplace.sms.create",
+                                        org.json.JSONObject().put("serviceName", serviceName).put("amount", smsPrice).put("authorizationId", authId))
+                                }.onSuccess { result ->
+                                    if (result.optString("error").isNotBlank()) { message = result.optString("error"); success = false }
+                                    else {
+                                        message = "SMS number activated: " + result.optJSONObject("order")?.optString("number").orEmpty()
+                                        success = true; pin = ""; refreshSmsOrders(); refreshDashboard()
+                                    }
+                                }.onFailure { message = it.message ?: "Biometric SMS rental failed."; success = false }
+                                busy = false
+                            }
+                        }
+                    }
+                }, enabled = !busy && !servicesLoading && !smsPriceLoading,
+                    modifier = Modifier.fillMaxWidth().height(44.dp), shape = RoundedCornerShape(5.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF333333), contentColor = Paper)) {
+                    Text("AUTHORIZE WITH BIOMETRICS", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+            Text("RECENT SMS ORDERS", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            smsOrders.take(10).forEach { order ->
+                DataRow(order.optString("service_name"), order.optString("state") + " · " + order.optString("number").ifBlank { "Number pending" },
+                    NumberFormat.getCurrencyInstance(Locale.US).format(order.optDouble("price_usd", 0.0)))
+                if (order.optString("code").isNotBlank()) Text("Code: " + order.optString("code"), color = Ink, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            }
+        } else {
+            Text("BUY SOCIAL ACCOUNTS", color = Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            Box {
+                OutlinedTextField(value = selectedLog?.optString("name").orEmpty(), onValueChange = {}, readOnly = true,
+                    modifier = Modifier.fillMaxWidth().clickable { logMenu = true }, label = { Text("Account package") },
+                    trailingIcon = { Text("⌄", modifier = Modifier.clickable { logMenu = true }.padding(8.dp)) }, shape = RoundedCornerShape(5.dp))
+                DropdownMenu(expanded = logMenu, onDismissRequest = { logMenu = false }) {
+                    socialLogs.forEach { row ->
+                        DropdownMenuItem(text = { Text(row.optString("platform") + " · " + row.optString("name") + " · " +
+                            NumberFormat.getCurrencyInstance(Locale.US).format(row.optDouble("priceUsd", 0.0)) ) },
+                            onClick = { selectedLogId = row.optString("id"); logMenu = false })
+                    }
+                }
+            }
+            selectedLog?.let { row ->
+                Text(row.optString("description"), color = Muted, fontSize = 12.sp)
+                Text("Platform: " + row.optString("platform") + " · Stock: " + row.optInt("stock", row.optInt("available")),
+                    color = Muted, fontSize = 11.sp)
+                Text("Price: " + NumberFormat.getCurrencyInstance(Locale.US).format(row.optDouble("priceUsd", 0.0)),
+                    color = Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            }
+            OutlinedTextField(value = pin, onValueChange = { pin = it.filter(Char::isDigit).take(4) },
+                modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("4-digit transaction PIN") },
+                visualTransformation = PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword), shape = RoundedCornerShape(5.dp))
+            Button(onClick = {
+                val row = selectedLog
+                message = when {
+                    row == null -> "Choose an account package."
+                    row.optInt("stock", row.optInt("available")) <= 0 -> "This package is out of stock."
+                    row.optDouble("priceUsd") <= 0 -> "Package price is unavailable."
+                    row.optDouble("priceUsd") > profile.balance -> "Insufficient USD balance."
+                    !pin.matches(Regex("[0-9]{4}")) -> "Enter your 4-digit transaction PIN."
+                    else -> ""
+                }
+                success = false
+                if (message.isBlank() && !busy && row != null) {
+                    busy = true
+                    scope.launch {
+                        runCatching { SupabaseRepository.callNativeApi("marketplace.social.order",
+                            org.json.JSONObject().put("kind", "log").put("serviceId", row.optString("id"))
+                                .put("serviceName", row.optString("name")).put("platform", row.optString("platform").ifBlank { "Other" })
+                                .put("quantity", 1).put("priceUsd", row.optDouble("priceUsd"))
+                                .put("priceNgn", row.optDouble("priceNgn")).put("priceKobo", row.optDouble("priceKobo")).put("pin", pin)) }
+                            .onSuccess { result ->
+                                if (result.optString("error").isNotBlank()) { message = result.optString("error"); success = false }
+                                else {
+                                    deliveredCredentials = array(result, "delivery").map { it.toString() }
+                                    message = "Social account purchased successfully."
+                                    success = true; pin = ""; refreshDashboard()
+                                }
+                            }.onFailure { message = it.message ?: "Social account purchase failed."; success = false }
+                        busy = false
+                    }
+                }
+            }, enabled = !busy && !catalogueLoading, modifier = Modifier.fillMaxWidth().height(44.dp),
+                shape = RoundedCornerShape(5.dp), colors = ButtonDefaults.buttonColors(containerColor = Ink, contentColor = Paper)) {
+                Text("BUY WITH PIN", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            }
+            Button(onClick = {
+                val row = selectedLog
+                message = when {
+                    row == null -> "Choose an account package."
+                    row.optDouble("priceUsd") <= 0 -> "Package price is unavailable."
+                    row.optDouble("priceUsd") > profile.balance -> "Insufficient USD balance."
+                    !profile.biometricsEnabled -> "Enable biometric authorization in Security first."
+                    else -> ""
+                }
+                success = false
+                if (message.isBlank() && !busy && row != null) {
+                    val activity = context.findBidexActivity()
+                    if (activity == null) message = "Native biometric prompt is unavailable."
+                    else {
+                        busy = true
+                        scope.launch {
+                            runCatching {
+                                val platform = row.optString("platform").ifBlank { "Other" }
+                                val details = org.json.JSONObject().put("kind", "social").put("order_kind", "log")
+                                    .put("service_id", row.optString("id")).put("service_name", row.optString("name"))
+                                    .put("platform", platform).put("target", "").put("quantity", 1)
+                                    .put("charged_usd", row.optDouble("priceUsd")).put("base_ngn", row.optDouble("priceNgn"))
+                                val authId = SupabaseRepository.authorizeNativePayment(activity, "marketplace_purchase", details, "Authorize social account purchase")
+                                SupabaseRepository.callNativeApi("marketplace.social.order",
+                                    org.json.JSONObject().put("kind", "log").put("serviceId", row.optString("id"))
+                                        .put("serviceName", row.optString("name")).put("platform", platform)
+                                        .put("quantity", 1).put("priceUsd", row.optDouble("priceUsd"))
+                                        .put("priceNgn", row.optDouble("priceNgn")).put("priceKobo", row.optDouble("priceKobo"))
+                                        .put("authorizationId", authId))
+                            }.onSuccess { result ->
+                                if (result.optString("error").isNotBlank()) { message = result.optString("error"); success = false }
+                                else {
+                                    deliveredCredentials = array(result, "delivery").map { it.toString() }
+                                    message = "Social account purchased successfully."
+                                    success = true; refreshDashboard()
+                                }
+                            }.onFailure { message = it.message ?: "Biometric social purchase failed."; success = false }
+                            busy = false
+                        }
+                    }
+                }
+            }, enabled = !busy && !catalogueLoading, modifier = Modifier.fillMaxWidth().height(44.dp),
+                shape = RoundedCornerShape(5.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF333333), contentColor = Paper)) {
+                Text("AUTHORIZE WITH BIOMETRICS", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            }
+            if (deliveredCredentials.isNotEmpty()) {
+                Text("DELIVERED ACCOUNT DETAILS", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                deliveredCredentials.forEach { Text(it, color = Ink, fontSize = 12.sp) }
+            }
+            Text("SOCIAL ORDER HISTORY", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            socialOrders.take(10).forEach { order ->
+                DataRow(order.serviceName, (order.platform ?: "") + " · " + order.status + " · " + order.quantity + " units",
+                    NumberFormat.getCurrencyInstance(Locale.US).format(order.chargedUsd))
+                order.delivery.forEach { Text(it, color = Ink, fontSize = 11.sp) }
+            }
+        }
+        if (busy) CircularProgressIndicator(modifier = Modifier.size(18.dp), color = Ink, strokeWidth = 2.dp)
+        if (message.isNotBlank()) Text(message, color = if (success) Color(0xFF14532D) else Color(0xFFB00020), fontSize = 12.sp)
     }
 }
 
