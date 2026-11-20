@@ -2390,12 +2390,12 @@ private fun NativeSportsScreen(profile: BidexProfile, onRefresh: (BidexDashboard
         error = ""
         try {
             val result = withContext(kotlinx.coroutines.Dispatchers.IO) {
-                val dates = (-2..5).map { offset ->
+                val dates = (-7..14).map { offset ->
                     java.time.LocalDate.now(java.time.ZoneOffset.UTC).plusDays(offset.toLong()).toString()
                 }
                 val collected = linkedMapOf<String, NativeSportMatch>()
                 dates.forEach { date ->
-                    val connection = (java.net.URL("https://sportscore.com/api/v1/fixtures/?sport=football&date=$date&limit=200").openConnection() as java.net.HttpURLConnection).apply {
+                    val connection = (java.net.URL("https://sportscore.com/api/v1/fixtures/?sport=football&date=$date&limit=500").openConnection() as java.net.HttpURLConnection).apply {
                         requestMethod = "GET"
                         connectTimeout = 12000
                         readTimeout = 18000
