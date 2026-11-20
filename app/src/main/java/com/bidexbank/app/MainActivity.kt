@@ -3706,6 +3706,7 @@ private fun NativeUtilityScreen(profile: BidexProfile, onRefresh: (BidexDashboar
                 }
             }
         }
+        Column(modifier = Modifier.offset(y = if (tab == "DATA") (-4).dp else 0.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("BUY MOBILE ${tab}", color = Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
         Text("Available USD balance: " + NumberFormat.getCurrencyInstance(Locale.US).format(profile.balance), color = Muted, fontSize = 12.sp)
         Box {
@@ -3851,6 +3852,7 @@ private fun NativeUtilityScreen(profile: BidexProfile, onRefresh: (BidexDashboar
             Text("AUTHORIZE WITH BIOMETRICS", fontSize = 12.sp, fontWeight = FontWeight.Bold)
         }
         if (message.isNotBlank()) Text(message, color = if (success) Color(0xFF14532D) else Color(0xFFB00020), fontSize = 12.sp)
+        }
     }
 }
 
