@@ -2,6 +2,9 @@ package com.bidexbank.app
 
 import android.os.Bundle
 import android.content.Intent
+import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.content.ClipboardManager
 import android.content.ClipData
 import android.net.Uri
@@ -22,6 +25,7 @@ import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -96,6 +100,7 @@ private enum class AppTab(val label: String, val glyph: String) {
 
 class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        installSplashScreen()
         super.onCreate(savedInstanceState)
         setContent {
             MaterialTheme {
@@ -120,6 +125,9 @@ private fun BidexApp() {
     var adminData by remember { mutableStateOf("") }
     var loading by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf("") }
+    var offline by remember { mutableStateOf(false) }
+    var showBiometricEnrollment by remember { mutableStateOf(false) }
+    val hostActivity = LocalContext.current as? FragmentActivity
     var selectedTab by rememberSaveable { mutableStateOf(AppTab.Home.name) }
     var selectedAction by rememberSaveable { mutableStateOf("") }
     val scope = rememberCoroutineScope()
@@ -141,7 +149,10 @@ private fun BidexApp() {
         if (SupabaseRepository.currentUserId() != null) {
             loading = true
             runCatching { refreshDashboard() }
-                .onFailure { errorMessage = it.message ?: "Unable to load your BIDEX account." }
+                .onFailure {
+                    if (isConnectivityFailure(it)) offline = true
+                    else errorMessage = it.message ?: "Unable to load your BIDEX account."
+                }
             if (profile != null) {
                 adminData = runCatching { SupabaseRepository.loadAdminData() }.getOrDefault("")
             }
@@ -149,7 +160,24 @@ private fun BidexApp() {
         }
     }
 
-    if (profile == null) {
+    if (offline) {
+        NativeOfflineScreen(
+            onRetry = {
+                scope.launch {
+                    loading = true
+                    if (!hasValidatedInternet(hostActivity)) {
+                        loading = false
+                    } else {
+                        runCatching {
+                            if (SupabaseRepository.currentUserId() != null) refreshDashboard()
+                            offline = false
+                        }.onFailure { errorMessage = it.message ?: "BIDEX is still unavailable." }
+                        loading = false
+                    }
+                }
+            }
+        )
+    } else if (profile == null) {
         if (loading) {
             Box(Modifier.fillMaxSize().background(Paper), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(color = Ink)
@@ -170,9 +198,37 @@ private fun BidexApp() {
                             .onSuccess {
                                 applyDashboard(it)
                                 adminData = runCatching { SupabaseRepository.loadAdminData() }.getOrDefault("")
+                                if (hostActivity != null && !BiometricCredentialVault.hasCredentials(hostActivity)) {
+                                    showBiometricEnrollment = true
+                                }
                             }
-                            .onFailure { errorMessage = it.message ?: "Sign in failed. Check your details." }
+                            .onFailure {
+                                if (isConnectivityFailure(it)) offline = true
+                                else errorMessage = it.message ?: "Sign in failed. Check your details."
+                            }
                         loading = false
+                    }
+                },
+                onBiometricLogin = {
+                    if (hostActivity == null) {
+                        errorMessage = "Biometric login is unavailable in this activity."
+                    } else {
+                        scope.launch {
+                            errorMessage = ""
+                            loading = true
+                            runCatching {
+                                val credentials = BiometricCredentialVault.unlock(hostActivity)
+                                SupabaseRepository.signIn(credentials.email, credentials.password)
+                            }.onSuccess {
+                                applyDashboard(it)
+                                email = it.profile.email
+                                adminData = runCatching { SupabaseRepository.loadAdminData() }.getOrDefault("")
+                            }.onFailure {
+                                if (isConnectivityFailure(it)) offline = true
+                                else errorMessage = it.message ?: "Fingerprint sign-in failed."
+                            }
+                            loading = false
+                        }
                     }
                 },
                 onRegistered = { dashboard ->
@@ -242,7 +298,75 @@ private fun BidexApp() {
             }
         }
     }
+    if (showBiometricEnrollment && profile != null) {
+        AlertDialog(
+            onDismissRequest = { showBiometricEnrollment = false },
+            title = { Text("Enable fingerprint login?") },
+            text = { Text("Save your BIDEX login encrypted in Android Keystore so you can sign in with a strong fingerprint or face biometric on this device. This is optional.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    showBiometricEnrollment = false
+                    val activity = hostActivity
+                    if (activity != null) scope.launch {
+                        runCatching { BiometricCredentialVault.save(activity, email, password) }
+                            .onFailure { errorMessage = it.message ?: "Could not enable fingerprint login." }
+                    }
+                }) { Text("ENABLE") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showBiometricEnrollment = false }) { Text("NOT NOW") }
+            }
+        )
+    }
 }
+
+private fun isConnectivityFailure(error: Throwable): Boolean {
+    var current: Throwable? = error
+    repeat(8) {
+        if (current is java.io.IOException) return true
+        current = current?.cause
+    }
+    return false
+}
+
+private fun hasValidatedInternet(context: Context?): Boolean {
+    if (context == null) return false
+    val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+        ?: return false
+    val network = manager.activeNetwork ?: return false
+    val capabilities = manager.getNetworkCapabilities(network) ?: return false
+    return capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+        capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+}
+
+@Composable
+private fun NativeOfflineScreen(onRetry: () -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxSize().background(Paper).padding(horizontal = 28.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text("BIDEX BANK", color = Ink, fontSize = 27.sp, fontWeight = FontWeight.Black, letterSpacing = (-1.4).sp)
+        Spacer(Modifier.height(28.dp))
+        Text("YOU’RE OFFLINE", color = Ink, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(10.dp))
+        Text(
+            "We can’t connect to BIDEX right now. Check your internet connection and try again. Your account and saved login remain on this device.",
+            color = Muted,
+            fontSize = 14.sp,
+            lineHeight = 21.sp,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+        )
+        Spacer(Modifier.height(24.dp))
+        Button(
+            onClick = onRetry,
+            modifier = Modifier.fillMaxWidth().height(46.dp),
+            shape = RoundedCornerShape(5.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = Ink, contentColor = Paper)
+        ) { Text("RETRY CONNECTION", fontSize = 14.sp, fontWeight = FontWeight.Bold) }
+    }
+}
+
 @Composable
 private fun LoginScreen(
     email: String,
@@ -252,6 +376,7 @@ private fun LoginScreen(
     onEmailChange: (String) -> Unit,
     onPasswordChange: (String) -> Unit,
     onLogin: () -> Unit,
+    onBiometricLogin: () -> Unit,
     onRegistered: (BidexDashboard) -> Unit
 ) {
     val context = LocalContext.current
@@ -427,6 +552,16 @@ private fun LoginScreen(
                     } else {
                         Text("LOGIN", fontSize = 15.sp, fontWeight = FontWeight.Bold)
                     }
+                }
+
+                if (BiometricCredentialVault.hasCredentials(context)) {
+                    Button(
+                        onClick = onBiometricLogin,
+                        enabled = !loading,
+                        modifier = Modifier.fillMaxWidth().height(44.dp),
+                        shape = RoundedCornerShape(5.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Paper, contentColor = Ink)
+                    ) { Text("SIGN IN WITH BIOMETRICS", fontSize = 13.sp, fontWeight = FontWeight.Bold) }
                 }
 
                 Text(
