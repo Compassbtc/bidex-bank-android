@@ -1599,7 +1599,7 @@ private fun NativeSportsScreen() {
                         setRequestProperty("Accept", "application/json")
                     }
                     try {
-                        if (connection.responseCode !in 200..299) error("Live scores are temporarily unavailable.")
+                        if (connection.responseCode !in 200..299) kotlin.error("Live scores are temporarily unavailable.")
                         val root = org.json.JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
                         val array = root.optJSONArray("matches") ?: error("Unexpected live-score response.")
                         for (i in 0 until array.length()) {
