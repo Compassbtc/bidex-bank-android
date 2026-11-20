@@ -2549,6 +2549,7 @@ private fun NativeSportsScreen(profile: BidexProfile, onRefresh: (BidexDashboard
                 Text(error, color = Muted, fontSize = 13.sp)
                 Text("TRY AGAIN", color = Ink, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clickable { scope.launch { refresh() } }.padding(vertical = 12.dp))
             } else {
+                if (error.isNotBlank() && matches.isNotEmpty()) Text(error, color = Color(0xFFB00020), fontSize = 11.sp, modifier = Modifier.padding(vertical = 4.dp))
                 val visible = matches.filter { it.group == filter }
                 if (visible.isEmpty()) {
                     Text("No ${filter.lowercase()} matches available right now.", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(vertical = 14.dp))
