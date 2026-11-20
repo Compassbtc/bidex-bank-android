@@ -2694,8 +2694,12 @@ private fun NativeTransferScreen(
         val payoutOk = payout?.optBoolean("ok", false) == true
         val payoutError = payout?.optString("error").orEmpty()
         val txId = response.optString("transactionId")
-        if (biometric && saveBeneficiary) {
+        if (saveBeneficiary && (payoutOk || txId.isNotBlank())) {
             runCatching { SupabaseRepository.saveNativeBeneficiary(makeBeneficiary()) }
+                .onFailure {
+                    // Payout outcome takes precedence; report the separate save failure below.
+                    message = "Payout submitted, but the beneficiary could not be saved. Save it again from Transfers."
+                }
         }
         refreshDashboard()
         payoutAmount = ""
