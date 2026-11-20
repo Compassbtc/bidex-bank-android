@@ -1138,14 +1138,16 @@ private fun AdminDashboardScreen(data: String, onRefresh: () -> Unit) {
         scope.launch {
             busy = true
             message = ""
-            runCatching { SupabaseRepository.performAdminAction(payload) }
-                .onSuccess {
-                    message = success
-                    close?.invoke()
-                    onRefresh()
-                }
-                .onFailure { message = it.message ?: "Admin action failed." }
-            busy = false
+            try {
+                SupabaseRepository.performAdminAction(payload)
+                message = success
+                close?.invoke()
+                onRefresh()
+            } catch (cause: Throwable) {
+                message = cause.message ?: "Admin action failed."
+            } finally {
+                busy = false
+            }
         }
     }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
