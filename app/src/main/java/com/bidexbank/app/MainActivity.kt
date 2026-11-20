@@ -3061,8 +3061,13 @@ private fun NativeMarketplaceScreen(
         return (0 until rows.length()).mapNotNull { rows.optJSONObject(it) }
     }
     val selectedLog = socialLogs.firstOrNull { it.optString("id") == selectedLogId }
-    val activeSms = smsOrders.firstOrNull {
-        it.optString("state") == "active" && !it.optBoolean("refunded") && it.optString("code").isBlank()
+    val nowMillis = System.currentTimeMillis()
+    val activeSms = smsOrders.firstOrNull { order ->
+        val createdAt = runCatching { java.time.Instant.parse(order.optString("created_at")).toEpochMilli() }.getOrDefault(nowMillis)
+        val endsAt = order.optString("ends_at")
+        val notExpired = endsAt.isBlank() || runCatching { java.time.Instant.parse(endsAt).toEpochMilli() > nowMillis }.getOrDefault(true)
+        order.optString("state") == "active" && !order.optBoolean("refunded") &&
+            order.optString("code").isBlank() && nowMillis - createdAt <= 15 * 60 * 1000 && notExpired
     }
 
     suspend fun refreshSmsOrders() {
@@ -3299,9 +3304,12 @@ private fun NativeMarketplaceScreen(
                             .onSuccess { result ->
                                 if (result.optString("error").isNotBlank()) { message = result.optString("error"); success = false }
                                 else {
-                                    val delivery = result.optJSONArray("delivery")
-                                    deliveredCredentials = if (delivery == null) emptyList() else
-                                        (0 until delivery.length()).map { delivery.optString(it) }.filter { it.isNotBlank() }
+                                    val delivery = result.opt("delivery")
+                                    deliveredCredentials = when (delivery) {
+                                        is org.json.JSONArray -> (0 until delivery.length()).map { delivery.optString(it) }.filter { it.isNotBlank() }
+                                        is String -> listOf(delivery).filter { it.isNotBlank() }
+                                        else -> emptyList()
+                                    }
                                     message = "Social account purchased successfully."
                                     success = true; pin = ""; refreshDashboard()
                                 }
