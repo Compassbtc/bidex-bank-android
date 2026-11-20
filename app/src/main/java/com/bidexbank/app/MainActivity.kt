@@ -2816,7 +2816,7 @@ private fun NativeTransferScreen(
                                     saveRecipient = false; recipientLabel = ""
                                     message = "Transfer completed successfully."; succeeded = true
                                 }
-                                .onFailure { message = it.message ?: "Transfer could not be completed."; succeeded = false }
+                                .onFailure { message = it.message ?: "Transfer outcome could not be confirmed. Refresh history before retrying."; runCatching { refreshDashboard() }; succeeded = false }
                             busy = false
                         }
                     }
@@ -2854,7 +2854,7 @@ private fun NativeTransferScreen(
                                         saveRecipient = false; recipientLabel = ""
                                         message = "Transfer completed successfully."; succeeded = true
                                     }
-                                    .onFailure { message = it.message ?: "Biometric transfer could not be completed."; succeeded = false }
+                                    .onFailure { message = it.message ?: "Biometric transfer outcome could not be confirmed. Refresh history before retrying."; runCatching { refreshDashboard() }; succeeded = false }
                                 busy = false
                             }
                         }
@@ -3038,7 +3038,7 @@ private fun NativeTransferScreen(
                             runCatching {
                                 SupabaseRepository.submitBankPayout(debitUsd, payoutPin, meta, saveBeneficiary, makeBeneficiary())
                             }.onSuccess { finishPayout(it, false) }
-                                .onFailure { message = it.message ?: "Bank payout could not be completed."; succeeded = false }
+                                .onFailure { message = it.message ?: "Payout outcome could not be confirmed. Refresh history and contact BIDEX support before retrying."; runCatching { refreshDashboard() }; succeeded = false }
                             busy = false
                         }
                     }
@@ -3075,7 +3075,7 @@ private fun NativeTransferScreen(
                             scope.launch {
                                 runCatching { SupabaseRepository.submitBankPayoutBiometric(activity, debitUsd, makeMeta()) }
                                     .onSuccess { finishPayout(it, true) }
-                                    .onFailure { message = it.message ?: "Biometric bank payout failed."; succeeded = false }
+                                    .onFailure { message = it.message ?: "Biometric payout outcome could not be confirmed. Refresh history and contact BIDEX support before retrying."; runCatching { refreshDashboard() }; succeeded = false }
                                 busy = false
                             }
                         }
