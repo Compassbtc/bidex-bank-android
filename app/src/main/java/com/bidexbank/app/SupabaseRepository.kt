@@ -456,6 +456,13 @@ object SupabaseRepository {
         return (0 until rows.length()).mapNotNull { rows.optJSONObject(it) }
     }
 
+    suspend fun loadReferralCount(): Int {
+        val response = authenticatedRpc("referral_count", "{}")
+        val raw = response.trim()
+        if (raw.isBlank() || raw == "null") return 0
+        return raw.toIntOrNull() ?: error("Referral count response was invalid.")
+    }
+
     suspend fun loadPayoutCurrencies(): List<org.json.JSONObject> {
         val rows = authenticatedTableRows("fx_rates?select=code,name,symbol,withdraw_rate,withdraw_enabled&order=code")
         return (0 until rows.length()).mapNotNull { rows.optJSONObject(it) }
