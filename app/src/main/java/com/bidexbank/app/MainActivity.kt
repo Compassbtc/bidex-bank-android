@@ -2180,7 +2180,7 @@ private fun NativeBettingScreen(profile: BidexProfile, onRefresh: (BidexDashboar
                     message = when {
                         provider !in listOf("bigisub", "payvessel") -> "Betting provider is unavailable."
                         billerId.isBlank() || itemId.isBlank() -> "Choose a provider and service."
-                        account.isBlank() -> "Enter your betting account ID."
+                        account.trim().isBlank() -> "Enter your betting account ID."
                         !validAmount -> "Enter an amount between ₦$minAmount and ₦$maxAmount."
                         else -> ""
                     }
