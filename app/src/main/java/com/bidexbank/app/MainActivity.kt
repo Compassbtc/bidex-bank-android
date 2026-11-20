@@ -1881,11 +1881,17 @@ private fun NativeSecurityScreen(profile: BidexProfile, onRefresh: () -> Unit) {
                 busy = true
                 message = ""
                 scope.launch {
-                    apiTestResults = SupabaseRepository.testNativeApiReadOperations()
-                    val passed = apiTestResults.count { it.passed }
-                    message = "Read checks complete: $passed/${apiTestResults.size} passed."
-                    success = passed == apiTestResults.size
-                    busy = false
+                    try {
+                        apiTestResults = SupabaseRepository.testNativeApiReadOperations()
+                        val passed = apiTestResults.count { it.passed }
+                        message = "Read checks complete: $passed/${apiTestResults.size} passed."
+                        success = passed == apiTestResults.size
+                    } catch (cause: Throwable) {
+                        success = false
+                        message = cause.message ?: "Read-only checks could not be completed."
+                    } finally {
+                        busy = false
+                    }
                 }
             }
             apiTestResults.forEach { result ->
@@ -1900,11 +1906,17 @@ private fun NativeSecurityScreen(profile: BidexProfile, onRefresh: () -> Unit) {
                 busy = true
                 message = ""
                 scope.launch {
-                    paymentPreflightResults = SupabaseRepository.testSafePaymentValidation()
-                    val passed = paymentPreflightResults.count { it.passed }
-                    message = "Validation checks complete: $passed/${paymentPreflightResults.size} rejected safely."
-                    success = passed == paymentPreflightResults.size
-                    busy = false
+                    try {
+                        paymentPreflightResults = SupabaseRepository.testSafePaymentValidation()
+                        val passed = paymentPreflightResults.count { it.passed }
+                        message = "Validation checks complete: $passed/${paymentPreflightResults.size} rejected safely."
+                        success = passed == paymentPreflightResults.size
+                    } catch (cause: Throwable) {
+                        success = false
+                        message = cause.message ?: "Payment preflight checks could not be completed."
+                    } finally {
+                        busy = false
+                    }
                 }
             }
             Text("These requests contain missing required fields. They must be rejected before any debit or provider dispatch; this is not a provider sandbox test.", color = Muted, fontSize = 11.sp)
