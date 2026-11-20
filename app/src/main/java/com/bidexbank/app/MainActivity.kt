@@ -2412,48 +2412,55 @@ private fun NativeSportsScreen(profile: BidexProfile, onRefresh: (BidexDashboard
                     java.time.LocalDate.now(java.time.ZoneOffset.UTC).plusDays(offset.toLong()).toString()
                 }
                 val collected = linkedMapOf<String, NativeSportMatch>()
-                dates.forEach { date ->
-                    val connection = (java.net.URL("https://sportscore.com/api/v1/fixtures/?sport=football&date=$date&limit=500").openConnection() as java.net.HttpURLConnection).apply {
-                        requestMethod = "GET"
-                        connectTimeout = 12000
-                        readTimeout = 18000
-                        setRequestProperty("Accept", "application/json")
-                    }
-                    try {
-                        if (connection.responseCode in 200..299) {
-                            val body = connection.inputStream.bufferedReader().use { it.readText() }
-                            val root = org.json.JSONObject(body)
-                            val array = root.optJSONArray("matches") ?: root.optJSONArray("fixtures") ?: root.optJSONArray("data")
-                            if (array != null) for (i in 0 until array.length()) {
-                                val item = array.optJSONObject(i) ?: continue
-                                val status = item.optString("status_text").ifBlank { item.optString("status") }
-                                val statusLower = status.lowercase()
-                                val group = when {
-                                    Regex("live|in.?play|playing|\\b1h\\b|\\b2h\\b|1st half|2nd half|half.?time|extra.?time|penalt|minute|\\bht\\b").containsMatchIn(statusLower) -> "LIVE"
-                                    Regex("finished|full.?time|\\bft\\b|ended|complete|result").containsMatchIn(statusLower) -> "FINISHED"
-                                    else -> "UPCOMING"
-                                }
-                                val slug = item.optString("slug").ifBlank { "$date-$i-${item.optString("home")}-${item.optString("away")}" }
-                                collected[slug] = NativeSportMatch(
-                                    home = item.optString("home", "Home"),
-                                    away = item.optString("away", "Away"),
-                                    homeLogo = item.optString("home_logo"),
-                                    awayLogo = item.optString("away_logo"),
-                                    homeScore = if (item.isNull("home_score")) "–" else item.optString("home_score"),
-                                    awayScore = if (item.isNull("away_score")) "–" else item.optString("away_score"),
-                                    status = status.ifBlank { "Scheduled" },
-                                    time = item.optString("time"),
-                                    group = group,
-                                    slug = slug
-                                )
+                val dateResults = kotlinx.coroutines.coroutineScope {
+                    dates.chunked(4).flatMap { batch ->
+                        batch.map { date -> kotlinx.coroutines.async {
+                            val rows = linkedMapOf<String, NativeSportMatch>()
+                            val connection = (java.net.URL("https://sportscore.com/api/v1/fixtures/?sport=football&date=$date&limit=500").openConnection() as java.net.HttpURLConnection).apply {
+                                requestMethod = "GET"
+                                connectTimeout = 12000
+                                readTimeout = 18000
+                                setRequestProperty("Accept", "application/json")
                             }
-                        }
-                    } catch (_: Throwable) {
-                        // Skip an unavailable date; keep fixtures collected from other dates.
-                    } finally {
-                        connection.disconnect()
+                            try {
+                                if (connection.responseCode in 200..299) {
+                                    val body = connection.inputStream.bufferedReader().use { it.readText() }
+                                    val root = org.json.JSONObject(body)
+                                    val array = root.optJSONArray("matches") ?: root.optJSONArray("fixtures") ?: root.optJSONArray("data")
+                                    if (array != null) for (i in 0 until array.length()) {
+                                        val item = array.optJSONObject(i) ?: continue
+                                        val status = item.optString("status_text").ifBlank { item.optString("status") }
+                                        val statusLower = status.lowercase()
+                                        val group = when {
+                                            Regex("live|in.?play|playing|\\b1h\\b|\\b2h\\b|1st half|2nd half|half.?time|extra.?time|penalt|minute|\\bht\\b").containsMatchIn(statusLower) -> "LIVE"
+                                            Regex("finished|full.?time|\\bft\\b|ended|complete|result").containsMatchIn(statusLower) -> "FINISHED"
+                                            else -> "UPCOMING"
+                                        }
+                                        val slug = item.optString("slug").ifBlank { "$date-$i-${item.optString("home")}-${item.optString("away")}" }
+                                        rows[slug] = NativeSportMatch(
+                                            home = item.optString("home", "Home"),
+                                            away = item.optString("away", "Away"),
+                                            homeLogo = item.optString("home_logo"),
+                                            awayLogo = item.optString("away_logo"),
+                                            homeScore = if (item.isNull("home_score")) "–" else item.optString("home_score"),
+                                            awayScore = if (item.isNull("away_score")) "–" else item.optString("away_score"),
+                                            status = status.ifBlank { "Scheduled" },
+                                            time = item.optString("time"),
+                                            group = group,
+                                            slug = slug
+                                        )
+                                    }
+                                }
+                            } catch (_: Throwable) {
+                                // One failed date doesn't cancel the batch.
+                            } finally {
+                                connection.disconnect()
+                            }
+                            rows
+                        } }.awaitAll()
                     }
                 }
+                dateResults.forEach { rows -> rows.forEach { (key, value) -> collected[key] = value } }
                 if (collected.isEmpty()) {
                     val connection = (java.net.URL("https://sportscore.com/api/widget/matches/?sport=football&limit=50").openConnection() as java.net.HttpURLConnection).apply {
                         requestMethod = "GET"
