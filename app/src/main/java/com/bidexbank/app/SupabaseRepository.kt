@@ -771,18 +771,34 @@ object SupabaseRepository {
             .put("bidex", bidexRows.optJSONObject(0)?.optDouble("balance", 0.0) ?: 0.0)
     }
 
+    suspend fun refreshExchangeBidexRate(): org.json.JSONObject =
+        callNativeApi("exchange.bidex-rate")
+
+    private fun exchangeCurrencyScale(currency: String): Int = when (currency) {
+        "USD" -> 2
+        "USDT" -> 6
+        "BIDEX" -> 9
+        else -> 0
+    }
+
+    private fun validateExchangePair(fromCurrency: String, toCurrency: String, amount: Double) {
+        require(fromCurrency in listOf("USD", "USDT", "BIDEX") &&
+            toCurrency in listOf("USD", "USDT", "BIDEX") && fromCurrency != toCurrency) {
+            "Select two different supported currencies."
+        }
+        require(amount.isFinite() && amount > 0 &&
+            java.math.BigDecimal.valueOf(amount).stripTrailingZeros().scale() <= exchangeCurrencyScale(fromCurrency)) {
+            "Enter a valid amount using the supported currency precision."
+        }
+    }
+
     suspend fun exchangeCurrencies(
         fromCurrency: String,
         toCurrency: String,
         amount: Double,
         pin: String
     ): org.json.JSONObject {
-        require(fromCurrency in listOf("USD", "USDT") && toCurrency in listOf("USD", "USDT") && fromCurrency != toCurrency) {
-            "Select two different supported currencies."
-        }
-        require(amount.isFinite() && amount > 0 && kotlin.math.round(amount * 100.0) / 100.0 == amount) {
-            "Enter a valid amount with no more than 2 decimal places."
-        }
+        validateExchangePair(fromCurrency, toCurrency, amount)
         require(pin.matches(Regex("[0-9]{4}"))) { "PIN must be exactly 4 digits." }
         val response = authenticatedRpc(
             "exchange_currencies",
@@ -802,12 +818,7 @@ object SupabaseRepository {
         toCurrency: String,
         amount: Double
     ): org.json.JSONObject {
-        require(fromCurrency in listOf("USD", "USDT") && toCurrency in listOf("USD", "USDT") && fromCurrency != toCurrency) {
-            "Select two different supported currencies."
-        }
-        require(amount.isFinite() && amount > 0 && kotlin.math.round(amount * 100.0) / 100.0 == amount) {
-            "Enter a valid amount with no more than 2 decimal places."
-        }
+        validateExchangePair(fromCurrency, toCurrency, amount)
         val details = org.json.JSONObject()
             .put("from_currency", fromCurrency)
             .put("to_currency", toCurrency)
