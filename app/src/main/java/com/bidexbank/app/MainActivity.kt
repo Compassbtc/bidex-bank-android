@@ -1807,6 +1807,7 @@ private fun ColumnScope.SecondaryScreen(
                     }
                 }
             }
+            "Utility" -> NativeUtilityScreen(profile, onRefresh)
             else -> {
                 Text("Continue to this service through your secure BIDEX account. Native payment flows are being connected in stages.",
                     color = Muted, fontSize = 14.sp)
@@ -3005,6 +3006,265 @@ private fun NativeTransferScreen(
         if (currenciesLoading || busy) {
             CircularProgressIndicator(modifier = Modifier.size(18.dp), color = Ink, strokeWidth = 2.dp)
         }
+    }
+}
+
+@Composable
+private fun NativeUtilityScreen(profile: BidexProfile, onRefresh: (BidexDashboard) -> Unit) {
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    var tab by rememberSaveable { mutableStateOf("DATA") }
+    var countries by remember { mutableStateOf<List<org.json.JSONObject>>(emptyList()) }
+    var types by remember { mutableStateOf<List<org.json.JSONObject>>(emptyList()) }
+    var operators by remember { mutableStateOf<List<org.json.JSONObject>>(emptyList()) }
+    var plans by remember { mutableStateOf<List<org.json.JSONObject>>(emptyList()) }
+    var country by rememberSaveable { mutableStateOf("NG") }
+    var typeId by rememberSaveable { mutableStateOf(0) }
+    var operatorId by rememberSaveable { mutableStateOf("") }
+    var variationCode by rememberSaveable { mutableStateOf("") }
+    var phone by rememberSaveable { mutableStateOf("") }
+    var amount by rememberSaveable { mutableStateOf("") }
+    var pin by rememberSaveable { mutableStateOf("") }
+    var rate by remember { mutableStateOf(0.0) }
+    var busy by remember { mutableStateOf(false) }
+    var loading by remember { mutableStateOf(true) }
+    var countryMenu by remember { mutableStateOf(false) }
+    var typeMenu by remember { mutableStateOf(false) }
+    var operatorMenu by remember { mutableStateOf(false) }
+    var planMenu by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf("") }
+    var success by remember { mutableStateOf(false) }
+
+    fun rows(result: org.json.JSONObject, key: String = "result"): List<org.json.JSONObject> {
+        val array = result.optJSONArray(key) ?: return emptyList()
+        return (0 until array.length()).mapNotNull { array.optJSONObject(it) }
+    }
+    val selectedCountry = countries.firstOrNull { it.optString("code") == country }
+    val selectedType = types.firstOrNull { it.optInt("id") == typeId }
+    val selectedOperator = operators.firstOrNull { it.optString("id") == operatorId }
+    val selectedPlan = plans.firstOrNull { it.optString("code") == variationCode }
+    val flexible = selectedPlan?.optBoolean("fixed", true) == false
+    val entered = amount.toDoubleOrNull() ?: 0.0
+    val baseUsd = if (flexible) {
+        if (country == "NG") if (rate > 0) kotlin.math.round(entered / rate * 100.0) / 100.0 else 0.0
+        else entered
+    } else selectedPlan?.let { it.optDouble("baseUsd", it.optDouble("usd", 0.0)) } ?: 0.0
+    val markup = selectedPlan?.optDouble("markupPercent", 0.0) ?: 0.0
+    val expectedUsd = if (flexible) {
+        val base = kotlin.math.round(baseUsd * 100.0) / 100.0
+        kotlin.math.round((base + kotlin.math.round(base * markup) / 100.0) * 100.0) / 100.0
+    } else selectedPlan?.optDouble("usd", 0.0) ?: 0.0
+    val validPhone = phone.trim().length in 6..20
+    val validAmount = !flexible || (entered > 0 && baseUsd >= 0.5 && expectedUsd > 0)
+
+    suspend fun reloadDashboard() {
+        runCatching { SupabaseRepository.loadDashboard() }.onSuccess(onRefresh)
+    }
+
+    LaunchedEffect(Unit) {
+        runCatching { SupabaseRepository.callNativeApi("utility.countries") }
+            .onSuccess { result ->
+                countries = rows(result)
+                if (countries.none { it.optString("code") == country }) country = countries.firstOrNull()?.optString("code").orEmpty()
+            }
+            .onFailure { message = it.message ?: "Utility countries could not be loaded." }
+        loading = false
+    }
+    LaunchedEffect(country, tab) {
+        if (country.isBlank()) return@LaunchedEffect
+        runCatching {
+            SupabaseRepository.callNativeApi("utility.product-types", org.json.JSONObject().put("country", country))
+        }.onSuccess { result ->
+            types = rows(result)
+            val preferred = types.firstOrNull {
+                if (tab == "DATA") it.optString("name").contains("data", true)
+                else Regex("airtime|top.?up|recharge", RegexOption.IGNORE_CASE).containsMatchIn(it.optString("name"))
+            } ?: types.firstOrNull()
+            typeId = preferred?.optInt("id") ?: 0
+        }.onFailure {
+            types = emptyList(); typeId = 0; message = it.message ?: "Utility services could not be loaded."
+        }
+    }
+    LaunchedEffect(country, typeId) {
+        if (country.isBlank() || typeId <= 0) return@LaunchedEffect
+        runCatching {
+            SupabaseRepository.callNativeApi("utility.operators", org.json.JSONObject().put("country", country).put("productType", typeId))
+        }.onSuccess { result ->
+            operators = rows(result)
+            operatorId = operators.firstOrNull { it.optString("name").contains("mtn", true) }?.optString("id")
+                ?: operators.firstOrNull()?.optString("id").orEmpty()
+        }.onFailure { operators = emptyList(); operatorId = ""; message = it.message ?: "Networks could not be loaded." }
+    }
+    LaunchedEffect(country, typeId, operatorId) {
+        if (country.isBlank() || typeId <= 0 || operatorId.isBlank()) return@LaunchedEffect
+        runCatching {
+            SupabaseRepository.callNativeApi("utility.variations",
+                org.json.JSONObject().put("country", country).put("productType", typeId).put("operator", operatorId))
+        }.onSuccess { result ->
+            rate = result.optDouble("rate", 0.0)
+            plans = rows(result, "items")
+            val preferred = if (tab == "AIRTIME") plans.firstOrNull { !it.optBoolean("fixed", true) }
+                else plans.firstOrNull { Regex("11gb.*weekly|3500.*11gb", RegexOption.IGNORE_CASE).containsMatchIn(it.optString("name")) }
+            variationCode = preferred?.optString("code") ?: plans.firstOrNull()?.optString("code").orEmpty()
+        }.onFailure { plans = emptyList(); variationCode = ""; message = it.message ?: "Plans could not be loaded." }
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(5.dp)).background(Soft).padding(3.dp)) {
+            listOf("DATA", "AIRTIME").forEach { value ->
+                Box(Modifier.weight(1f).clip(RoundedCornerShape(4.dp))
+                    .background(if (tab == value) Color(0xFF14532D) else Color.Transparent)
+                    .clickable { tab = value; typeId = 0; operatorId = ""; variationCode = ""; amount = "" }
+                    .padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
+                    Text(value, color = if (tab == value) Paper else Ink, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+        Text("BUY MOBILE ${tab}", color = Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        Text("Available USD balance: " + NumberFormat.getCurrencyInstance(Locale.US).format(profile.balance), color = Muted, fontSize = 12.sp)
+        Box {
+            OutlinedTextField(value = selectedCountry?.optString("name").orEmpty(), onValueChange = {}, readOnly = true,
+                modifier = Modifier.fillMaxWidth().clickable { countryMenu = true }, label = { Text("Country") },
+                trailingIcon = { Text("⌄", modifier = Modifier.clickable { countryMenu = true }.padding(8.dp)) }, shape = RoundedCornerShape(5.dp))
+            DropdownMenu(expanded = countryMenu, onDismissRequest = { countryMenu = false }) {
+                countries.forEach { item -> DropdownMenuItem(text = { Text(item.optString("name")) }, onClick = {
+                    country = item.optString("code"); typeId = 0; operatorId = ""; variationCode = ""; countryMenu = false
+                }) }
+            }
+        }
+        Box {
+            OutlinedTextField(value = selectedType?.optString("name").orEmpty(), onValueChange = {}, readOnly = true,
+                modifier = Modifier.fillMaxWidth().clickable { typeMenu = true }, label = { Text("Product type") },
+                trailingIcon = { Text("⌄", modifier = Modifier.clickable { typeMenu = true }.padding(8.dp)) }, shape = RoundedCornerShape(5.dp))
+            DropdownMenu(expanded = typeMenu, onDismissRequest = { typeMenu = false }) {
+                types.forEach { item -> DropdownMenuItem(text = { Text(item.optString("name")) }, onClick = {
+                    typeId = item.optInt("id"); operatorId = ""; variationCode = ""; typeMenu = false
+                }) }
+            }
+        }
+        Box {
+            OutlinedTextField(value = selectedOperator?.optString("name").orEmpty(), onValueChange = {}, readOnly = true,
+                modifier = Modifier.fillMaxWidth().clickable { operatorMenu = true }, label = { Text("Network") },
+                trailingIcon = { Text("⌄", modifier = Modifier.clickable { operatorMenu = true }.padding(8.dp)) }, shape = RoundedCornerShape(5.dp))
+            DropdownMenu(expanded = operatorMenu, onDismissRequest = { operatorMenu = false }) {
+                operators.forEach { item -> DropdownMenuItem(text = { Text(item.optString("name")) }, onClick = {
+                    operatorId = item.optString("id"); variationCode = ""; operatorMenu = false
+                }) }
+            }
+        }
+        Box {
+            OutlinedTextField(value = selectedPlan?.optString("name").orEmpty(), onValueChange = {}, readOnly = true,
+                modifier = Modifier.fillMaxWidth().clickable { planMenu = true }, label = { Text("Plan / amount") },
+                trailingIcon = { Text("⌄", modifier = Modifier.clickable { planMenu = true }.padding(8.dp)) }, shape = RoundedCornerShape(5.dp))
+            DropdownMenu(expanded = planMenu, onDismissRequest = { planMenu = false }) {
+                plans.forEach { item -> DropdownMenuItem(
+                    text = { Text(item.optString("name") + if (item.optBoolean("fixed", true)) " · " + NumberFormat.getCurrencyInstance(Locale.US).format(item.optDouble("usd", 0.0)) else " · Flexible amount") },
+                    onClick = { variationCode = item.optString("code"); amount = ""; planMenu = false }
+                ) }
+            }
+        }
+        if (flexible) {
+            OutlinedTextField(value = amount, onValueChange = { amount = it.filter { ch -> ch.isDigit() || ch == '.' }.take(12) },
+                modifier = Modifier.fillMaxWidth(), singleLine = true,
+                label = { Text(if (country == "NG") "Amount (NGN)" else "Amount (USD)") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), shape = RoundedCornerShape(5.dp))
+        }
+        OutlinedTextField(value = phone, onValueChange = { phone = it.filter { ch -> ch.isDigit() || ch == '+' }.take(20) },
+            modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("Phone number") },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone), shape = RoundedCornerShape(5.dp))
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(5.dp)).background(Soft).padding(12.dp)) {
+            Text("ESTIMATED PRICE", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            Text(if (expectedUsd > 0) NumberFormat.getCurrencyInstance(Locale.US).format(expectedUsd) else "—",
+                color = Ink, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold)
+        }
+        OutlinedTextField(value = pin, onValueChange = { pin = it.filter(Char::isDigit).take(4) },
+            modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("4-digit transaction PIN") },
+            visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+            shape = RoundedCornerShape(5.dp))
+        Button(onClick = {
+            message = when {
+                typeId <= 0 || operatorId.isBlank() || variationCode.isBlank() -> "Choose a country, service, network and plan."
+                !validPhone -> "Enter a valid phone number."
+                !validAmount -> "Enter a valid amount."
+                expectedUsd <= 0 || expectedUsd > profile.balance -> "Insufficient balance or price unavailable."
+                !pin.matches(Regex("[0-9]{4}")) -> "Enter your 4-digit transaction PIN."
+                else -> ""
+            }
+            success = false
+            if (message.isBlank() && !busy) {
+                busy = true
+                scope.launch {
+                    runCatching {
+                        SupabaseRepository.callNativeApi("utility.purchase",
+                            org.json.JSONObject().put("pin", pin).put("country", country).put("productType", typeId)
+                                .put("productName", selectedType?.optString("name").orEmpty()).put("operator", operatorId)
+                                .put("operatorName", selectedOperator?.optString("name").orEmpty()).put("variation", variationCode)
+                                .put("phone", phone.trim()).put("expectedUsd", expectedUsd)
+                                .put("requestId", java.util.UUID.randomUUID().toString()).apply {
+                                    if (flexible) put("amountUsd", baseUsd)
+                                })
+                    }.onSuccess { result ->
+                        if (result.optBoolean("ok")) {
+                            message = if (result.optString("pins").isNotBlank()) "Purchase successful. PIN: " + result.optString("pins") else "Purchase successful."
+                            success = true; amount = ""; pin = ""; variationCode = ""
+                            runCatching { SupabaseRepository.loadDashboard() }.onSuccess(onRefresh)
+                        } else { message = result.optString("error").ifBlank { "Utility purchase failed." }; success = false }
+                    }.onFailure { message = it.message ?: "Utility purchase failed."; success = false }
+                    busy = false
+                }
+            }
+        }, enabled = !busy && !loading, modifier = Modifier.fillMaxWidth().height(44.dp),
+            shape = RoundedCornerShape(5.dp), colors = ButtonDefaults.buttonColors(containerColor = Ink, contentColor = Paper)) {
+            if (busy) CircularProgressIndicator(modifier = Modifier.size(18.dp), color = Paper, strokeWidth = 2.dp)
+            else Text("BUY WITH PIN", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        }
+        Button(onClick = {
+            message = when {
+                typeId <= 0 || operatorId.isBlank() || variationCode.isBlank() -> "Choose a country, service, network and plan."
+                !validPhone -> "Enter a valid phone number."
+                !validAmount || expectedUsd <= 0 || expectedUsd > profile.balance -> "Enter a valid purchase amount within your balance."
+                !profile.biometricsEnabled -> "Enable biometric authorization in Security first."
+                else -> ""
+            }
+            success = false
+            if (message.isBlank() && !busy) {
+                val activity = context.findBidexActivity()
+                if (activity == null) message = "Native biometric prompt is unavailable."
+                else {
+                    busy = true
+                    scope.launch {
+                        val payload = org.json.JSONObject().put("country", country).put("productType", typeId)
+                            .put("productName", selectedType?.optString("name").orEmpty()).put("operator", operatorId)
+                            .put("operatorName", selectedOperator?.optString("name").orEmpty()).put("variation", variationCode)
+                            .put("phone", phone.trim()).put("expectedUsd", expectedUsd)
+                            .put("prepareAuthorization", true).apply { if (flexible) put("amountUsd", baseUsd) }
+                        runCatching {
+                            val prepared = SupabaseRepository.callNativeApi("utility.purchase", payload)
+                            if (!prepared.optBoolean("ok") || prepared.optString("authorizationId").isBlank()) {
+                                error(prepared.optString("error").ifBlank { "Could not prepare biometric authorization." })
+                            }
+                            val authId = prepared.getString("authorizationId")
+                            val requestId = prepared.getString("requestId")
+                            SupabaseRepository.signNativePaymentAuthorization(activity, authId, "Authorize utility purchase")
+                            payload.remove("prepareAuthorization")
+                            payload.put("authorizationId", authId).put("requestId", requestId)
+                            SupabaseRepository.callNativeApi("utility.purchase", payload)
+                        }.onSuccess { result ->
+                            if (result.optBoolean("ok")) {
+                                message = if (result.optString("pins").isNotBlank()) "Purchase successful. PIN: " + result.optString("pins") else "Purchase successful."
+                                success = true; amount = ""; pin = ""; variationCode = ""
+                                runCatching { SupabaseRepository.loadDashboard() }.onSuccess(onRefresh)
+                            } else { message = result.optString("error").ifBlank { "Utility purchase failed." }; success = false }
+                        }.onFailure { message = it.message ?: "Biometric utility purchase failed."; success = false }
+                        busy = false
+                    }
+                }
+            }
+        }, enabled = !busy && !loading, modifier = Modifier.fillMaxWidth().height(44.dp),
+            shape = RoundedCornerShape(5.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF333333), contentColor = Paper)) {
+            Text("AUTHORIZE WITH BIOMETRICS", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        }
+        if (message.isNotBlank()) Text(message, color = if (success) Color(0xFF14532D) else Color(0xFFB00020), fontSize = 12.sp)
     }
 }
 
