@@ -3469,6 +3469,7 @@ private fun NativeMarketplaceScreen(
                 if (order.optString("code").isNotBlank()) Text("Code: " + order.optString("code"), color = Ink, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             }
         } else {
+            Column(modifier = Modifier.offset(y = (-4).dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("BUY SOCIAL ACCOUNTS", color = Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
             Box {
                 OutlinedTextField(value = selectedLog?.optString("name").orEmpty(), onValueChange = {}, readOnly = true,
@@ -3588,6 +3589,7 @@ private fun NativeMarketplaceScreen(
                 DataRow(order.serviceName, (order.platform ?: "") + " · " + order.status + " · " + order.quantity + " units",
                     NumberFormat.getCurrencyInstance(Locale.US).format(order.chargedUsd))
                 order.delivery.orEmpty().forEach { Text(it, color = Ink, fontSize = 11.sp) }
+            }
             }
         }
         if (busy) CircularProgressIndicator(modifier = Modifier.size(18.dp), color = Ink, strokeWidth = 2.dp)
