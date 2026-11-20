@@ -1071,7 +1071,7 @@ private fun ColumnScope.HomeScreen(profile: BidexProfile, transactions: List<Bid
         Spacer(Modifier.height(9.dp))
         Row(
             modifier = Modifier
-                .offset(y = (-20).dp)
+                .offset(y = (-28).dp)
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -1084,7 +1084,7 @@ private fun ColumnScope.HomeScreen(profile: BidexProfile, transactions: List<Bid
         Spacer(Modifier.height(12.dp))
         Column(
             modifier = Modifier
-                .offset(y = (-20).dp)
+                .offset(y = (-28).dp)
                 .padding(horizontal = 20.dp)
                 .fillMaxWidth()
         ) {
