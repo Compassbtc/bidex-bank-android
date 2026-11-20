@@ -1053,6 +1053,19 @@ private fun ColumnScope.HomeScreen(profile: BidexProfile, transactions: List<Bid
             }
         }
 
+        Spacer(Modifier.height(8.dp))
+        Text(
+            "EXCHANGE USD · USDT",
+            modifier = Modifier
+                .padding(horizontal = 20.dp)
+                .clickable { onAction("Exchange") }
+                .padding(vertical = 8.dp),
+            color = Color(0xFF14532D),
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 0.5.sp
+        )
+
         Spacer(Modifier.height(9.dp))
         Row(
             modifier = Modifier
@@ -1459,6 +1472,7 @@ private fun ColumnScope.SecondaryScreen(
         "Deposit" -> "/deposit"
         "Transfer" -> "/transfer"
         "Investment" -> "/investment"
+        "Exchange" -> "/flight"
         "Marketplace" -> "/marketplace"
         "Utility" -> "/utility"
         "Sports" -> "/sports"
@@ -1476,6 +1490,7 @@ private fun ColumnScope.SecondaryScreen(
             Text(title.uppercase(), color = Color(0xFF14532D), fontSize = 24.sp, fontWeight = FontWeight.Black, letterSpacing = (-0.6).sp)
             when (title) {
                 "Deposit" -> Text("Fund your USD balance, with fiat and crypto.", color = Muted, fontSize = 14.sp, modifier = Modifier.padding(top = 4.dp))
+                "Exchange" -> Text("Convert between your BIDEX account balances.", color = Muted, fontSize = 14.sp, modifier = Modifier.padding(top = 4.dp))
                 "History" -> Text("Every credit and debit on your USD balance.", color = Muted, fontSize = 14.sp, modifier = Modifier.padding(top = 4.dp))
                 "Socials" -> Text("Follow us for updates, market news and announcements — contact support directly.", color = Muted, fontSize = 14.sp, modifier = Modifier.padding(top = 4.dp))
                 "Security" -> Text("Toggle biometrics, change password and email.", color = Muted, fontSize = 14.sp, modifier = Modifier.padding(top = 4.dp))
@@ -1485,6 +1500,7 @@ private fun ColumnScope.SecondaryScreen(
         when (title) {
             "Admin" -> AdminDashboardScreen(adminData, onAdminRefresh)
             "Deposit" -> NativeDepositScreen(profile, onRefresh)
+            "Exchange" -> NativeExchangeScreen(profile, onRefresh)
             "History" -> {
                 Spacer(Modifier.height(16.dp))
                 val grouped = transactions.groupBy { item ->
@@ -2310,6 +2326,228 @@ private fun NativeSportsScreen() {
 }
 
 private data class DepositCurrency(val code: String, val name: String, val symbol: String, val rate: Double)
+
+
+@Composable
+private fun NativeExchangeScreen(profile: BidexProfile, onRefresh: (BidexDashboard) -> Unit) {
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    var balances by remember { mutableStateOf<org.json.JSONObject?>(null) }
+    var fromCurrency by rememberSaveable { mutableStateOf("USD") }
+    var toCurrency by rememberSaveable { mutableStateOf("USDT") }
+    var amount by rememberSaveable { mutableStateOf("") }
+    var pin by rememberSaveable { mutableStateOf("") }
+    var loading by remember { mutableStateOf(true) }
+    var busy by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf("") }
+    var succeeded by remember { mutableStateOf(false) }
+    var lastReceived by remember { mutableStateOf<Double?>(null) }
+
+    suspend fun refreshBalances() {
+        balances = SupabaseRepository.loadExchangeBalances()
+    }
+
+    LaunchedEffect(Unit) {
+        runCatching { refreshBalances() }
+            .onFailure {
+                message = it.message ?: "Unable to load exchange balances."
+                succeeded = false
+            }
+        loading = false
+    }
+
+    val usdBalance = profile.balance
+    val usdtBalance = balances?.optDouble("usdt", 0.0) ?: 0.0
+    val bidexBalance = balances?.optDouble("bidex", 0.0) ?: 0.0
+    val available = if (fromCurrency == "USD") usdBalance else usdtBalance
+    val entered = amount.toDoubleOrNull() ?: 0.0
+    val validAmount = entered.isFinite() && entered > 0.0 && entered <= available &&
+        kotlin.math.round(entered * 100.0) / 100.0 == entered
+    val rate = when {
+        fromCurrency == "USD" && toCurrency == "USDT" -> 0.98
+        fromCurrency == "USDT" && toCurrency == "USD" -> 1.0
+        else -> 0.0
+    }
+    val receive = entered * rate
+
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Column(
+            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(7.dp))
+                .background(Color(0xFF052E16)).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text("ACCOUNT BALANCES", color = Paper, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Column {
+                    Text("USD", color = Color(0xFFD1D5DB), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text(NumberFormat.getCurrencyInstance(Locale.US).format(usdBalance), color = Paper, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+                }
+                Column(horizontalAlignment = Alignment.End) {
+                    Text("USDT", color = Color(0xFFD1D5DB), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text(String.format(Locale.US, "%.2f", usdtBalance), color = Paper, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+                }
+            }
+            Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x44FFFFFF)))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("BIDEX BALANCE", color = Color(0xFFD1D5DB), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text(String.format(Locale.US, "%.6f BIDEX", bidexBalance), color = Paper, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+
+        Text("CONVERT", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            listOf("USD", "USDT").forEach { currency ->
+                Box(
+                    modifier = Modifier.weight(1f).clip(RoundedCornerShape(5.dp))
+                        .background(if (fromCurrency == currency) Ink else Soft)
+                        .clickable {
+                            fromCurrency = currency
+                            toCurrency = if (currency == "USD") "USDT" else "USD"
+                            amount = ""
+                            lastReceived = null
+                        }.padding(vertical = 12.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("FROM $currency", color = if (fromCurrency == currency) Paper else Ink, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+            Text("→", color = Muted, fontSize = 20.sp)
+            Text("TO $toCurrency", color = Ink, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+        }
+        OutlinedTextField(
+            value = amount,
+            onValueChange = { value ->
+                if (value.matches(Regex("^\\d{0,12}(\\.\\d{0,2})?$"))) {
+                    amount = value
+                    lastReceived = null
+                }
+            },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            label = { Text("Amount ($fromCurrency)") },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            shape = RoundedCornerShape(5.dp)
+        )
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text("Available: " + if (fromCurrency == "USD") NumberFormat.getCurrencyInstance(Locale.US).format(available) else String.format(Locale.US, "%.2f USDT", available), color = Muted, fontSize = 12.sp)
+            Text("MAX", color = Color(0xFF14532D), fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.clickable {
+                    amount = String.format(Locale.US, "%.2f", available)
+                    lastReceived = null
+                }.padding(horizontal = 6.dp, vertical = 4.dp))
+        }
+        Column(Modifier.fillMaxWidth().background(Soft, RoundedCornerShape(5.dp)).padding(12.dp)) {
+            Text("ESTIMATED RECEIVE", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            Text(
+                if (validAmount) String.format(Locale.US, "%.2f %s", receive, toCurrency) else "—",
+                color = Ink, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold
+            )
+            Text(
+                if (fromCurrency == "USD") "Rate: 1 USD = 0.98 USDT" else "Rate: 1 USDT = 1 USD",
+                color = Muted, fontSize = 11.sp
+            )
+        }
+        OutlinedTextField(
+            value = pin,
+            onValueChange = { pin = it.filter(Char::isDigit).take(4) },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            label = { Text("4-digit transaction PIN") },
+            visualTransformation = PasswordVisualTransformation(),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+            shape = RoundedCornerShape(5.dp)
+        )
+        Button(
+            onClick = {
+                message = when {
+                    !validAmount -> "Enter a valid amount within your available balance."
+                    !pin.matches(Regex("[0-9]{4}")) -> "Enter your 4-digit transaction PIN."
+                    else -> ""
+                }
+                succeeded = false
+                if (message.isBlank() && !busy) {
+                    busy = true
+                    scope.launch {
+                        runCatching { SupabaseRepository.exchangeCurrencies(fromCurrency, toCurrency, entered, pin) }
+                            .onSuccess { result ->
+                                lastReceived = result.optDouble("received_amount", 0.0)
+                                pin = ""
+                                amount = ""
+                                runCatching { SupabaseRepository.loadDashboard() }.onSuccess(onRefresh)
+                                runCatching { refreshBalances() }
+                                message = "Exchange completed. Received " +
+                                    String.format(Locale.US, "%.2f %s", lastReceived ?: 0.0, toCurrency) + "."
+                                succeeded = true
+                            }
+                            .onFailure {
+                                message = it.message ?: "Exchange could not be completed."
+                                succeeded = false
+                            }
+                        busy = false
+                    }
+                }
+            },
+            enabled = !busy && !loading,
+            modifier = Modifier.fillMaxWidth().height(46.dp),
+            shape = RoundedCornerShape(5.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = Ink, contentColor = Paper)
+        ) {
+            if (busy) CircularProgressIndicator(modifier = Modifier.size(18.dp), color = Paper, strokeWidth = 2.dp)
+            else Text("EXCHANGE WITH PIN", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        }
+        Button(
+            onClick = {
+                message = when {
+                    !validAmount -> "Enter a valid amount within your available balance."
+                    !profile.biometricsEnabled -> "Enable biometric authorization in Security first."
+                    else -> ""
+                }
+                succeeded = false
+                if (message.isBlank() && !busy) {
+                    val activity = context.findBidexActivity()
+                    if (activity == null) {
+                        message = "Native biometric prompt is unavailable."
+                    } else {
+                        busy = true
+                        scope.launch {
+                            runCatching {
+                                SupabaseRepository.exchangeCurrenciesBiometric(activity, fromCurrency, toCurrency, entered)
+                            }.onSuccess { result ->
+                                lastReceived = result.optDouble("received_amount", 0.0)
+                                amount = ""
+                                runCatching { SupabaseRepository.loadDashboard() }.onSuccess(onRefresh)
+                                runCatching { refreshBalances() }
+                                message = "Exchange completed. Received " +
+                                    String.format(Locale.US, "%.2f %s", lastReceived ?: 0.0, toCurrency) + "."
+                                succeeded = true
+                            }.onFailure {
+                                message = it.message ?: "Biometric exchange could not be completed."
+                                succeeded = false
+                            }
+                            busy = false
+                        }
+                    }
+                }
+            },
+            enabled = !busy && !loading,
+            modifier = Modifier.fillMaxWidth().height(46.dp),
+            shape = RoundedCornerShape(5.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF333333), contentColor = Paper)
+        ) {
+            Text("AUTHORIZE WITH BIOMETRICS", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        }
+        if (loading) {
+            CircularProgressIndicator(modifier = Modifier.size(18.dp), color = Ink, strokeWidth = 2.dp)
+        }
+        if (message.isNotBlank()) {
+            Text(message, color = if (succeeded) Ink else Color(0xFFB00020), fontSize = 12.sp)
+        }
+        Text(
+            "BIDEX balance is shown above. BIDEX conversion requires a server-verified live quote refresh that is not exposed by the current native API; it is intentionally not estimated or settled using a stale rate.",
+            color = Muted, fontSize = 11.sp
+        )
+    }
+}
 
 @Composable
 private fun NativeDepositScreen(profile: BidexProfile, onRefresh: (BidexDashboard) -> Unit) {
