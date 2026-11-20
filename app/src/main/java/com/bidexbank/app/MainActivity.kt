@@ -1187,11 +1187,7 @@ private fun ColumnScope.SecondaryScreen(
                     Spacer(Modifier.height(16.dp))
                 }
             }
-            "Sports" -> {
-                Text("LIVE SCORES", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                Text("Football livescore is available in the BIDEX web app.", color = Ink, fontSize = 14.sp)
-                Button(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://app.bidexbank.com/sports"))) }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Ink, contentColor = Paper)) { Text("OPEN LIVESCORE") }
-            }
+            "Sports" -> NativeSportsScreen()
             "Transfer" -> {
                 Text("BIDEX-TO-BIDEX TRANSFER", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 Text("Available balance: " + NumberFormat.getCurrencyInstance(Locale.US).format(profile.balance),
@@ -1268,6 +1264,7 @@ private fun ColumnScope.SecondaryScreen(
             }
             "Investment" -> {
                 Text("OPEN A FIXED DEPOSIT", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text("20% APY · Minimum $100", color = Muted, fontSize = 12.sp)
                 Text("Available balance: " + NumberFormat.getCurrencyInstance(Locale.US).format(profile.balance),
                     color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                 OutlinedTextField(
@@ -1294,7 +1291,7 @@ private fun ColumnScope.SecondaryScreen(
                 }
                 val plannedAmount = investmentAmount.toDoubleOrNull()
                 if (plannedAmount != null && plannedAmount >= 100) {
-                    val estimatedReturn = plannedAmount * (1.0 + 0.10 * investmentTerm / 365.0)
+                    val estimatedReturn = kotlin.math.round(plannedAmount * (1.0 + 0.20 * investmentTerm / 365.0) * 100.0) / 100.0
                     Text("Estimated maturity value: " + NumberFormat.getCurrencyInstance(Locale.US).format(estimatedReturn),
                         color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                 }
@@ -1521,6 +1518,189 @@ private fun ColumnScope.SecondaryScreen(
     }
 }
 
+
+
+private data class NativeSportMatch(
+    val home: String,
+    val away: String,
+    val homeLogo: String,
+    val awayLogo: String,
+    val homeScore: String,
+    val awayScore: String,
+    val status: String,
+    val time: String,
+    val group: String,
+    val slug: String
+)
+
+@Composable
+private fun NativeSportsScreen() {
+    var tab by rememberSaveable { mutableStateOf("BETTING") }
+    var filter by rememberSaveable { mutableStateOf("LIVE") }
+    var matches by remember { mutableStateOf<List<NativeSportMatch>>(emptyList()) }
+    var loading by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
+
+    suspend fun refresh() {
+        loading = true
+        error = ""
+        try {
+            val result = withContext(kotlinx.coroutines.Dispatchers.IO) {
+                val dates = listOf(-1, 0, 1).map { offset ->
+                    java.time.LocalDate.now(java.time.ZoneOffset.UTC).plusDays(offset.toLong()).toString()
+                }
+                val collected = linkedMapOf<String, NativeSportMatch>()
+                dates.forEach { date ->
+                    val connection = (java.net.URL("https://sportscore.com/api/v1/fixtures/?sport=football&date=$date&limit=200").openConnection() as java.net.HttpURLConnection).apply {
+                        requestMethod = "GET"
+                        connectTimeout = 12000
+                        readTimeout = 18000
+                        setRequestProperty("Accept", "application/json")
+                    }
+                    try {
+                        if (connection.responseCode in 200..299) {
+                            val body = connection.inputStream.bufferedReader().use { it.readText() }
+                            val root = org.json.JSONObject(body)
+                            val array = root.optJSONArray("matches") ?: root.optJSONArray("fixtures") ?: root.optJSONArray("data")
+                            if (array != null) for (i in 0 until array.length()) {
+                                val item = array.optJSONObject(i) ?: continue
+                                val status = item.optString("status_text").ifBlank { item.optString("status") }
+                                val statusLower = status.lowercase()
+                                val group = when {
+                                    Regex("live|in.?play|playing|1st half|2nd half|half.?time|extra.?time|penalt|minute").containsMatchIn(statusLower) -> "LIVE"
+                                    Regex("finished|full.?time|\\bft\\b|ended|complete|result").containsMatchIn(statusLower) -> "FINISHED"
+                                    else -> "UPCOMING"
+                                }
+                                val slug = item.optString("slug").ifBlank { "$date-$i-${item.optString("home")}-${item.optString("away")}" }
+                                collected[slug] = NativeSportMatch(
+                                    home = item.optString("home", "Home"),
+                                    away = item.optString("away", "Away"),
+                                    homeLogo = item.optString("home_logo"),
+                                    awayLogo = item.optString("away_logo"),
+                                    homeScore = if (item.isNull("home_score")) "–" else item.optString("home_score"),
+                                    awayScore = if (item.isNull("away_score")) "–" else item.optString("away_score"),
+                                    status = status.ifBlank { "Scheduled" },
+                                    time = item.optString("time"),
+                                    group = group,
+                                    slug = slug
+                                )
+                            }
+                        }
+                    } finally {
+                        connection.disconnect()
+                    }
+                }
+                if (collected.isEmpty()) {
+                    val connection = (java.net.URL("https://sportscore.com/api/widget/matches/?sport=football&limit=50").openConnection() as java.net.HttpURLConnection).apply {
+                        requestMethod = "GET"
+                        connectTimeout = 12000
+                        readTimeout = 18000
+                        setRequestProperty("Accept", "application/json")
+                    }
+                    try {
+                        if (connection.responseCode !in 200..299) error("Live scores are temporarily unavailable.")
+                        val root = org.json.JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+                        val array = root.optJSONArray("matches") ?: error("Unexpected live-score response.")
+                        for (i in 0 until array.length()) {
+                            val item = array.optJSONObject(i) ?: continue
+                            val status = item.optString("status_text").ifBlank { item.optString("status") }
+                            val statusLower = status.lowercase()
+                            val group = when {
+                                Regex("live|in.?play|playing|1st half|2nd half|half.?time|extra.?time|penalt|minute").containsMatchIn(statusLower) -> "LIVE"
+                                Regex("finished|full.?time|\\bft\\b|ended|complete|result").containsMatchIn(statusLower) -> "FINISHED"
+                                else -> "UPCOMING"
+                            }
+                            val slug = item.optString("slug").ifBlank { "widget-$i" }
+                            collected[slug] = NativeSportMatch(item.optString("home", "Home"), item.optString("away", "Away"), item.optString("home_logo"), item.optString("away_logo"), if (item.isNull("home_score")) "–" else item.optString("home_score"), if (item.isNull("away_score")) "–" else item.optString("away_score"), status.ifBlank { "Scheduled" }, item.optString("time"), group, slug)
+                        }
+                    } finally {
+                        connection.disconnect()
+                    }
+                }
+                collected.values.toList()
+            }
+            matches = result
+        } catch (cause: Throwable) {
+            error = cause.message ?: "Unable to load live scores."
+        } finally {
+            loading = false
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        while (true) {
+            refresh()
+            delay(60_000)
+        }
+    }
+
+    Column(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("BETTING", "LIVESCORE").forEach { item ->
+                Box(
+                    Modifier.weight(1f).clip(RoundedCornerShape(5.dp))
+                        .background(if (tab == item) Color(0xFF14532D) else Soft)
+                        .clickable { tab = item }
+                        .padding(vertical = 11.dp),
+                    contentAlignment = Alignment.Center
+                ) { Text(item, color = if (tab == item) Paper else Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold) }
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        if (tab == "BETTING") {
+            Text("BETTING", color = Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(6.dp))
+            Text("Native betting account funding is not connected yet. No payment will be taken from this screen.", color = Muted, fontSize = 13.sp)
+        } else {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf("LIVE", "UPCOMING", "FINISHED").forEach { item ->
+                    val count = matches.count { it.group == item }
+                    Box(
+                        Modifier.weight(1f).clip(RoundedCornerShape(5.dp))
+                            .background(if (filter == item) Color(0xFF14532D) else Soft)
+                            .clickable { filter = item }
+                            .padding(vertical = 10.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("$item $count", color = if (filter == item) Paper else Ink, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            if (loading && matches.isEmpty()) {
+                CircularProgressIndicator(color = Ink, modifier = Modifier.align(Alignment.CenterHorizontally))
+            } else if (error.isNotBlank() && matches.isEmpty()) {
+                Text(error, color = Muted, fontSize = 13.sp)
+                Text("TRY AGAIN", color = Ink, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clickable { scope.launch { refresh() } }.padding(vertical = 12.dp))
+            } else {
+                val visible = matches.filter { it.group == filter }
+                if (visible.isEmpty()) {
+                    Text("No ${filter.lowercase()} matches available right now.", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(vertical = 14.dp))
+                }
+                visible.forEach { match ->
+                    Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
+                        Text(match.status, color = Muted, fontSize = 11.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
+                        Spacer(Modifier.height(10.dp))
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                                if (match.homeLogo.isNotBlank()) AsyncImage(model = match.homeLogo, contentDescription = null, modifier = Modifier.size(34.dp))
+                                Text(match.home, color = Ink, fontSize = 12.sp, fontWeight = FontWeight.Medium, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                            }
+                            Text("${match.homeScore} : ${match.awayScore}", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+                            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                                if (match.awayLogo.isNotBlank()) AsyncImage(model = match.awayLogo, contentDescription = null, modifier = Modifier.size(34.dp))
+                                Text(match.away, color = Ink, fontSize = 12.sp, fontWeight = FontWeight.Medium, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                            }
+                        }
+                    }
+                    Box(Modifier.fillMaxWidth().height(1.dp).background(Rule))
+                }
+                if (loading) Text("Updating scores…", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 8.dp))
+            }
+        }
+    }
+}
 
 private data class DepositCurrency(val code: String, val name: String, val symbol: String, val rate: Double)
 
