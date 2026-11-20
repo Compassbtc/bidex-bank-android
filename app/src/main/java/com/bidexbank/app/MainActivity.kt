@@ -375,28 +375,90 @@ private fun hasValidatedInternet(context: Context?): Boolean {
 @Composable
 private fun NativeOfflineScreen(onRetry: () -> Unit) {
     Column(
-        modifier = Modifier.fillMaxSize().background(Paper).padding(horizontal = 28.dp),
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Paper)
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp, vertical = 30.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Text("BIDEX BANK", color = Ink, fontSize = 27.sp, fontWeight = FontWeight.Black, letterSpacing = (-1.4).sp)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("BIDEX", color = Ink, fontSize = 34.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 5.sp)
+            Text(" APP", color = Ink, fontSize = 34.sp, fontWeight = FontWeight.Normal, letterSpacing = 5.sp)
+        }
+        Spacer(Modifier.height(54.dp))
+        Box(
+            modifier = Modifier
+                .size(155.dp)
+                .clip(RoundedCornerShape(100.dp))
+                .background(Color(0xFFF3F4F5)),
+            contentAlignment = Alignment.Center
+        ) {
+            Image(
+                painter = painterResource(id = R.drawable.ic_wifi_off),
+                contentDescription = null,
+                modifier = Modifier.size(82.dp)
+            )
+        }
         Spacer(Modifier.height(28.dp))
-        Text("YOU’RE OFFLINE", color = Ink, fontSize = 21.sp, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(10.dp))
         Text(
-            "We can’t connect to BIDEX right now. Check your internet connection and try again. Your account and saved login remain on this device.",
-            color = Muted,
-            fontSize = 14.sp,
-            lineHeight = 21.sp,
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+            "You're Offline",
+            color = Ink,
+            fontSize = 42.sp,
+            fontWeight = FontWeight.ExtraBold,
+            letterSpacing = (-1.5).sp
         )
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(28.dp))
+        Row(
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(Modifier.size(15.dp).clip(RoundedCornerShape(50)).background(Ink))
+            Spacer(Modifier.width(12.dp))
+            Text("No internet connection detected", color = Color(0xFF111111), fontSize = 14.sp)
+        }
+        Spacer(Modifier.height(38.dp))
         Button(
             onClick = onRetry,
-            modifier = Modifier.fillMaxWidth().height(46.dp),
-            shape = RoundedCornerShape(5.dp),
+            modifier = Modifier.fillMaxWidth().height(70.dp),
+            shape = RoundedCornerShape(100.dp),
             colors = ButtonDefaults.buttonColors(containerColor = Ink, contentColor = Paper)
-        ) { Text("RETRY CONNECTION", fontSize = 14.sp, fontWeight = FontWeight.Bold) }
+        ) {
+            Text("TRY AGAIN", fontSize = 19.sp, fontWeight = FontWeight.Bold)
+        }
+        Spacer(Modifier.height(34.dp))
+        Text(
+            "Check your Wi-Fi or mobile data.\nYour account remains protected.",
+            color = Ink,
+            fontSize = 16.sp,
+            lineHeight = 28.sp,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+        )
+        Spacer(Modifier.height(46.dp))
+        androidx.compose.foundation.layout.Box(
+            Modifier.fillMaxWidth().padding(top = 18.dp)
+        ) {
+            androidx.compose.foundation.Canvas(
+                Modifier.fillMaxWidth().height(1.dp)
+            ) {
+                drawLine(
+                    color = Color(0xFF999999),
+                    start = androidx.compose.ui.geometry.Offset.Zero,
+                    end = androidx.compose.ui.geometry.Offset(size.width, 0f),
+                    strokeWidth = 1.dp.toPx()
+                )
+            }
+        }
+        Spacer(Modifier.height(26.dp))
+        Row(
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("BIDEX APP", color = Ink, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 2.sp)
+            Text("  •  ", color = Ink, fontSize = 16.sp)
+            Text("EMPOWERING FINANCE", color = Ink, fontSize = 11.sp, letterSpacing = 2.sp)
+        }
     }
 }
 
