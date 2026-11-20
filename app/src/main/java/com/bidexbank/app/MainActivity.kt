@@ -1860,6 +1860,18 @@ private fun NativeSecurityScreen(profile: BidexProfile, onRefresh: () -> Unit) {
             }
         }
 
+        if (BiometricCredentialVault.hasCredentials(context)) {
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).border(1.dp, Rule, RoundedCornerShape(12.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Biometric login vault", color = Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Text("Your login is encrypted with Android Keystore and requires a strong biometric to unlock.", color = Muted, fontSize = 12.sp)
+                NativeActionButton("DISABLE FINGERPRINT LOGIN", primary = false, disabled = busy) {
+                    BiometricCredentialVault.disable(context)
+                    message = "Fingerprint login disabled on this device."
+                    success = true
+                }
+            }
+        }
+
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).border(1.dp, Rule, RoundedCornerShape(12.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("Change password", color = Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
             Text("Confirmed with your transaction PIN", color = Muted, fontSize = 12.sp)
