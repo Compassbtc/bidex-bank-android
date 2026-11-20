@@ -66,8 +66,12 @@ object BiometricCredentialVault {
         require(hasCredentials(activity)) { "Fingerprint login has not been enabled on this device." }
         requireStrongBiometric(activity)
         val prefs = activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val ciphertext = Base64.decode(prefs.getString(CIPHERTEXT, null), Base64.NO_WRAP)
-        val iv = Base64.decode(prefs.getString(IV, null), Base64.NO_WRAP)
+        val storedCiphertext = prefs.getString(CIPHERTEXT, null)
+            ?: error("Your saved BIDEX login is incomplete. Sign in with your password and enable biometrics again.")
+        val storedIv = prefs.getString(IV, null)
+            ?: error("Your saved BIDEX login is incomplete. Sign in with your password and enable biometrics again.")
+        val ciphertext = Base64.decode(storedCiphertext, Base64.NO_WRAP)
+        val iv = Base64.decode(storedIv, Base64.NO_WRAP)
         val cipher = Cipher.getInstance("AES/GCM/NoPadding").apply {
             init(Cipher.DECRYPT_MODE, getKey(), GCMParameterSpec(128, iv))
         }
