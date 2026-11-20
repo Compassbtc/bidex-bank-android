@@ -281,8 +281,11 @@ private fun BidexApp() {
         }
     } else {
         val activeTab = runCatching { AppTab.valueOf(selectedTab) }.getOrDefault(AppTab.Home)
-        BackHandler(enabled = selectedAction.isNotBlank()) {
+        // Native equivalent of the wrapper's Android backButton -> browser popstate behavior.
+        // Return to the dashboard root instead of leaving a stale secondary tab selected.
+        BackHandler(enabled = selectedAction.isNotBlank() || selectedTab != AppTab.Home.name) {
             selectedAction = ""
+            selectedTab = AppTab.Home.name
         }
         Column(
             modifier = Modifier
