@@ -81,7 +81,7 @@ data class BidexSocialOrder(
     val status: String,
     @SerialName("charged_usd") val chargedUsd: Double,
     @SerialName("created_at") val createdAt: String,
-    val delivery: List<String> = emptyList()
+    val delivery: List<String>? = null
 )
 
 @Serializable
