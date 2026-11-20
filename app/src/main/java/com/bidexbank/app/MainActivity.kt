@@ -1628,6 +1628,7 @@ private fun NativeSecurityScreen(profile: BidexProfile, onRefresh: () -> Unit) {
     var message by remember { mutableStateOf("") }
     var success by remember { mutableStateOf(false) }
     var apiTestResults by remember { mutableStateOf<List<SupabaseRepository.NativeApiTestResult>>(emptyList()) }
+    var paymentPreflightResults by remember { mutableStateOf<List<SupabaseRepository.NativeApiTestResult>>(emptyList()) }
 
     fun runSecurityAction(action: suspend () -> Unit) {
         if (busy) return
@@ -1666,6 +1667,26 @@ private fun NativeSecurityScreen(profile: BidexProfile, onRefresh: () -> Unit) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Text(result.operation, color = Ink, fontSize = 11.sp, modifier = Modifier.weight(1f))
                     Text(if (result.passed) "PASS" else "FAIL", color = if (result.passed) Color(0xFF14532D) else Color(0xFFB00020), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                }
+                if (!result.passed) Text(result.detail, color = Muted, fontSize = 10.sp)
+            }
+
+            NativeActionButton("RUN NO-CHARGE PAYMENT PREFLIGHT", primary = false, disabled = busy) {
+                busy = true
+                message = ""
+                scope.launch {
+                    paymentPreflightResults = SupabaseRepository.testSafePaymentValidation()
+                    val passed = paymentPreflightResults.count { it.passed }
+                    message = "Validation checks complete: $passed/${paymentPreflightResults.size} rejected safely."
+                    success = passed == paymentPreflightResults.size
+                    busy = false
+                }
+            }
+            Text("These requests contain missing required fields. They must be rejected before any debit or provider dispatch; this is not a provider sandbox test.", color = Muted, fontSize = 11.sp)
+            paymentPreflightResults.forEach { result ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text(result.operation, color = Ink, fontSize = 11.sp, modifier = Modifier.weight(1f))
+                    Text(if (result.passed) "REJECTED" else "UNEXPECTED", color = if (result.passed) Color(0xFF14532D) else Color(0xFFB00020), fontSize = 10.sp, fontWeight = FontWeight.Bold)
                 }
                 if (!result.passed) Text(result.detail, color = Muted, fontSize = 10.sp)
             }
