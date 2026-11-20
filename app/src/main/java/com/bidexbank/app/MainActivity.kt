@@ -1472,7 +1472,7 @@ private fun ColumnScope.SecondaryScreen(
                         }
                         Row(Modifier.fillMaxWidth().padding(vertical = 11.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                             Column(Modifier.weight(1f)) {
-                                Text(if (code in listOf("BIDEX", "SOL", "USDT", "USDC")) "\\$code" else code, color = Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                Text(if (code in listOf("BIDEX", "SOL", "USDT", "USDC")) "$" + code else code, color = Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                                 Text(rate?.optString("name").orEmpty().ifBlank { if (code == "BIDEX") "Bidex App" else code }, color = Muted, fontSize = 10.sp)
                             }
                             Text(deposit, modifier = Modifier.weight(1f), color = Ink, fontSize = 11.sp, textAlign = androidx.compose.ui.text.style.TextAlign.End)
