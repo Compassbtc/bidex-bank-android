@@ -1537,11 +1537,11 @@ private fun NativeSecurityScreen(profile: BidexProfile, onRefresh: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var biometricEnabled by rememberSaveable { mutableStateOf(profile.biometricsEnabled) }
-    var newPassword by rememberSaveable { mutableStateOf("") }
-    var confirmPassword by rememberSaveable { mutableStateOf("") }
-    var passwordPin by rememberSaveable { mutableStateOf("") }
+    var newPassword by remember { mutableStateOf("") }
+    var confirmPassword by remember { mutableStateOf("") }
+    var passwordPin by remember { mutableStateOf("") }
     var newEmail by rememberSaveable { mutableStateOf("") }
-    var emailPin by rememberSaveable { mutableStateOf("") }
+    var emailPin by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
     var success by remember { mutableStateOf(false) }
