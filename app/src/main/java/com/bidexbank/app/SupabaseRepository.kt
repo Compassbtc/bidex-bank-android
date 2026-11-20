@@ -368,7 +368,7 @@ object SupabaseRepository {
                 val message = envelope.optString("error").ifBlank {
                     "BIDEX operation failed (HTTP $status)."
                 }
-                error(message)
+                error("$message (HTTP $status)")
             }
             when (val result = envelope.opt("data")) {
                 is org.json.JSONObject -> result
@@ -431,7 +431,14 @@ object SupabaseRepository {
                 callNativeApi(action, data)
                 NativeApiTestResult(action, false, "Unexpectedly accepted incomplete request. Do not enable live payments until investigated.")
             } catch (error: Throwable) {
-                NativeApiTestResult(action, true, "Server rejected incomplete request before processing: ${error.message ?: "validation error"}")
+                val detail = error.message ?: "Unknown failure."
+                val rejectedByValidator = detail.contains("(HTTP 400)") || detail.contains("(HTTP 422)")
+                NativeApiTestResult(
+                    action,
+                    rejectedByValidator,
+                    if (rejectedByValidator) "Server rejected incomplete request before payment processing: $detail"
+                    else "Could not confirm a safe validation rejection: $detail"
+                )
             }
         }
     }
