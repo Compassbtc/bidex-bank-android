@@ -85,6 +85,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
@@ -380,9 +382,38 @@ private fun hasValidatedInternet(context: Context?): Boolean {
         capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
 }
 
+private suspend fun probeBidexReachability(): Boolean = withContext(Dispatchers.IO) {
+    val connection = runCatching {
+        (java.net.URL("https://app.bidexbank.com/?offline-check=" + System.currentTimeMillis())
+            .openConnection() as java.net.HttpURLConnection).apply {
+            requestMethod = "GET"
+            connectTimeout = 2200
+            readTimeout = 2200
+            useCaches = false
+            setRequestProperty("Cache-Control", "no-cache")
+        }
+    }.getOrNull() ?: return@withContext false
+    try {
+        connection.responseCode in 200..599
+    } catch (_: Exception) {
+        false
+    } finally {
+        connection.disconnect()
+    }
+}
+
 @Composable
 private fun NativeOfflineScreen(onRetry: () -> Unit) {
     val context = LocalContext.current
+    LaunchedEffect(context, onRetry) {
+        while (true) {
+            delay(2500)
+            if (hasValidatedInternet(context) && probeBidexReachability()) {
+                onRetry()
+                delay(5000)
+            }
+        }
+    }
     DisposableEffect(context, onRetry) {
         val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
         val callback = object : ConnectivityManager.NetworkCallback() {
