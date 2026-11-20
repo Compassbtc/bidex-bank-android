@@ -3279,7 +3279,9 @@ private fun NativeMarketplaceScreen(
                             .onSuccess { result ->
                                 if (result.optString("error").isNotBlank()) { message = result.optString("error"); success = false }
                                 else {
-                                    deliveredCredentials = array(result, "delivery").map { it.toString() }
+                                    val delivery = result.optJSONArray("delivery")
+                                    deliveredCredentials = if (delivery == null) emptyList() else
+                                        (0 until delivery.length()).map { delivery.optString(it) }.filter { it.isNotBlank() }
                                     message = "Social account purchased successfully."
                                     success = true; pin = ""; refreshDashboard()
                                 }
@@ -3323,7 +3325,9 @@ private fun NativeMarketplaceScreen(
                             }.onSuccess { result ->
                                 if (result.optString("error").isNotBlank()) { message = result.optString("error"); success = false }
                                 else {
-                                    deliveredCredentials = array(result, "delivery").map { it.toString() }
+                                    val delivery = result.optJSONArray("delivery")
+                                    deliveredCredentials = if (delivery == null) emptyList() else
+                                        (0 until delivery.length()).map { delivery.optString(it) }.filter { it.isNotBlank() }
                                     message = "Social account purchased successfully."
                                     success = true; refreshDashboard()
                                 }
@@ -3344,7 +3348,7 @@ private fun NativeMarketplaceScreen(
             socialOrders.take(10).forEach { order ->
                 DataRow(order.serviceName, (order.platform ?: "") + " · " + order.status + " · " + order.quantity + " units",
                     NumberFormat.getCurrencyInstance(Locale.US).format(order.chargedUsd))
-                order.delivery.forEach { Text(it, color = Ink, fontSize = 11.sp) }
+                order.delivery.orEmpty().forEach { Text(it, color = Ink, fontSize = 11.sp) }
             }
         }
         if (busy) CircularProgressIndicator(modifier = Modifier.size(18.dp), color = Ink, strokeWidth = 2.dp)
