@@ -434,7 +434,7 @@ object SupabaseRepository {
     suspend fun setBiometricsEnabled(enabled: Boolean) = withContext(Dispatchers.IO) {
         val userId = currentUserId() ?: error("Your session has expired. Please sign in again.")
         val accessToken = client.auth.currentSessionOrNull()?.accessToken ?: error("Your session has expired. Please sign in again.")
-        val connection = (URL("\${BuildConfig.SUPABASE_URL}/rest/v1/profiles?id=eq.$userId").openConnection() as HttpURLConnection).apply {
+        val connection = (URL("${BuildConfig.SUPABASE_URL}/rest/v1/profiles?id=eq.$userId").openConnection() as HttpURLConnection).apply {
             requestMethod = "PATCH"
             connectTimeout = 15000
             readTimeout = 15000
@@ -446,7 +446,7 @@ object SupabaseRepository {
         }
         try {
             connection.outputStream.use { it.write(org.json.JSONObject().put("biometrics_enabled", enabled).toString().toByteArray(Charsets.UTF_8)) }
-            if (connection.responseCode !in 200..299) error("Could not update biometric preference (HTTP \${connection.responseCode}).")
+            if (connection.responseCode !in 200..299) error("Could not update biometric preference (HTTP ${connection.responseCode}).")
         } finally { connection.disconnect() }
     }
 
@@ -457,7 +457,7 @@ object SupabaseRepository {
     }
 
     suspend fun changeEmail(pin: String, newEmail: String) {
-        require(newEmail.matches(Regex("^[^@\\\\s]+@[^@\\\\s]+\\\\.[^@\\\\s]+$"))) { "Enter a valid email address." }
+        require(newEmail.matches(Regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"))) { "Enter a valid email address." }
         verifyTransactionPin(pin)
         val taken = authenticatedRpc("email_taken", org.json.JSONObject().put("_email", newEmail.trim().lowercase()).toString())
         if (taken.trim().trim('"').equals("true", true)) error("That email is already in use.")
@@ -474,7 +474,7 @@ object SupabaseRepository {
 
     private suspend fun updateAuthUser(payload: org.json.JSONObject) = withContext(Dispatchers.IO) {
         val accessToken = client.auth.currentSessionOrNull()?.accessToken ?: error("Your session has expired. Please sign in again.")
-        val connection = (URL("\${BuildConfig.SUPABASE_URL}/auth/v1/user").openConnection() as HttpURLConnection).apply {
+        val connection = (URL("${BuildConfig.SUPABASE_URL}/auth/v1/user").openConnection() as HttpURLConnection).apply {
             requestMethod = "PUT"
             connectTimeout = 15000
             readTimeout = 20000
@@ -496,7 +496,7 @@ object SupabaseRepository {
 
     private suspend fun patchProfile(userId: String, payload: org.json.JSONObject) = withContext(Dispatchers.IO) {
         val accessToken = client.auth.currentSessionOrNull()?.accessToken ?: error("Your session has expired. Please sign in again.")
-        val connection = (URL("\${BuildConfig.SUPABASE_URL}/rest/v1/profiles?id=eq.$userId").openConnection() as HttpURLConnection).apply {
+        val connection = (URL("${BuildConfig.SUPABASE_URL}/rest/v1/profiles?id=eq.$userId").openConnection() as HttpURLConnection).apply {
             requestMethod = "PATCH"
             connectTimeout = 15000
             readTimeout = 15000
@@ -508,7 +508,7 @@ object SupabaseRepository {
         }
         try {
             connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
-            if (connection.responseCode !in 200..299) error("Profile update failed (HTTP \${connection.responseCode}).")
+            if (connection.responseCode !in 200..299) error("Profile update failed (HTTP ${connection.responseCode}).")
         } finally { connection.disconnect() }
     }
 
