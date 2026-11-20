@@ -2420,7 +2420,7 @@ private fun NativeSportsScreen(profile: BidexProfile, onRefresh: (BidexDashboard
         error = ""
         try {
             val result = withContext(kotlinx.coroutines.Dispatchers.IO) {
-                val dates = (-14..30).map { offset ->
+                val dates = (-30..60).map { offset ->
                     java.time.LocalDate.now(java.time.ZoneOffset.UTC).plusDays(offset.toLong()).toString()
                 }
                 val collected = linkedMapOf<String, NativeSportMatch>()
