@@ -424,10 +424,17 @@ private suspend fun probeBidexReachability(): Boolean = withContext(Dispatchers.
 @Composable
 private fun NativeOfflineScreen(onRetry: () -> Unit) {
     val context = LocalContext.current
+    var statusMessage by rememberSaveable { mutableStateOf("No internet connection detected") }
     LaunchedEffect(context, onRetry) {
         while (true) {
             delay(2500)
-            if (hasValidatedInternet(context) && probeBidexReachability()) {
+            if (!hasValidatedInternet(context)) {
+                statusMessage = "No internet connection detected"
+                continue
+            }
+            statusMessage = "Internet detected. Waiting for BIDEX to respond..."
+            if (probeBidexReachability()) {
+                statusMessage = "Internet detected. Reopening BIDEX..."
                 onRetry()
                 delay(5000)
             }
@@ -440,7 +447,12 @@ private fun NativeOfflineScreen(onRetry: () -> Unit) {
                 if (
                     capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
                     capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
-                ) onRetry()
+                ) {
+                    statusMessage = "Internet detected. Reconnecting to BIDEX..."
+                    onRetry()
+                } else {
+                    statusMessage = "No internet connection detected"
+                }
             }
         }
         runCatching { manager?.registerDefaultNetworkCallback(callback) }
@@ -488,11 +500,14 @@ private fun NativeOfflineScreen(onRetry: () -> Unit) {
         ) {
             Box(Modifier.size(15.dp).clip(RoundedCornerShape(50)).background(Ink))
             Spacer(Modifier.width(12.dp))
-            Text("No internet connection detected", color = Color(0xFF111111), fontSize = 14.sp)
+            Text(statusMessage, color = Color(0xFF111111), fontSize = 14.sp)
         }
         Spacer(Modifier.height(38.dp))
         Button(
-            onClick = onRetry,
+            onClick = {
+                statusMessage = "Checking whether BIDEX is reachable..."
+                onRetry()
+            },
             modifier = Modifier.fillMaxWidth().height(70.dp),
             shape = RoundedCornerShape(100.dp),
             colors = ButtonDefaults.buttonColors(containerColor = Ink, contentColor = Paper)
