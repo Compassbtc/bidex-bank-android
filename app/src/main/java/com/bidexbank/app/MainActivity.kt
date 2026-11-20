@@ -308,7 +308,7 @@ private fun BidexApp() {
                 .background(Paper)
         ) {
             Spacer(Modifier.height(6.dp))
-            Header(profile!!.fullName, profile!!.country.orEmpty(), showAccountDetails = selectedAction.isBlank())
+            Header(profile!!.fullName, profile!!.country.orEmpty(), showBrand = selectedAction.isBlank() && activeTab == AppTab.Home, showAccountDetails = selectedAction.isBlank())
             if (selectedAction.isBlank()) {
                 HomeScreen(
                     profile = profile!!,
@@ -941,7 +941,7 @@ private fun LoginScreen(
     }
 }
 @Composable
-private fun Header(accountName: String, country: String, showAccountDetails: Boolean) {
+private fun Header(accountName: String, country: String, showBrand: Boolean, showAccountDetails: Boolean) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -949,10 +949,10 @@ private fun Header(accountName: String, country: String, showAccountDetails: Boo
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(verticalAlignment = Alignment.Bottom) {
+        if (showBrand) Row(verticalAlignment = Alignment.Bottom) {
             Text("BIDEX", color = Ink, fontSize = 24.sp, fontWeight = FontWeight.Black, letterSpacing = (-1.5).sp)
             Text("APP", modifier = Modifier.padding(start = 6.dp), color = Ink, fontSize = 24.sp, fontWeight = FontWeight.Black, letterSpacing = (-1.5).sp)
-        }
+        } else Spacer(Modifier.width(1.dp))
         if (showAccountDetails) Column(horizontalAlignment = Alignment.End) {
             Text(accountName.substringBefore(" ").ifBlank { "Welcome" }, color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
             if (country.isNotBlank()) Text(country, color = Muted, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
