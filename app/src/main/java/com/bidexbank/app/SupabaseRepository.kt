@@ -417,8 +417,12 @@ object SupabaseRepository {
     suspend fun testSafePaymentValidation(): List<NativeApiTestResult> {
         val cases = listOf(
             "transfer.internal" to org.json.JSONObject(),
+            "transfer.internal-biometric" to org.json.JSONObject(),
             "transfer.bank" to org.json.JSONObject(),
+            "transfer.bank-biometric" to org.json.JSONObject(),
             "investment.create" to org.json.JSONObject(),
+            "investment.create-biometric" to org.json.JSONObject(),
+            "payout.submit" to org.json.JSONObject(),
             "marketplace.sms.create" to org.json.JSONObject(),
             "marketplace.social.order" to org.json.JSONObject(),
             "utility.purchase" to org.json.JSONObject(),
