@@ -712,7 +712,7 @@ private fun ColumnScope.HomeScreen(profile: BidexProfile, transactions: List<Bid
             Triple("Investment", "⌁", "Investment"),
             Triple("Marketplace", "▦", "Marketplace"),
             Triple("Utility", "▣", "Utility"),
-            Triple("Football", "⚽", "Sports")
+            Triple("E-SIM", "▤", "E-SIM")
         )
         Column(
             modifier = Modifier.padding(horizontal = 20.dp),
