@@ -3131,7 +3131,7 @@ private fun NativeMarketplaceScreen(
     val selectedLog = socialLogs.firstOrNull { it.optString("id") == selectedLogId }
     val nowMillis = System.currentTimeMillis()
     val activeSms = smsOrders.firstOrNull { order ->
-        val createdAt = runCatching { java.time.Instant.parse(order.optString("created_at")).toEpochMilli() }.getOrDefault(nowMillis)
+        val createdAt = runCatching { java.time.Instant.parse(order.optString("created_at")).toEpochMilli() }.getOrDefault(0L)
         val endsAt = order.optString("ends_at")
         val notExpired = endsAt.isBlank() || runCatching { java.time.Instant.parse(endsAt).toEpochMilli() > nowMillis }.getOrDefault(true)
         order.optString("state") == "active" && !order.optBoolean("refunded") &&
@@ -3497,7 +3497,7 @@ private fun NativeUtilityScreen(profile: BidexProfile, onRefresh: (BidexDashboar
         val base = kotlin.math.round(baseUsd * 100.0) / 100.0
         kotlin.math.round((base + kotlin.math.round(base * markup) / 100.0) * 100.0) / 100.0
     } else selectedPlan?.optDouble("usd", 0.0) ?: 0.0
-    val validPhone = phone.trim().length in 6..20
+    val validPhone = phone.count { it.isDigit() } in 6..20
     val validAmount = !flexible || (entered > 0 && baseUsd >= 0.5 && expectedUsd > 0)
 
     suspend fun reloadDashboard() {
