@@ -3256,6 +3256,9 @@ private fun NativeMarketplaceScreen(
                 color = Ink, fontSize = 11.sp, fontWeight = FontWeight.Bold,
                 modifier = Modifier.clickable(enabled = !servicesLoading && !catalogueLoading) { scope.launch { loadMarketplaceCatalogues() } }.padding(vertical = 6.dp))
         }
+        if (!servicesLoading && !catalogueLoading) {
+            Text("${socialLogs.size} social services · ${services.size} SMS services", color = Muted, fontSize = 10.sp)
+        }
         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(5.dp)).background(Soft).padding(3.dp)) {
             listOf("SOCIAL" to "SOCIAL MEDIA", "SMS" to "VIRTUAL NUMBER").forEach { (value, label) ->
                 Box(Modifier.weight(1f).clip(RoundedCornerShape(4.dp))
