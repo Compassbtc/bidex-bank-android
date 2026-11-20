@@ -3710,7 +3710,7 @@ private fun NativeUtilityScreen(profile: BidexProfile, onRefresh: (BidexDashboar
                 }
             }
         }
-        Column(modifier = Modifier.offset(y = if (tab == "DATA") (-8).dp else 0.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(modifier = Modifier.offset(y = if (tab == "DATA") (-8).dp else (-4).dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("BUY MOBILE ${tab}", color = Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
         Text("Available USD balance: " + NumberFormat.getCurrencyInstance(Locale.US).format(profile.balance), color = Muted, fontSize = 12.sp)
         Box {
