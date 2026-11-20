@@ -1527,119 +1527,7 @@ private fun ColumnScope.SecondaryScreen(
                 }
             }
             "Sports" -> NativeSportsScreen()
-            "Transfer" -> {
-                Text("BIDEX-TO-BIDEX TRANSFER", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                Text("Available balance: " + NumberFormat.getCurrencyInstance(Locale.US).format(profile.balance),
-                    color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                OutlinedTextField(
-                    value = transferEmail, onValueChange = { transferEmail = it.trim() },
-                    modifier = Modifier.fillMaxWidth(), singleLine = true,
-                    label = { Text("Recipient's BIDEX email") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-                    shape = RoundedCornerShape(5.dp)
-                )
-                OutlinedTextField(
-                    value = transferAmount, onValueChange = { transferAmount = it.filter { ch -> ch.isDigit() || ch == '.' }.take(14) },
-                    modifier = Modifier.fillMaxWidth(), singleLine = true,
-                    label = { Text("Amount (USD)") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    shape = RoundedCornerShape(5.dp)
-                )
-                OutlinedTextField(
-                    value = transferNote, onValueChange = { transferNote = it.take(120) },
-                    modifier = Modifier.fillMaxWidth(), singleLine = true,
-                    label = { Text("Note (optional)") }, shape = RoundedCornerShape(5.dp)
-                )
-                OutlinedTextField(
-                    value = transferPin, onValueChange = { transferPin = it.filter(Char::isDigit).take(4) },
-                    modifier = Modifier.fillMaxWidth(), singleLine = true,
-                    label = { Text("4-digit transaction PIN") },
-                    visualTransformation = PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                    shape = RoundedCornerShape(5.dp)
-                )
-                Button(
-                    onClick = {
-                        val amount = transferAmount.toDoubleOrNull()
-                        transactionMessage = when {
-                            !transferEmail.contains("@") -> "Enter the recipient's BIDEX email."
-                            amount == null || !amount.isFinite() || amount <= 0 -> "Enter a valid amount."
-                            !transferPin.matches(Regex("[0-9]{4}")) -> "Enter your 4-digit transaction PIN."
-                            else -> ""
-                        }
-                        transactionSucceeded = false
-                        if (transactionMessage.isBlank() && !transactionBusy) {
-                            transactionBusy = true
-                            actionScope.launch {
-                                runCatching {
-                                    SupabaseRepository.internalTransfer(transferEmail, amount!!, transferPin, transferNote)
-                                }.onSuccess {
-                                    refreshAccountQuietly()
-                                    transferAmount = ""
-                                    transferNote = ""
-                                    transferPin = ""
-                                    transactionMessage = "Transfer completed successfully."
-                                    transactionSucceeded = true
-                                }.onFailure {
-                                    transactionMessage = it.message ?: "Transfer could not be completed."
-                                }
-                                transactionBusy = false
-                            }
-                        }
-                    },
-                    enabled = !transactionBusy,
-                    modifier = Modifier.fillMaxWidth().height(46.dp),
-                    shape = RoundedCornerShape(5.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Ink, contentColor = Paper)
-                ) {
-                    if (transactionBusy) CircularProgressIndicator(modifier = Modifier.size(18.dp), color = Paper, strokeWidth = 2.dp)
-                    else Text("SEND MONEY", fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                }
-                Button(
-                    onClick = {
-                        val amount = transferAmount.toDoubleOrNull()
-                        transactionMessage = when {
-                            !transferEmail.contains("@") -> "Enter the recipient's BIDEX email."
-                            amount == null || !amount.isFinite() || amount <= 0 -> "Enter a valid amount."
-                            !profile.biometricsEnabled -> "Enable biometric authorization in Security first."
-                            else -> ""
-                        }
-                        transactionSucceeded = false
-                        if (transactionMessage.isBlank() && !transactionBusy) {
-                            val activity = context.findBidexActivity()
-                            if (activity == null) transactionMessage = "Native biometric prompt is unavailable."
-                            else {
-                                transactionBusy = true
-                                actionScope.launch {
-                                    runCatching {
-                                        SupabaseRepository.internalTransferBiometric(activity, transferEmail, amount!!, transferNote)
-                                    }.onSuccess {
-                                        refreshAccountQuietly()
-                                        transferAmount = ""
-                                        transferNote = ""
-                                        transactionMessage = "Transfer completed successfully."
-                                        transactionSucceeded = true
-                                    }.onFailure {
-                                        transactionMessage = it.message ?: "Biometric transfer could not be completed."
-                                    }
-                                    transactionBusy = false
-                                }
-                            }
-                        }
-                    },
-                    enabled = !transactionBusy,
-                    modifier = Modifier.fillMaxWidth().height(46.dp),
-                    shape = RoundedCornerShape(5.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF333333), contentColor = Paper)
-                ) {
-                    Text("AUTHORIZE WITH BIOMETRICS", fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                }
-                if (transactionMessage.isNotBlank()) {
-                    Text(transactionMessage, color = if (transactionSucceeded) Ink else Color(0xFFB00020), fontSize = 12.sp)
-                }
-                Text("Transfers are validated by BIDEX and processed instantly between eligible accounts.",
-                    color = Muted, fontSize = 12.sp)
-            }
+            "Transfer" -> NativeTransferScreen(profile, beneficiaries, onRefresh)
             "Investment" -> {
                 Text("OPEN A FIXED DEPOSIT", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 Text("20% APY · Minimum $100", color = Muted, fontSize = 12.sp)
@@ -2327,6 +2215,496 @@ private fun NativeSportsScreen() {
 
 private data class DepositCurrency(val code: String, val name: String, val symbol: String, val rate: Double)
 
+
+
+@Composable
+private fun NativeTransferScreen(
+    profile: BidexProfile,
+    beneficiaries: List<BidexBeneficiary>,
+    onRefresh: (BidexDashboard) -> Unit
+) {
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    var tab by rememberSaveable { mutableStateOf("BANK") }
+    var busy by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf("") }
+    var succeeded by remember { mutableStateOf(false) }
+
+    // Existing BIDEX-to-BIDEX transfer fields and authorization are retained.
+    var recipientEmail by rememberSaveable { mutableStateOf("") }
+    var internalAmount by rememberSaveable { mutableStateOf("") }
+    var note by rememberSaveable { mutableStateOf("") }
+    var internalPin by rememberSaveable { mutableStateOf("") }
+
+    // Global bank payout state.
+    var currencies by remember { mutableStateOf<List<org.json.JSONObject>>(emptyList()) }
+    var selectedCurrency by rememberSaveable { mutableStateOf("USD") }
+    var currencyMenu by remember { mutableStateOf(false) }
+    var country by rememberSaveable { mutableStateOf("United States") }
+    var countryCode by rememberSaveable { mutableStateOf("US") }
+    var accountName by rememberSaveable { mutableStateOf("") }
+    var accountNumber by rememberSaveable { mutableStateOf("") }
+    var bankName by rememberSaveable { mutableStateOf("") }
+    var bankCode by rememberSaveable { mutableStateOf("") }
+    var swiftCode by rememberSaveable { mutableStateOf("") }
+    var routingNumber by rememberSaveable { mutableStateOf("") }
+    var payoutAmount by rememberSaveable { mutableStateOf("") }
+    var payoutPin by rememberSaveable { mutableStateOf("") }
+    var saveBeneficiary by rememberSaveable { mutableStateOf(false) }
+    var beneficiaryLabel by rememberSaveable { mutableStateOf("") }
+    var payoutRate by remember { mutableStateOf(0.0) }
+    var banks by remember { mutableStateOf<List<org.json.JSONObject>>(emptyList()) }
+    var banksLoading by remember { mutableStateOf(false) }
+    var currenciesLoading by remember { mutableStateOf(true) }
+    var verifiedAccountName by remember { mutableStateOf("") }
+    var verifyingAccount by remember { mutableStateOf(false) }
+
+    val bankCountryByCurrency = mapOf(
+        "NGN" to "NG", "GHS" to "GH", "KES" to "KE", "UGX" to "UG",
+        "TZS" to "TZ", "RWF" to "RW", "ZAR" to "ZA", "ZMW" to "ZM",
+        "MWK" to "MW", "XAF" to "CM", "XOF" to "SN", "EGP" to "EG",
+        "MAD" to "MA", "SLL" to "SL", "ETB" to "ET", "CDF" to "CD",
+        "GNF" to "GN", "MZN" to "MZ"
+    )
+    val selectedCurrencyRow = currencies.firstOrNull { it.optString("code").equals(selectedCurrency, true) }
+    val isNgn = selectedCurrency == "NGN"
+    val bankCountryCode = bankCountryByCurrency[selectedCurrency].orEmpty()
+    val enteredAmount = payoutAmount.toDoubleOrNull() ?: 0.0
+    val validPayoutAmount = enteredAmount.isFinite() && enteredAmount > 0
+    val debitUsd = if (isNgn && payoutRate > 0) enteredAmount / payoutRate else enteredAmount
+    val recipientAmount = if (isNgn) enteredAmount else enteredAmount * payoutRate
+    val availableCurrency = selectedCurrencyRow?.optBoolean("withdraw_enabled", true) != false
+
+    suspend fun refreshDashboard() {
+        runCatching { SupabaseRepository.loadDashboard() }.onSuccess(onRefresh)
+    }
+
+    LaunchedEffect(Unit) {
+        runCatching { SupabaseRepository.loadPayoutCurrencies() }
+            .onSuccess { rows ->
+                currencies = rows
+                if (rows.none { it.optString("code").equals(selectedCurrency, true) }) {
+                    selectedCurrency = rows.firstOrNull()?.optString("code") ?: ""
+                }
+            }
+            .onFailure {
+                message = it.message ?: "Unable to load withdrawal currencies."
+                succeeded = false
+            }
+        currenciesLoading = false
+    }
+
+    LaunchedEffect(selectedCurrency, currencies) {
+        if (selectedCurrency.isBlank()) return@LaunchedEffect
+        val row = currencies.firstOrNull { it.optString("code").equals(selectedCurrency, true) }
+        val adminRate = row?.optDouble("withdraw_rate", 0.0) ?: 0.0
+        if (selectedCurrency == "NGN") {
+            payoutRate = adminRate
+        } else {
+            runCatching { SupabaseRepository.loadNativePayoutRate(selectedCurrency) }
+                .onSuccess { response ->
+                    payoutRate = response.optDouble("rate", adminRate).takeIf { it > 0 } ?: adminRate
+                }
+                .onFailure { payoutRate = adminRate }
+        }
+    }
+
+    LaunchedEffect(bankCountryCode) {
+        if (bankCountryCode.isBlank()) {
+            banks = emptyList()
+            return@LaunchedEffect
+        }
+        banksLoading = true
+        runCatching { SupabaseRepository.loadNativePayoutBanks(bankCountryCode) }
+            .onSuccess { response ->
+                val rows = response.optJSONArray("banks")
+                banks = if (rows == null) emptyList() else
+                    (0 until rows.length()).mapNotNull { rows.optJSONObject(it) }
+            }
+            .onFailure { banks = emptyList() }
+        banksLoading = false
+    }
+
+    LaunchedEffect(isNgn, accountNumber, bankCode) {
+        verifiedAccountName = ""
+        if (!isNgn || !accountNumber.matches(Regex("[0-9]{10}")) || bankCode.isBlank()) return@LaunchedEffect
+        verifyingAccount = true
+        runCatching { SupabaseRepository.resolveNativeNgnAccount(accountNumber, bankCode) }
+            .onSuccess { response ->
+                if (response.optBoolean("ok") && response.optString("accountNumber") == accountNumber) {
+                    verifiedAccountName = response.optString("accountName")
+                    accountName = verifiedAccountName
+                } else {
+                    verifiedAccountName = ""
+                }
+            }
+            .onFailure { verifiedAccountName = "" }
+        verifyingAccount = false
+    }
+
+    fun makeMeta(): org.json.JSONObject {
+        val resolvedName = if (isNgn) verifiedAccountName else accountName.trim()
+        val selectedBank = banks.firstOrNull { it.optString("code") == bankCode }
+        return org.json.JSONObject()
+            .put("account_name", resolvedName)
+            .put("account_number", accountNumber.trim())
+            .put("bank_name", selectedBank?.optString("name").takeUnless { it.isNullOrBlank() } ?: bankName.trim())
+            .put("bank_code", bankCode.ifBlank { swiftCode.ifBlank { bankName.trim() } })
+            .put("swift_code", swiftCode.trim())
+            .put("routing_number", routingNumber.trim())
+            .put("country", country.trim())
+            .put("country_code", countryCode.trim().uppercase().ifBlank { bankCountryCode })
+            .put("payout_currency", selectedCurrency)
+            .put("payout_amount", recipientAmount)
+            .put("payout_rate", payoutRate)
+    }
+
+    fun makeBeneficiary(): org.json.JSONObject {
+        val meta = makeMeta()
+        return org.json.JSONObject()
+            .put("label", beneficiaryLabel.trim().ifBlank { meta.optString("account_name") })
+            .put("account_name", meta.optString("account_name"))
+            .put("account_number", meta.optString("account_number"))
+            .put("bank_name", meta.optString("bank_name"))
+            .put("bank_code", meta.optString("bank_code"))
+            .put("swift_code", meta.optString("swift_code"))
+            .put("routing_number", meta.optString("routing_number"))
+            .put("country", meta.optString("country"))
+            .put("currency", selectedCurrency)
+    }
+
+    fun finishPayout(response: org.json.JSONObject, biometric: Boolean) {
+        val payout = response.optJSONObject("payout")
+        val payoutOk = payout?.optBoolean("ok", false) == true
+        val payoutError = payout?.optString("error").orEmpty()
+        val txId = response.optString("transactionId")
+        scope.launch {
+            if (biometric && saveBeneficiary) {
+                runCatching { SupabaseRepository.saveNativeBeneficiary(makeBeneficiary()) }
+            }
+            refreshDashboard()
+            payoutAmount = ""
+            payoutPin = ""
+            succeeded = payoutOk
+            message = when {
+                payoutOk -> "Bank payout submitted successfully. Reference: " + payout.optString("reference")
+                txId.isNotBlank() -> "Your balance was debited and the payout is pending review. " + payoutError
+                else -> "Payout status could not be confirmed. Contact BIDEX support before retrying."
+            }
+        }
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(13.dp)) {
+        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(5.dp)).background(Soft).padding(3.dp)) {
+            listOf("BANK" to "BANK TRANSFER", "INTERNAL" to "BIDEX USER").forEach { (value, label) ->
+                Box(
+                    Modifier.weight(1f).clip(RoundedCornerShape(4.dp))
+                        .background(if (tab == value) Color(0xFF14532D) else Color.Transparent)
+                        .clickable { tab = value; message = ""; succeeded = false }
+                        .padding(vertical = 10.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(label, color = if (tab == value) Paper else Ink, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+
+        if (tab == "INTERNAL") {
+            Text("BIDEX-TO-BIDEX TRANSFER", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Text("Available balance: " + NumberFormat.getCurrencyInstance(Locale.US).format(profile.balance),
+                color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            OutlinedTextField(
+                value = recipientEmail, onValueChange = { recipientEmail = it.trim() },
+                modifier = Modifier.fillMaxWidth(), singleLine = true,
+                label = { Text("Recipient's BIDEX email") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                shape = RoundedCornerShape(5.dp)
+            )
+            OutlinedTextField(
+                value = internalAmount, onValueChange = { internalAmount = it.filter { ch -> ch.isDigit() || ch == '.' }.take(14) },
+                modifier = Modifier.fillMaxWidth(), singleLine = true,
+                label = { Text("Amount (USD)") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                shape = RoundedCornerShape(5.dp)
+            )
+            OutlinedTextField(
+                value = note, onValueChange = { note = it.take(120) },
+                modifier = Modifier.fillMaxWidth(), singleLine = true,
+                label = { Text("Note (optional)") }, shape = RoundedCornerShape(5.dp)
+            )
+            OutlinedTextField(
+                value = internalPin, onValueChange = { internalPin = it.filter(Char::isDigit).take(4) },
+                modifier = Modifier.fillMaxWidth(), singleLine = true,
+                label = { Text("4-digit transaction PIN") },
+                visualTransformation = PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                shape = RoundedCornerShape(5.dp)
+            )
+            Button(
+                onClick = {
+                    val amount = internalAmount.toDoubleOrNull()
+                    message = when {
+                        !recipientEmail.contains("@") -> "Enter the recipient's BIDEX email."
+                        amount == null || !amount.isFinite() || amount <= 0 -> "Enter a valid amount."
+                        !internalPin.matches(Regex("[0-9]{4}")) -> "Enter your 4-digit transaction PIN."
+                        else -> ""
+                    }
+                    succeeded = false
+                    if (message.isBlank() && !busy) {
+                        busy = true
+                        scope.launch {
+                            runCatching { SupabaseRepository.internalTransfer(recipientEmail, amount!!, internalPin, note) }
+                                .onSuccess {
+                                    refreshDashboard()
+                                    internalAmount = ""; note = ""; internalPin = ""
+                                    message = "Transfer completed successfully."; succeeded = true
+                                }
+                                .onFailure { message = it.message ?: "Transfer could not be completed."; succeeded = false }
+                            busy = false
+                        }
+                    }
+                },
+                enabled = !busy, modifier = Modifier.fillMaxWidth().height(46.dp),
+                shape = RoundedCornerShape(5.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Ink, contentColor = Paper)
+            ) {
+                if (busy) CircularProgressIndicator(modifier = Modifier.size(18.dp), color = Paper, strokeWidth = 2.dp)
+                else Text("SEND MONEY", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            }
+            Button(
+                onClick = {
+                    val amount = internalAmount.toDoubleOrNull()
+                    message = when {
+                        !recipientEmail.contains("@") -> "Enter the recipient's BIDEX email."
+                        amount == null || !amount.isFinite() || amount <= 0 -> "Enter a valid amount."
+                        !profile.biometricsEnabled -> "Enable biometric authorization in Security first."
+                        else -> ""
+                    }
+                    succeeded = false
+                    if (message.isBlank() && !busy) {
+                        val activity = context.findBidexActivity()
+                        if (activity == null) message = "Native biometric prompt is unavailable."
+                        else {
+                            busy = true
+                            scope.launch {
+                                runCatching { SupabaseRepository.internalTransferBiometric(activity, recipientEmail, amount!!, note) }
+                                    .onSuccess {
+                                        refreshDashboard()
+                                        internalAmount = ""; note = ""
+                                        message = "Transfer completed successfully."; succeeded = true
+                                    }
+                                    .onFailure { message = it.message ?: "Biometric transfer could not be completed."; succeeded = false }
+                                busy = false
+                            }
+                        }
+                    }
+                },
+                enabled = !busy, modifier = Modifier.fillMaxWidth().height(46.dp),
+                shape = RoundedCornerShape(5.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF333333), contentColor = Paper)
+            ) { Text("AUTHORIZE WITH BIOMETRICS", fontSize = 13.sp, fontWeight = FontWeight.Bold) }
+        } else {
+            Text("GLOBAL BANK PAYOUT", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Text("Available USD balance: " + NumberFormat.getCurrencyInstance(Locale.US).format(profile.balance),
+                color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+
+            Box {
+                OutlinedTextField(
+                    value = selectedCurrency,
+                    onValueChange = {},
+                    readOnly = true,
+                    modifier = Modifier.fillMaxWidth().clickable { currencyMenu = true },
+                    label = { Text("Recipient currency") },
+                    trailingIcon = { Text("⌄", modifier = Modifier.clickable { currencyMenu = true }.padding(8.dp)) },
+                    shape = RoundedCornerShape(5.dp)
+                )
+                DropdownMenu(expanded = currencyMenu, onDismissRequest = { currencyMenu = false }) {
+                    currencies.forEach { row ->
+                        DropdownMenuItem(
+                            text = { Text(row.optString("code") + " — " + row.optString("name")) },
+                            onClick = {
+                                selectedCurrency = row.optString("code").uppercase()
+                                currencyMenu = false
+                                bankCode = ""; bankName = ""; verifiedAccountName = ""; payoutAmount = ""
+                                if (selectedCurrency == "NGN") { country = "Nigeria"; countryCode = "NG" }
+                                else if (selectedCurrency == "USD") { country = "United States"; countryCode = "US" }
+                                else if (selectedCurrency == "GBP") { country = "United Kingdom"; countryCode = "GB" }
+                                else if (selectedCurrency == "EUR") { country = "Germany"; countryCode = "DE" }
+                            }
+                        )
+                    }
+                }
+            }
+            OutlinedTextField(
+                value = accountNumber, onValueChange = {
+                    accountNumber = if (isNgn) it.filter(Char::isDigit).take(10) else it.take(80)
+                    if (isNgn) { accountName = ""; verifiedAccountName = "" }
+                },
+                modifier = Modifier.fillMaxWidth(), singleLine = true,
+                label = { Text("Account number / IBAN") }, shape = RoundedCornerShape(5.dp)
+            )
+            if (bankCountryCode.isNotBlank()) {
+                Box {
+                    OutlinedTextField(
+                        value = banks.firstOrNull { it.optString("code") == bankCode }?.optString("name").orEmpty(),
+                        onValueChange = {}, readOnly = true, modifier = Modifier.fillMaxWidth().clickable { currencyMenu = !currencyMenu },
+                        label = { Text(if (banksLoading) "Loading banks…" else "Bank") },
+                        trailingIcon = { Text("⌄", modifier = Modifier.clickable { currencyMenu = !currencyMenu }.padding(8.dp)) },
+                        shape = RoundedCornerShape(5.dp)
+                    )
+                    DropdownMenu(expanded = currencyMenu && banks.isNotEmpty(), onDismissRequest = { currencyMenu = false }) {
+                        banks.forEach { bank ->
+                            DropdownMenuItem(text = { Text(bank.optString("name")) }, onClick = {
+                                bankCode = bank.optString("code"); bankName = bank.optString("name"); currencyMenu = false
+                            })
+                        }
+                    }
+                }
+            } else {
+                OutlinedTextField(value = bankName, onValueChange = { bankName = it }, modifier = Modifier.fillMaxWidth(),
+                    singleLine = true, label = { Text("Bank name") }, shape = RoundedCornerShape(5.dp))
+                OutlinedTextField(value = swiftCode, onValueChange = { swiftCode = it.take(24).uppercase() }, modifier = Modifier.fillMaxWidth(),
+                    singleLine = true, label = { Text("SWIFT / BIC code") }, shape = RoundedCornerShape(5.dp))
+                if (selectedCurrency == "USD" || selectedCurrency == "GBP") {
+                    OutlinedTextField(value = routingNumber, onValueChange = { routingNumber = it.take(30) }, modifier = Modifier.fillMaxWidth(),
+                        singleLine = true, label = { Text("Routing / sort code (if required)") }, shape = RoundedCornerShape(5.dp))
+                }
+            }
+            if (isNgn) {
+                Text(
+                    when {
+                        verifyingAccount -> "Verifying account…"
+                        verifiedAccountName.isNotBlank() -> "Verified: $verifiedAccountName"
+                        accountNumber.length == 10 && bankCode.isNotBlank() -> "Account verification failed. Check the details."
+                        else -> "Enter a 10-digit account number and select the bank."
+                    },
+                    color = if (verifiedAccountName.isNotBlank()) Color(0xFF14532D) else Muted,
+                    fontSize = 12.sp
+                )
+            } else {
+                OutlinedTextField(value = accountName, onValueChange = { accountName = it }, modifier = Modifier.fillMaxWidth(),
+                    singleLine = true, label = { Text("Account holder name") }, shape = RoundedCornerShape(5.dp))
+                OutlinedTextField(value = country, onValueChange = { country = it }, modifier = Modifier.fillMaxWidth(),
+                    singleLine = true, label = { Text("Recipient country") }, shape = RoundedCornerShape(5.dp))
+                OutlinedTextField(value = countryCode, onValueChange = { countryCode = it.take(2).uppercase() }, modifier = Modifier.fillMaxWidth(),
+                    singleLine = true, label = { Text("Country code") }, shape = RoundedCornerShape(5.dp))
+            }
+            OutlinedTextField(
+                value = payoutAmount, onValueChange = { payoutAmount = it.filter { ch -> ch.isDigit() || ch == '.' }.take(14) },
+                modifier = Modifier.fillMaxWidth(), singleLine = true,
+                label = { Text(if (isNgn) "Amount (NGN)" else "Amount (USD)") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                shape = RoundedCornerShape(5.dp)
+            )
+            Text(
+                if (payoutRate > 0 && validPayoutAmount) {
+                    "Recipient gets " + String.format(Locale.US, "%.2f %s", recipientAmount, selectedCurrency) +
+                        " at " + String.format(Locale.US, "%.4f", payoutRate) + " per $1"
+                } else "Withdrawal rate unavailable — try again later.",
+                color = Muted, fontSize = 12.sp
+            )
+            OutlinedTextField(value = beneficiaryLabel, onValueChange = { beneficiaryLabel = it.take(80) },
+                modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("Save account nickname (optional)") }, shape = RoundedCornerShape(5.dp))
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { saveBeneficiary = !saveBeneficiary }) {
+                Checkbox(checked = saveBeneficiary, onCheckedChange = { saveBeneficiary = it })
+                Text("Save this bank account for next time", color = Ink, fontSize = 12.sp)
+            }
+            if (beneficiaries.isNotEmpty()) {
+                Text("SAVED ACCOUNTS", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                beneficiaries.forEach { saved ->
+                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(5.dp)).border(1.dp, Rule, RoundedCornerShape(5.dp))
+                        .clickable {
+                            accountName = saved.accountName; accountNumber = saved.accountNumber
+                            bankName = saved.bankName; bankCode = saved.bankCode.orEmpty()
+                            swiftCode = saved.swiftCode.orEmpty(); routingNumber = saved.routingNumber.orEmpty()
+                            country = saved.country.orEmpty(); selectedCurrency = saved.currency
+                            countryCode = when (saved.currency) { "NGN" -> "NG"; "USD" -> "US"; "GBP" -> "GB"; "EUR" -> "DE"; else -> countryCode }
+                        }.padding(10.dp)) {
+                        Text(saved.label.ifBlank { saved.accountName }, color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        Text(saved.bankName + " · " + saved.accountNumber + " · " + saved.currency, color = Muted, fontSize = 11.sp)
+                    }
+                }
+            }
+            OutlinedTextField(value = payoutPin, onValueChange = { payoutPin = it.filter(Char::isDigit).take(4) },
+                modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("4-digit transaction PIN") },
+                visualTransformation = PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword), shape = RoundedCornerShape(5.dp))
+            Button(
+                onClick = {
+                    val validBank = if (bankCountryCode.isNotBlank()) bankCode.isNotBlank() else bankName.isNotBlank() && (swiftCode.isNotBlank() || bankCode.isNotBlank())
+                    message = when {
+                        selectedCurrency.isBlank() || !availableCurrency -> "No withdrawal currency is available."
+                        payoutRate <= 0 -> "The withdrawal rate is unavailable."
+                        accountNumber.isBlank() || country.isBlank() -> "Complete the recipient's bank details."
+                        isNgn && verifiedAccountName.isBlank() -> "Verify the Nigerian bank account before continuing."
+                        !isNgn && accountName.isBlank() -> "Enter the account holder name."
+                        !validBank -> "Enter the bank details."
+                        !validPayoutAmount || debitUsd <= 0 -> "Enter a valid payout amount."
+                        debitUsd > profile.balance -> "Insufficient USD balance."
+                        !payoutPin.matches(Regex("[0-9]{4}")) -> "Enter your 4-digit transaction PIN."
+                        else -> ""
+                    }
+                    succeeded = false
+                    if (message.isBlank() && !busy) {
+                        busy = true
+                        scope.launch {
+                            val meta = makeMeta()
+                            runCatching {
+                                SupabaseRepository.submitBankPayout(debitUsd, payoutPin, meta, saveBeneficiary, makeBeneficiary())
+                            }.onSuccess { finishPayout(it, false) }
+                                .onFailure { message = it.message ?: "Bank payout could not be completed."; succeeded = false }
+                            busy = false
+                        }
+                    }
+                },
+                enabled = !busy && !currenciesLoading, modifier = Modifier.fillMaxWidth().height(46.dp),
+                shape = RoundedCornerShape(5.dp), colors = ButtonDefaults.buttonColors(containerColor = Ink, contentColor = Paper)
+            ) {
+                if (busy) CircularProgressIndicator(modifier = Modifier.size(18.dp), color = Paper, strokeWidth = 2.dp)
+                else Text("SEND TO BANK", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            }
+            Button(
+                onClick = {
+                    val validBank = if (bankCountryCode.isNotBlank()) bankCode.isNotBlank() else bankName.isNotBlank() && (swiftCode.isNotBlank() || bankCode.isNotBlank())
+                    message = when {
+                        selectedCurrency.isBlank() || !availableCurrency -> "No withdrawal currency is available."
+                        payoutRate <= 0 -> "The withdrawal rate is unavailable."
+                        accountNumber.isBlank() || country.isBlank() -> "Complete the recipient's bank details."
+                        isNgn && verifiedAccountName.isBlank() -> "Verify the Nigerian bank account before continuing."
+                        !isNgn && accountName.isBlank() -> "Enter the account holder name."
+                        !validBank -> "Enter the bank details."
+                        !validPayoutAmount || debitUsd <= 0 -> "Enter a valid payout amount."
+                        debitUsd > profile.balance -> "Insufficient USD balance."
+                        !profile.biometricsEnabled -> "Enable biometric authorization in Security first."
+                        else -> ""
+                    }
+                    succeeded = false
+                    if (message.isBlank() && !busy) {
+                        val activity = context.findBidexActivity()
+                        if (activity == null) message = "Native biometric prompt is unavailable."
+                        else {
+                            busy = true
+                            scope.launch {
+                                runCatching { SupabaseRepository.submitBankPayoutBiometric(activity, debitUsd, makeMeta()) }
+                                    .onSuccess { finishPayout(it, true) }
+                                    .onFailure { message = it.message ?: "Biometric bank payout failed."; succeeded = false }
+                                busy = false
+                            }
+                        }
+                    }
+                },
+                enabled = !busy && !currenciesLoading, modifier = Modifier.fillMaxWidth().height(46.dp),
+                shape = RoundedCornerShape(5.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF333333), contentColor = Paper)
+            ) { Text("AUTHORIZE WITH BIOMETRICS", fontSize = 13.sp, fontWeight = FontWeight.Bold) }
+        }
+        if (message.isNotBlank()) {
+            Text(message, color = if (succeeded) Ink else Color(0xFFB00020), fontSize = 12.sp)
+        }
+        if (currenciesLoading || busy) {
+            CircularProgressIndicator(modifier = Modifier.size(18.dp), color = Ink, strokeWidth = 2.dp)
+        }
+    }
+}
 
 @Composable
 private fun NativeExchangeScreen(profile: BidexProfile, onRefresh: (BidexDashboard) -> Unit) {
