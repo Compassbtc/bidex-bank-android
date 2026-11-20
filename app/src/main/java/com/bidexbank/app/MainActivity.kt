@@ -1135,6 +1135,22 @@ private fun AdminDashboardScreen(data: String, onRefresh: () -> Unit) {
     val tabs = listOf("Users", "Txs", "Fixed deposits", "Rates", "Settings")
     fun runAction(payload: org.json.JSONObject, success: String, close: (() -> Unit)? = null) {
         if (busy) return
+        val action = payload.optString("action")
+        val requiredId = when (action) {
+            "adjust_balance", "set_frozen", "reset_pin", "reset_ngn_account", "delete_user" -> "user_id"
+            "set_transaction_status", "delete_transaction" -> "transaction_id"
+            "delete_investment" -> "investment_id"
+            "delete_currency" -> "code"
+            else -> ""
+        }
+        if (requiredId.isNotBlank() && payload.optString(requiredId).isBlank()) {
+            message = "This admin operation is missing its required identifier."
+            return
+        }
+        if (action == "adjust_balance" && (!payload.optDouble("amount").isFinite() || payload.optDouble("amount") == 0.0)) {
+            message = "Enter a valid non-zero balance adjustment."
+            return
+        }
         scope.launch {
             busy = true
             message = ""
