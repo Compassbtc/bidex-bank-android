@@ -2400,6 +2400,8 @@ private fun NativeSportsScreen(profile: BidexProfile, onRefresh: (BidexDashboard
                                 )
                             }
                         }
+                    } catch (_: Throwable) {
+                        // Skip an unavailable date; keep fixtures collected from other dates.
                     } finally {
                         connection.disconnect()
                     }
