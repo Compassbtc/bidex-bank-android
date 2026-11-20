@@ -2377,24 +2377,22 @@ private fun NativeTransferScreen(
             .put("currency", selectedCurrency)
     }
 
-    fun finishPayout(response: org.json.JSONObject, biometric: Boolean) {
+    suspend fun finishPayout(response: org.json.JSONObject, biometric: Boolean) {
         val payout = response.optJSONObject("payout")
         val payoutOk = payout?.optBoolean("ok", false) == true
         val payoutError = payout?.optString("error").orEmpty()
         val txId = response.optString("transactionId")
-        scope.launch {
-            if (biometric && saveBeneficiary) {
-                runCatching { SupabaseRepository.saveNativeBeneficiary(makeBeneficiary()) }
-            }
-            refreshDashboard()
-            payoutAmount = ""
-            payoutPin = ""
-            succeeded = payoutOk
-            message = when {
-                payoutOk -> "Bank payout submitted successfully. Reference: " + payout.optString("reference")
-                txId.isNotBlank() -> "Your balance was debited and the payout is pending review. " + payoutError
-                else -> "Payout status could not be confirmed. Contact BIDEX support before retrying."
-            }
+        if (biometric && saveBeneficiary) {
+            runCatching { SupabaseRepository.saveNativeBeneficiary(makeBeneficiary()) }
+        }
+        refreshDashboard()
+        payoutAmount = ""
+        payoutPin = ""
+        succeeded = payoutOk
+        message = when {
+            payoutOk -> "Bank payout submitted successfully. Reference: " + payout.optString("reference")
+            txId.isNotBlank() -> "Your balance was debited and the payout is pending review. " + payoutError
+            else -> "Payout status could not be confirmed. Contact BIDEX support before retrying."
         }
     }
 
