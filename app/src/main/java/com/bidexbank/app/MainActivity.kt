@@ -2390,7 +2390,7 @@ private fun NativeTransferScreen(
         payoutPin = ""
         succeeded = payoutOk
         message = when {
-            payoutOk -> "Bank payout submitted successfully. Reference: " + payout.optString("reference")
+            payoutOk -> "Bank payout submitted successfully. Reference: " + payout?.optString("reference").orEmpty()
             txId.isNotBlank() -> "Your balance was debited and the payout is pending review. " + payoutError
             else -> "Payout status could not be confirmed. Contact BIDEX support before retrying."
         }
@@ -2622,7 +2622,7 @@ private fun NativeTransferScreen(
             )
             OutlinedTextField(value = beneficiaryLabel, onValueChange = { beneficiaryLabel = it.take(80) },
                 modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("Save account nickname (optional)") }, shape = RoundedCornerShape(5.dp))
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { saveBeneficiary = !saveBeneficiary }) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(checked = saveBeneficiary, onCheckedChange = { saveBeneficiary = it })
                 Text("Save this bank account for next time", color = Ink, fontSize = 12.sp)
             }
