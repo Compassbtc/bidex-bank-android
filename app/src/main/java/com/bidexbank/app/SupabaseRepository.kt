@@ -409,6 +409,33 @@ object SupabaseRepository {
         }
     }
 
+    /**
+     * Sends intentionally incomplete payment/purchase requests. The server's
+     * required-field validators must reject these before any RPC debit or
+     * provider dispatch. This is a validation preflight, not a provider sandbox.
+     */
+    suspend fun testSafePaymentValidation(): List<NativeApiTestResult> {
+        val cases = listOf(
+            "transfer.internal" to org.json.JSONObject(),
+            "transfer.bank" to org.json.JSONObject(),
+            "investment.create" to org.json.JSONObject(),
+            "marketplace.sms.create" to org.json.JSONObject(),
+            "marketplace.social.order" to org.json.JSONObject(),
+            "utility.purchase" to org.json.JSONObject(),
+            "betting.purchase" to org.json.JSONObject(),
+            "esim.buy" to org.json.JSONObject(),
+            "esim.topup" to org.json.JSONObject()
+        )
+        return cases.map { (action, data) ->
+            try {
+                callNativeApi(action, data)
+                NativeApiTestResult(action, false, "Unexpectedly accepted incomplete request. Do not enable live payments until investigated.")
+            } catch (error: Throwable) {
+                NativeApiTestResult(action, true, "Server rejected incomplete request before processing: ${error.message ?: "validation error"}")
+            }
+        }
+    }
+
     // Typed entry points keep screen code on the same authenticated API contract.
     suspend fun listNativeBeneficiaries() = callNativeApi("beneficiaries.list")
     suspend fun listNativeRecipients() = callNativeApi("recipients.list")
