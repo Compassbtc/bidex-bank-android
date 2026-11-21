@@ -2893,8 +2893,9 @@ private fun NativeMatchDetailsScreen(match: NativeSportMatch, onBack: () -> Unit
     var detail by remember(match.slug) { mutableStateOf<org.json.JSONObject?>(null) }
     var loading by remember(match.slug) { mutableStateOf(true) }
     var error by remember(match.slug) { mutableStateOf("") }
+    var retryCount by remember(match.slug) { mutableStateOf(0) }
 
-    LaunchedEffect(match.slug) {
+    LaunchedEffect(match.slug, retryCount) {
         loading = true
         error = ""
         try {
@@ -2950,7 +2951,8 @@ private fun NativeMatchDetailsScreen(match: NativeSportMatch, onBack: () -> Unit
                     }.joinToString(" · ")
                     else -> value.toString()
                 }
-                if (formatted.isNotBlank()) rows += key.replace('_', ' ').replaceFirstChar { it.uppercase() } to formatted
+                val displayValue = formatted.ifBlank { value.toString(2) }
+                if (displayValue.isNotBlank()) rows += key.replace('_', ' ').replaceFirstChar { it.uppercase() } to displayValue
             }
         }
         rows
@@ -2969,7 +2971,11 @@ private fun NativeMatchDetailsScreen(match: NativeSportMatch, onBack: () -> Unit
         Box(Modifier.fillMaxWidth().height(1.dp).background(Rule))
         when {
             loading -> Text("Loading match statistics…", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(vertical = 18.dp))
-            error.isNotBlank() -> Text(error, color = Muted, fontSize = 13.sp, modifier = Modifier.padding(vertical = 18.dp))
+            error.isNotBlank() -> {
+                Text(error, color = Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 18.dp))
+                Text("TRY AGAIN", color = Ink, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.clickable { retryCount += 1 }.padding(vertical = 10.dp))
+            }
             sections.isEmpty() -> Text("The provider has not published statistics or match events for this fixture yet.",
                 color = Muted, fontSize = 13.sp, modifier = Modifier.padding(vertical = 18.dp))
             else -> sections.forEach { (heading, value) ->
