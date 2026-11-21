@@ -656,7 +656,13 @@ private fun BidexApp() {
 }
 
 private fun resolveNativeVoiceDestination(phrase: String): String? {
-    val spoken = phrase.lowercase(Locale.ROOT).replace(Regex("[^a-z0-9 ]"), " ").replace(Regex("\\s+"), " ").trim()
+    val spoken = phrase.lowercase(Locale.ROOT)
+        .replace(Regex("[^a-z0-9 ]"), " ")
+        .replace(Regex("\\s+"), " ")
+        .trim()
+        .replace(Regex("^(please |can you |could you )?(open |go to |navigate to |switch to |show me |take me to )"), "")
+        .replace(Regex(" (tab|page|screen)$"), "")
+        .trim()
     if (spoken.isBlank()) return null
     if (Regex("^(sign ?out|log ?out)$").matches(spoken)) return "SignOut"
     if (Regex("^(sign ?in|log ?in)$").matches(spoken)) return "SignIn"
@@ -667,12 +673,12 @@ private fun resolveNativeVoiceDestination(phrase: String): String? {
         "Transfer|INTERNAL" to listOf("transfer and bidex user", "transfer bidex user", "bidex user"),
         "Transfer|BANK" to listOf("bank transfer"),
         "Marketplace|SOCIAL" to listOf("social media"),
-        "Marketplace|SMS" to listOf("virtual number", "virtual numbers"),
+        "Marketplace|SMS" to listOf("virtual phone number", "virtual number", "virtual numbers", "sms number", "receive sms"),
         "Utility|DATA" to listOf("data and airtime", "data"),
         "Utility|AIRTIME" to listOf("airtime"),
         "Sports|BETTING" to listOf("betting"),
         "Sports|LIVESCORE" to listOf("livescore", "live score"),
-        "Account|RATES" to listOf("account and rates", "account rates", "rates"),
+        "Account|RATES" to listOf("account and rates", "account rates", "currency rates", "exchange rates", "rates", "rate"),
         "Account|ACCOUNT" to listOf("account"),
         "Socials" to listOf("socials", "social"),
         "Security" to listOf("security"),
@@ -687,7 +693,10 @@ private fun resolveNativeVoiceDestination(phrase: String): String? {
     )
     return commands.flatMap { (destination, aliases) -> aliases.map { it to destination } }
         .sortedByDescending { it.first.length }
-        .firstOrNull { (alias, _) -> spoken == alias || spoken.contains(" $alias ") || spoken.startsWith("$alias ") || spoken.endsWith(" $alias") }?.second
+        .firstOrNull { (alias, _) ->
+            spoken == alias || spoken.contains(" $alias ") ||
+                spoken.startsWith("$alias ") || spoken.endsWith(" $alias")
+        }?.second
 }
 
 private fun isConnectivityFailure(error: Throwable): Boolean {
