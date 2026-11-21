@@ -17,6 +17,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.layout.ContentScale
 import coil.compose.AsyncImage
@@ -78,6 +79,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -153,6 +155,12 @@ class MainActivity : FragmentActivity() {
 
 @Composable
 private fun BidexApp() {
+    val appRootView = LocalView.current
+    SideEffect {
+        // Suppress Android touch/click sound effects inside BIDEX without
+        // changing microphone, speech, media, or spoken-navigation audio.
+        appRootView.isSoundEffectsEnabled = false
+    }
     var email by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
     var profile by remember { mutableStateOf<BidexProfile?>(null) }
