@@ -384,6 +384,7 @@ private fun BidexApp() {
                     investments = investments,
                     onAction = { action ->
                         manualNavigationSignal++
+                        voiceSubTab = ""
                         selectedAction = action
                     }
                 )
@@ -404,7 +405,7 @@ private fun BidexApp() {
                         }
                     },
                     onRefresh = { dashboard -> applyDashboard(dashboard) },
-                    onBack = { selectedAction = "" },
+                    onBack = { voiceSubTab = ""; selectedAction = "" },
                     onSignOut = {
                         scope.launch {
                             BidexPushNotifications.clearIdentity()
@@ -426,6 +427,7 @@ private fun BidexApp() {
             if (WindowInsets.ime.getBottom(LocalDensity.current) == 0) {
                 BottomNavigation(activeTab) { tab ->
                     manualNavigationSignal++
+                    voiceSubTab = ""
                     selectedTab = tab.name
                     selectedAction = if (tab == AppTab.Home) "" else tab.label
                 }
