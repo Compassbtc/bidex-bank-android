@@ -2991,8 +2991,6 @@ private fun NativeSportsScreen(profile: BidexProfile, onRefresh: (BidexDashboard
                         }
                     }
                 }
-                Text("MATCH DATA BY SPORTscore.com", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Medium,
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
 
             } else {
             Spacer(Modifier.height(12.dp))
