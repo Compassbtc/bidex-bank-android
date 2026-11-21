@@ -523,11 +523,14 @@ private fun BidexApp() {
                             }
 
                             override fun onResults(results: Bundle?) {
-                                val spoken = results
+                                val alternatives = results
                                     ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
-                                    ?.firstOrNull()
                                     .orEmpty()
-                                resolveNativeVoiceDestination(spoken)?.let(onNavigate)
+                                // Speech services can return several hypotheses. Try each
+                                // until one matches a BIDEX destination instead of trusting
+                                // only the first (which may be an incomplete/incorrect guess).
+                                alternatives.firstNotNullOfOrNull(::resolveNativeVoiceDestination)
+                                    ?.let(onNavigate)
                                 finishAndRestart()
                             }
 
