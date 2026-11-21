@@ -106,6 +106,7 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import java.text.NumberFormat
 import java.util.Locale
+import java.util.concurrent.atomic.AtomicBoolean
 
 private val Ink = Color(0xFF000000)
 private val Paper = Color(0xFFFFFFFF)
@@ -406,15 +407,7 @@ private fun BidexApp() {
                 }) { Text("ENABLE") }
             },
             dismissButton = {
-                TextButton(onClick = { showBiometricEnrollment = false }) { Text("NOT NOW") }
-            }
-        )
-    }
-}
-
-
-@Composable
-private fun NativeVoiceNavigation(
+                TextButton(onClick = { showBiometricEnrollment = false }) { Text("NOT NOW")private fun NativeVoiceNavigation(
     isSignedIn: Boolean,
     onNavigate: (String) -> Unit
 ) {
@@ -442,77 +435,130 @@ private fun NativeVoiceNavigation(
         ) {
             onDispose { }
         } else {
-            val recognizer = runCatching { SpeechRecognizer.createSpeechRecognizer(context) }.getOrNull()
-            if (recognizer == null) {
-                onDispose { }
-            } else {
-                val handler = Handler(Looper.getMainLooper())
-                val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                    putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                    putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-NG")
-                    putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "en-NG")
-                    putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
-                    putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
-                    putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, context.packageName)
-                }
-                var active = false
-                var startListening: (() -> Unit)? = null
-                fun restartSoon() {
-                    handler.removeCallbacksAndMessages(null)
-                    handler.postDelayed({ startListening?.invoke() }, 500L)
-                }
-                startListening = {
-                    if (active && lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
-                        runCatching { recognizer.startListening(intent) }
-                    }
-                }
-                recognizer.setRecognitionListener(object : RecognitionListener {
-                    override fun onReadyForSpeech(params: Bundle?) = Unit
-                    override fun onBeginningOfSpeech() = Unit
-                    override fun onRmsChanged(rmsdB: Float) = Unit
-                    override fun onBufferReceived(buffer: ByteArray?) = Unit
-                    override fun onEndOfSpeech() = Unit
-                    override fun onEvent(eventType: Int, params: Bundle?) = Unit
-                    override fun onPartialResults(partialResults: Bundle?) = Unit
-                    override fun onResults(results: Bundle?) {
-                        val spoken = results
-                            ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
-                            ?.firstOrNull()
-                            .orEmpty()
-                        resolveNativeVoiceDestination(spoken)?.let(onNavigate)
-                        restartSoon()
-                    }
-                    override fun onError(error: Int) {
-                        // Keep hands-free navigation available after silence or a recognition timeout.
-                        restartSoon()
-                    }
-                })
-                val lifecycleObserver = LifecycleEventObserver { _, event ->
-                    when (event) {
-                        Lifecycle.Event.ON_RESUME -> {
-                            active = true
-                            startListening?.invoke()
-                        }
-                        Lifecycle.Event.ON_PAUSE -> {
-                            active = false
-                            handler.removeCallbacksAndMessages(null)
-                            runCatching { recognizer.cancel() }
-                        }
-                        else -> Unit
-                    }
-                }
-                lifecycleOwner.lifecycle.addObserver(lifecycleObserver)
-                if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
-                    active = true
-                    startListening?.invoke()
-                }
-                onDispose {
-                    active = false
-                    handler.removeCallbacksAndMessages(null)
-                    lifecycleOwner.lifecycle.removeObserver(lifecycleObserver)
+            val handler = Handler(Looper.getMainLooper())
+            var active = false
+            var disposed = false
+            var currentRecognizer: SpeechRecognizer? = null
+            var startCycle: (() -> Unit)? = null
+
+            fun destroyCurrent() {
+                val recognizer = currentRecognizer
+                currentRecognizer = null
+                if (recognizer != null) {
                     runCatching { recognizer.cancel() }
-                    recognizer.destroy()
+                    runCatching { recognizer.destroy() }
                 }
+            }
+
+            fun scheduleRestart(delayMs: Long = 400L) {
+                handler.removeCallbacksAndMessages(null)
+                if (!disposed && active) {
+                    handler.postDelayed({ startCycle?.invoke() }, delayMs)
+                }
+            }
+
+            startCycle = {
+                if (!disposed && active &&
+                    lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+                ) {
+                    destroyCurrent()
+                    val recognizer = runCatching {
+                        SpeechRecognizer.createSpeechRecognizer(context)
+                    }.getOrNull()
+
+                    if (recognizer == null) {
+                        scheduleRestart(1_000L)
+                    } else {
+                        currentRecognizer = recognizer
+                        val finished = AtomicBoolean(false)
+                        val watchdog = Runnable {
+                            if (currentRecognizer === recognizer && finished.compareAndSet(false, true)) {
+                                destroyCurrent()
+                                scheduleRestart(350L)
+                            }
+                        }
+                        handler.postDelayed(watchdog, 15_000L)
+
+                        fun finishAndRestart(delayMs: Long = 400L) {
+                            if (finished.compareAndSet(false, true)) {
+                                handler.removeCallbacks(watchdog)
+                                destroyCurrent()
+                                scheduleRestart(delayMs)
+                            }
+                        }
+
+                        recognizer.setRecognitionListener(object : RecognitionListener {
+                            override fun onReadyForSpeech(params: Bundle?) = Unit
+                            override fun onBeginningOfSpeech() = Unit
+                            override fun onRmsChanged(rmsdB: Float) = Unit
+                            override fun onBufferReceived(buffer: ByteArray?) = Unit
+                            override fun onEndOfSpeech() = Unit
+                            override fun onEvent(eventType: Int, params: Bundle?) = Unit
+                            override fun onPartialResults(partialResults: Bundle?) = Unit
+
+                            override fun onResults(results: Bundle?) {
+                                val spoken = results
+                                    ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                                    ?.firstOrNull()
+                                    .orEmpty()
+                                resolveNativeVoiceDestination(spoken)?.let(onNavigate)
+                                finishAndRestart()
+                            }
+
+                            override fun onError(error: Int) {
+                                // Recreate the recognizer after every error; some Android speech
+                                // services stop responding when the same instance is reused.
+                                finishAndRestart(if (error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY) 900L else 450L)
+                            }
+                        })
+
+                        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-NG")
+                            putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "en-NG")
+                            putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
+                            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
+                            putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, context.packageName)
+                        }
+
+                        runCatching { recognizer.startListening(intent) }
+                            .onFailure { finishAndRestart(700L) }
+                    }
+                }
+            }
+
+            val lifecycleObserver = LifecycleEventObserver { _, event ->
+                when (event) {
+                    Lifecycle.Event.ON_RESUME -> {
+                        active = true
+                        scheduleRestart(100L)
+                    }
+                    Lifecycle.Event.ON_PAUSE -> {
+                        active = false
+                        handler.removeCallbacksAndMessages(null)
+                        destroyCurrent()
+                    }
+                    else -> Unit
+                }
+            }
+            lifecycleOwner.lifecycle.addObserver(lifecycleObserver)
+            if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                active = true
+                scheduleRestart(100L)
+            }
+
+            onDispose {
+                disposed = true
+                active = false
+                handler.removeCallbacksAndMessages(null)
+                lifecycleOwner.lifecycle.removeObserver(lifecycleObserver)
+                destroyCurrent()
+            }
+        }
+    }
+}
+
+              }
             }
         }
     }
