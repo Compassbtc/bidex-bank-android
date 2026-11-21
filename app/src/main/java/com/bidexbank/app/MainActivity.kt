@@ -194,20 +194,47 @@ private fun BidexApp() {
     val hostActivity = LocalContext.current as? FragmentActivity
     var selectedTab by rememberSaveable { mutableStateOf(AppTab.Home.name) }
     var selectedAction by rememberSaveable { mutableStateOf("") }
+    var voiceSubTab by rememberSaveable { mutableStateOf("") }
+    var biometricSignInRequest by remember { mutableStateOf(0) }
     var manualNavigationSignal by remember { mutableStateOf(0) }
     val scope = rememberCoroutineScope()
 
-    NativeVoiceNavigation(
-        isSignedIn = profile != null,
-        manualNavigationSignal = manualNavigationSignal
-    ) { destination ->
-        val tab = runCatching { AppTab.valueOf(destination) }.getOrNull()
-        if (tab != null) {
-            selectedTab = tab.name
-            selectedAction = if (tab == AppTab.Home) "" else tab.label
-        } else {
-            selectedTab = AppTab.Home.name
-            selectedAction = destination
+    NativeVoiceNavigation(isSignedIn = profile != null, manualNavigationSignal = manualNavigationSignal) { destination ->
+        when (destination) {
+            "SignOut" -> {
+                if (profile != null) scope.launch {
+                    BidexPushNotifications.clearIdentity()
+                    SupabaseRepository.signOut()
+                    profile = null
+                    transactions = emptyList()
+                    investments = emptyList()
+                    beneficiaries = emptyList()
+                    wallet = null
+                    socialOrders = emptyList()
+                    adminData = ""
+                    selectedTab = AppTab.Home.name
+                    selectedAction = ""
+                    voiceSubTab = ""
+                    password = ""
+                }
+            }
+            "SignIn" -> if (profile == null) biometricSignInRequest++
+            "ResetPassword" -> runCatching {
+                hostActivity?.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://app.bidexbank.com/forgot-password")))
+            }
+            else -> {
+                val parts = destination.split("|", limit = 2)
+                val page = parts[0]
+                voiceSubTab = parts.getOrNull(1).orEmpty()
+                val tab = runCatching { AppTab.valueOf(page) }.getOrNull()
+                if (tab != null) {
+                    selectedTab = tab.name
+                    selectedAction = if (tab == AppTab.Home) "" else tab.label
+                } else {
+                    selectedTab = AppTab.Home.name
+                    selectedAction = page
+                }
+            }
         }
     }
 
