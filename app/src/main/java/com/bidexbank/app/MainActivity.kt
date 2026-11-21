@@ -190,9 +190,13 @@ private fun BidexApp() {
     val hostActivity = LocalContext.current as? FragmentActivity
     var selectedTab by rememberSaveable { mutableStateOf(AppTab.Home.name) }
     var selectedAction by rememberSaveable { mutableStateOf("") }
+    var manualNavigationSignal by remember { mutableStateOf(0) }
     val scope = rememberCoroutineScope()
 
-    NativeVoiceNavigation(isSignedIn = profile != null) { destination ->
+    NativeVoiceNavigation(
+        isSignedIn = profile != null,
+        manualNavigationSignal = manualNavigationSignal
+    ) { destination ->
         val tab = runCatching { AppTab.valueOf(destination) }.getOrNull()
         if (tab != null) {
             selectedTab = tab.name
@@ -346,7 +350,10 @@ private fun BidexApp() {
                     profile = profile!!,
                     transactions = transactions,
                     investments = investments,
-                    onAction = { action -> selectedAction = action }
+                    onAction = { action ->
+                        manualNavigationSignal++
+                        selectedAction = action
+                    }
                 )
             } else {
                 SecondaryScreen(
@@ -385,6 +392,7 @@ private fun BidexApp() {
             }
             if (WindowInsets.ime.getBottom(LocalDensity.current) == 0) {
                 BottomNavigation(activeTab) { tab ->
+                    manualNavigationSignal++
                     selectedTab = tab.name
                     selectedAction = if (tab == AppTab.Home) "" else tab.label
                 }
@@ -409,9 +417,15 @@ private fun BidexApp() {
             dismissButton = {
                 TextButton(onClick = { showBiometricEnrollment = false }) { Text("NOT NOW")private fun NativeVoiceNavigation(
     isSignedIn: Boolean,
+    manualNavigationSignal: Int,
     onNavigate: (String) -> Unit
 ) {
     val context = LocalContext.current
+    val manualPauseCallback = remember { mutableStateOf<(() -> Unit)?>(null) }
+
+    LaunchedEffect(manualNavigationSignal) {
+        if (manualNavigationSignal > 0) manualPauseCallback.value?.invoke()
+    }
     val lifecycleOwner = context as? LifecycleOwner
     var hasMicrophonePermission by remember {
         mutableStateOf(
@@ -440,6 +454,8 @@ private fun BidexApp() {
             var disposed = false
             var currentRecognizer: SpeechRecognizer? = null
             var startCycle: (() -> Unit)? = null
+            var manuallyPaused = false
+            var resumeAfterManualNavigation: Runnable? = null
 
             fun destroyCurrent() {
                 val recognizer = currentRecognizer
@@ -452,13 +468,13 @@ private fun BidexApp() {
 
             fun scheduleRestart(delayMs: Long = 400L) {
                 handler.removeCallbacksAndMessages(null)
-                if (!disposed && active) {
+                if (!disposed && active && !manuallyPaused) {
                     handler.postDelayed({ startCycle?.invoke() }, delayMs)
                 }
             }
 
             startCycle = {
-                if (!disposed && active &&
+                if (!disposed && active && !manuallyPaused &&
                     lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
                 ) {
                     destroyCurrent()
@@ -538,6 +554,25 @@ private fun BidexApp() {
                 }
             }
 
+            val pauseForManualNavigation: () -> Unit = {
+                if (!disposed && active) {
+                    manuallyPaused = true
+                    handler.removeCallbacksAndMessages(null)
+                    destroyCurrent()
+                    resumeAfterManualNavigation?.let(handler::removeCallbacks)
+                    val resume = Runnable {
+                        resumeAfterManualNavigation = null
+                        manuallyPaused = false
+                        if (active && lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                            scheduleRestart(100L)
+                        }
+                    }
+                    resumeAfterManualNavigation = resume
+                    handler.postDelayed(resume, 2_500L)
+                }
+            }
+            manualPauseCallback.value = pauseForManualNavigation
+
             val lifecycleObserver = LifecycleEventObserver { _, event ->
                 when (event) {
                     Lifecycle.Event.ON_RESUME -> {
@@ -546,6 +581,8 @@ private fun BidexApp() {
                     }
                     Lifecycle.Event.ON_PAUSE -> {
                         active = false
+                        manuallyPaused = false
+                        resumeAfterManualNavigation = null
                         handler.removeCallbacksAndMessages(null)
                         destroyCurrent()
                     }
@@ -561,6 +598,9 @@ private fun BidexApp() {
             onDispose {
                 disposed = true
                 active = false
+                manuallyPaused = false
+                resumeAfterManualNavigation = null
+                manualPauseCallback.value = null
                 handler.removeCallbacksAndMessages(null)
                 lifecycleOwner.lifecycle.removeObserver(lifecycleObserver)
                 destroyCurrent()
