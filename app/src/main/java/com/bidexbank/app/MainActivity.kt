@@ -2695,6 +2695,7 @@ private fun NativeSportsScreen(profile: BidexProfile, onRefresh: (BidexDashboard
     var matches by remember { mutableStateOf<List<NativeSportMatch>>(emptyList()) }
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
+    var selectedMatch by remember { mutableStateOf<NativeSportMatch?>(null) }
     val scope = rememberCoroutineScope()
 
     suspend fun refresh() {
@@ -2807,6 +2808,11 @@ private fun NativeSportsScreen(profile: BidexProfile, onRefresh: (BidexDashboard
         }
     }
 
+    if (selectedMatch != null) {
+        NativeMatchDetailsScreen(selectedMatch!!, onBack = { selectedMatch = null })
+        return
+    }
+
     Column(Modifier.fillMaxWidth().offset(y = (-16).dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("BETTING", "LIVESCORE").forEach { item ->
@@ -2855,7 +2861,7 @@ private fun NativeSportsScreen(profile: BidexProfile, onRefresh: (BidexDashboard
                     Text("No ${filter.lowercase()} matches available right now.", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(vertical = 14.dp))
                 }
                 visible.forEach { match ->
-                    Column(Modifier.fillMaxWidth().offset(y = (-4).dp).padding(vertical = 12.dp)) {
+                    Column(Modifier.fillMaxWidth().offset(y = (-4).dp).clickable { selectedMatch = match }.padding(vertical = 12.dp)) {
                         Text(match.status, color = Muted, fontSize = 11.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
                         Spacer(Modifier.height(10.dp))
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -2880,6 +2886,104 @@ private fun NativeSportsScreen(profile: BidexProfile, onRefresh: (BidexDashboard
         }
     }
 }
+
+@Composable
+private fun NativeMatchDetailsScreen(match: NativeSportMatch, onBack: () -> Unit) {
+    var detail by remember(match.slug) { mutableStateOf<org.json.JSONObject?>(null) }
+    var loading by remember(match.slug) { mutableStateOf(true) }
+    var error by remember(match.slug) { mutableStateOf("") }
+
+    LaunchedEffect(match.slug) {
+        loading = true
+        error = ""
+        try {
+            val result = withContext(kotlinx.coroutines.Dispatchers.IO) {
+                val encodedSlug = java.net.URLEncoder.encode(match.slug, "UTF-8")
+                val connection = (java.net.URL("https://sportscore.com/api/widget/match/?sport=football&slug=$encodedSlug").openConnection() as java.net.HttpURLConnection).apply {
+                    requestMethod = "GET"
+                    connectTimeout = 12000
+                    readTimeout = 18000
+                    setRequestProperty("Accept", "application/json")
+                }
+                try {
+                    if (connection.responseCode !in 200..299) throw IllegalStateException("Match details are temporarily unavailable.")
+                    org.json.JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+                } finally {
+                    connection.disconnect()
+                }
+            }
+            val nested = result.optJSONObject("match") ?: result.optJSONObject("fixture") ?: result.optJSONObject("data")
+            detail = nested ?: result
+        } catch (cause: Throwable) {
+            error = cause.message ?: "Unable to load match details."
+        } finally {
+            loading = false
+        }
+    }
+
+    val sections = remember(detail) {
+        val rows = mutableListOf<Pair<String, String>>()
+        val source = detail
+        if (source != null) {
+            val keys = source.keys()
+            while (keys.hasNext()) {
+                val key = keys.next()
+                if (!Regex("stat|event|timeline|line.?up|formation|score|status|venue|referee|official|period|half|goal|card|substitution|shot|corner|possession|foul|competition|league", RegexOption.IGNORE_CASE).containsMatchIn(key)) continue
+                val value = source.opt(key) ?: continue
+                if (value == org.json.JSONObject.NULL) continue
+                val formatted = when (value) {
+                    is org.json.JSONArray -> (0 until value.length()).mapNotNull { index ->
+                        when (val item = value.opt(index)) {
+                            is org.json.JSONObject -> item.keys().asSequence().mapNotNull { field ->
+                                val fieldValue = item.opt(field)
+                                if (fieldValue == null || fieldValue == org.json.JSONObject.NULL || fieldValue is org.json.JSONObject || fieldValue is org.json.JSONArray) null
+                                else "$field: $fieldValue"
+                            }.joinToString(" · ").takeIf { it.isNotBlank() }
+                            else -> item?.toString()
+                        }
+                    }.joinToString("\n")
+                    is org.json.JSONObject -> value.keys().asSequence().mapNotNull { field ->
+                        val fieldValue = value.opt(field)
+                        if (fieldValue == null || fieldValue == org.json.JSONObject.NULL || fieldValue is org.json.JSONObject || fieldValue is org.json.JSONArray) null
+                        else "\${field.replace('_', ' ')}: $fieldValue"
+                    }.joinToString(" · ")
+                    else -> value.toString()
+                }
+                if (formatted.isNotBlank()) rows += key.replace('_', ' ').replaceFirstChar { it.uppercase() } to formatted
+            }
+        }
+        rows
+    }
+
+    Column(Modifier.fillMaxWidth().offset(y = (-16).dp)) {
+        Text("← BACK TO LIVESCORE", color = Ink, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+            modifier = Modifier.clickable(onClick = onBack).padding(vertical = 10.dp))
+        Column(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(match.status, color = Muted, fontSize = 11.sp)
+            Text("\${match.home} vs \${match.away}", color = Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(top = 8.dp))
+            Text("\${match.homeScore} : \${match.awayScore}", color = Ink, fontSize = 24.sp, fontWeight = FontWeight.Bold,
+                fontFamily = FontFamily.Monospace, modifier = Modifier.padding(top = 4.dp))
+        }
+        Box(Modifier.fillMaxWidth().height(1.dp).background(Rule))
+        when {
+            loading -> Text("Loading match statistics…", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(vertical = 18.dp))
+            error.isNotBlank() -> Text(error, color = Muted, fontSize = 13.sp, modifier = Modifier.padding(vertical = 18.dp))
+            sections.isEmpty() -> Text("The provider has not published statistics or match events for this fixture yet.",
+                color = Muted, fontSize = 13.sp, modifier = Modifier.padding(vertical = 18.dp))
+            else -> sections.forEach { (heading, value) ->
+                Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
+                    Text(heading.uppercase(), color = Ink, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text(value, color = Muted, fontSize = 13.sp, lineHeight = 19.sp, modifier = Modifier.padding(top = 6.dp))
+                }
+                Box(Modifier.fillMaxWidth().height(1.dp).background(Rule))
+            }
+        }
+        Text("SPORTS DATA BY SPORTscore.com", color = Color(0xFF14532D), fontSize = 10.sp,
+            modifier = Modifier.clickable { }.padding(top = 12.dp))
+    }
+}
+
 
 private data class DepositCurrency(val code: String, val name: String, val symbol: String, val rate: Double)
 
