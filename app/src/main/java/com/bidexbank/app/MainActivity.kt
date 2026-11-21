@@ -1,6 +1,14 @@
 package com.bidexbank.app
 
 import android.os.Bundle
+import android.Manifest
+import android.app.Activity
+import android.content.pm.PackageManager
+import android.speech.RecognitionListener
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
+import android.os.Handler
+import android.os.Looper
 import android.content.Intent
 import android.content.Context
 import android.net.ConnectivityManager
@@ -27,6 +35,8 @@ import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.setContent
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.compose.foundation.Image
@@ -178,6 +188,17 @@ private fun BidexApp() {
     var selectedTab by rememberSaveable { mutableStateOf(AppTab.Home.name) }
     var selectedAction by rememberSaveable { mutableStateOf("") }
     val scope = rememberCoroutineScope()
+
+    NativeVoiceNavigation(isSignedIn = profile != null) { destination ->
+        val tab = runCatching { AppTab.valueOf(destination) }.getOrNull()
+        if (tab != null) {
+            selectedTab = tab.name
+            selectedAction = if (tab == AppTab.Home) "" else tab.label
+        } else {
+            selectedTab = AppTab.Home.name
+            selectedAction = destination
+        }
+    }
 
     fun applyDashboard(dashboard: BidexDashboard) {
         profile = dashboard.profile
@@ -387,6 +408,141 @@ private fun BidexApp() {
             }
         )
     }
+}
+
+
+@Composable
+private fun NativeVoiceNavigation(
+    isSignedIn: Boolean,
+    onNavigate: (String) -> Unit
+) {
+    val context = LocalContext.current
+    val lifecycleOwner = context as? LifecycleOwner
+    var hasMicrophonePermission by remember {
+        mutableStateOf(
+            ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
+                PackageManager.PERMISSION_GRANTED
+        )
+    }
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted -> hasMicrophonePermission = granted }
+
+    LaunchedEffect(isSignedIn, hasMicrophonePermission) {
+        if (isSignedIn && !hasMicrophonePermission) {
+            permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+        }
+    }
+
+    DisposableEffect(isSignedIn, hasMicrophonePermission, lifecycleOwner) {
+        if (!isSignedIn || !hasMicrophonePermission || lifecycleOwner == null ||
+            !SpeechRecognizer.isRecognitionAvailable(context)
+        ) {
+            onDispose { }
+        } else {
+            val recognizer = runCatching { SpeechRecognizer.createSpeechRecognizer(context) }.getOrNull()
+            if (recognizer == null) {
+                onDispose { }
+            } else {
+                val handler = Handler(Looper.getMainLooper())
+                val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                    putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                    putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-NG")
+                    putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "en-NG")
+                    putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
+                    putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
+                    putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, context.packageName)
+                }
+                var active = false
+                lateinit var startListening: () -> Unit
+                fun restartSoon() {
+                    handler.removeCallbacksAndMessages(null)
+                    handler.postDelayed({ startListening() }, 500L)
+                }
+                startListening = {
+                    if (active && lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                        runCatching { recognizer.startListening(intent) }
+                    }
+                }
+                recognizer.setRecognitionListener(object : RecognitionListener {
+                    override fun onReadyForSpeech(params: Bundle?) = Unit
+                    override fun onBeginningOfSpeech() = Unit
+                    override fun onRmsChanged(rmsdB: Float) = Unit
+                    override fun onBufferReceived(buffer: ByteArray?) = Unit
+                    override fun onEndOfSpeech() = Unit
+                    override fun onEvent(eventType: Int, params: Bundle?) = Unit
+                    override fun onPartialResults(partialResults: Bundle?) = Unit
+                    override fun onResults(results: Bundle?) {
+                        val spoken = results
+                            ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                            ?.firstOrNull()
+                            .orEmpty()
+                        resolveNativeVoiceDestination(spoken)?.let(onNavigate)
+                        restartSoon()
+                    }
+                    override fun onError(error: Int) {
+                        // Keep hands-free navigation available after silence or a recognition timeout.
+                        restartSoon()
+                    }
+                })
+                val lifecycleObserver = LifecycleEventObserver { _, event ->
+                    when (event) {
+                        Lifecycle.Event.ON_RESUME -> {
+                            active = true
+                            startListening()
+                        }
+                        Lifecycle.Event.ON_PAUSE -> {
+                            active = false
+                            handler.removeCallbacksAndMessages(null)
+                            runCatching { recognizer.cancel() }
+                        }
+                        else -> Unit
+                    }
+                }
+                lifecycleOwner.lifecycle.addObserver(lifecycleObserver)
+                if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                    active = true
+                    startListening()
+                }
+                onDispose {
+                    active = false
+                    handler.removeCallbacksAndMessages(null)
+                    lifecycleOwner.lifecycle.removeObserver(lifecycleObserver)
+                    runCatching { recognizer.cancel() }
+                    recognizer.destroy()
+                }
+            }
+        }
+    }
+}
+
+private fun resolveNativeVoiceDestination(phrase: String): String? {
+    val spoken = phrase.lowercase(Locale.ROOT)
+        .replace(Regex("[^a-z0-9 ]"), " ")
+        .replace(Regex("\\s+"), " ")
+        .trim()
+    if (spoken.isBlank()) return null
+    val destinations = listOf(
+        "Socials" to listOf("socials", "social", "social media"),
+        "Security" to listOf("security", "secure"),
+        "Marketplace" to listOf("marketplace", "market place", "gift cards", "gift card"),
+        "Investment" to listOf("investment", "investments", "invest", "fixed deposit"),
+        "Transfer" to listOf("transfer", "transfers", "send money"),
+        "Deposit" to listOf("deposit", "deposits", "add money", "fund account"),
+        "Exchange" to listOf("exchange", "convert", "currency exchange"),
+        "Sports" to listOf("livescore", "live score", "football", "sports", "scores"),
+        "Utility" to listOf("utility", "utilities", "airtime", "data", "e sim", "esim"),
+        "History" to listOf("history", "transactions", "transaction history"),
+        "Account" to listOf("account", "profile", "my account"),
+        "Home" to listOf("home", "homepage", "dashboard")
+    )
+    return destinations
+        .flatMap { (destination, aliases) -> aliases.map { alias -> alias to destination } }
+        .sortedByDescending { it.first.length }
+        .firstOrNull { (alias, _) ->
+            spoken == alias || spoken.contains(" $alias ") ||
+                spoken.startsWith("$alias ") || spoken.endsWith(" $alias")
+        }?.second
 }
 
 private fun isConnectivityFailure(error: Throwable): Boolean {
