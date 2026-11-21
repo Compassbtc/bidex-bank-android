@@ -126,6 +126,8 @@ class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
+        // Disable Android view click/touch sound effects across the whole app window.
+        window.decorView.isSoundEffectsEnabled = false
         // Native equivalent of the wrapper's Android input-window patch: prevent
         // password-manager autofill strips and resize content cleanly for the IME.
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
@@ -170,9 +172,11 @@ class MainActivity : FragmentActivity() {
 private fun BidexApp() {
     val appRootView = LocalView.current
     SideEffect {
-        // Suppress Android touch/click sound effects inside BIDEX without
-        // changing microphone, speech, media, or spoken-navigation audio.
+        // Keep Compose and its hosted controls silent on touch. This affects
+        // click/touch effects only; microphone, speech, media and navigation
+        // audio remain available.
         appRootView.isSoundEffectsEnabled = false
+        (appRootView.parent as? android.view.View)?.isSoundEffectsEnabled = false
     }
     var email by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
