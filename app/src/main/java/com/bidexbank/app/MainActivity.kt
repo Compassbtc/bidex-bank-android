@@ -2743,6 +2743,36 @@ private fun NativeSportsScreen(profile: BidexProfile, onRefresh: (BidexDashboard
         tab = if (initialTab.substringBefore("#").equals("LIVESCORE", true)) "LIVESCORE" else "BETTING"
     }
     var filter by rememberSaveable { mutableStateOf("LIVE") }
+    var selectedMatch by remember { mutableStateOf<NativeSportMatch?>(null) }
+    var matchDetail by remember { mutableStateOf<org.json.JSONObject?>(null) }
+    var detailLoading by remember { mutableStateOf(false) }
+    var detailError by remember { mutableStateOf("") }
+    BackHandler(enabled = selectedMatch != null) { selectedMatch = null }
+    LaunchedEffect(selectedMatch?.slug) {
+        val selected = selectedMatch
+        matchDetail = null
+        detailError = ""
+        if (selected?.slug.isNullOrBlank()) return@LaunchedEffect
+        detailLoading = true
+        try {
+            matchDetail = withContext(kotlinx.coroutines.Dispatchers.IO) {
+                val url = java.net.URL("https://sportscore.com/api/widget/match/?sport=football&slug=" + java.net.URLEncoder.encode(selected!!.slug, "UTF-8"))
+                val connection = (url.openConnection() as java.net.HttpURLConnection).apply {
+                    requestMethod = "GET"
+                    connectTimeout = 12000
+                    readTimeout = 18000
+                    setRequestProperty("Accept", "application/json")
+                }
+                try {
+                    val code = connection.responseCode
+                    if (code !in 200..299) throw IllegalStateException("SportScore returned HTTP $code.")
+                    org.json.JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+                } finally { connection.disconnect() }
+            }
+        } catch (cause: Throwable) {
+            detailError = cause.message ?: "Unable to load match statistics."
+        } finally { detailLoading = false }
+    }
     var matches by remember { mutableStateOf<List<NativeSportMatch>>(emptyList()) }
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
@@ -2889,6 +2919,53 @@ private fun NativeSportsScreen(profile: BidexProfile, onRefresh: (BidexDashboard
                     }
                 }
             }
+            if (selectedMatch != null) {
+                val selected = selectedMatch!!
+                Text("← BACK TO LIVESCORE", color = Ink, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.clickable { selectedMatch = null }.padding(vertical = 8.dp))
+                Text(selected.status, color = Muted, fontSize = 11.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                        if (selected.homeLogo.isNotBlank()) AsyncImage(model = selected.homeLogo, contentDescription = null, modifier = Modifier.size(34.dp))
+                        Text(selected.home, color = Ink, fontSize = 13.sp, fontWeight = FontWeight.Medium, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    }
+                    Text("${selected.homeScore} : ${selected.awayScore}", color = Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                        if (selected.awayLogo.isNotBlank()) AsyncImage(model = selected.awayLogo, contentDescription = null, modifier = Modifier.size(34.dp))
+                        Text(selected.away, color = Ink, fontSize = 13.sp, fontWeight = FontWeight.Medium, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+                when {
+                    detailLoading -> CircularProgressIndicator(color = Ink, modifier = Modifier.align(Alignment.CenterHorizontally))
+                    detailError.isNotBlank() -> Column {
+                        Text(detailError, color = Muted, fontSize = 13.sp)
+                        Text("TRY AGAIN", color = Ink, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                            modifier = Modifier.clickable { selectedMatch = selected.copy(slug = selected.slug + "?retry=" + System.currentTimeMillis()) }.padding(vertical = 12.dp))
+                    }
+                    else -> {
+                        val root = matchDetail
+                        val payload = root?.optJSONObject("match") ?: root?.optJSONObject("data") ?: root?.optJSONObject("fixture") ?: root
+                        val rows = mutableListOf<Pair<String, String>>()
+                        listOf("statistics", "stats", "events", "timeline", "lineups", "players").forEach { key ->
+                            val value = payload?.opt(key) ?: root?.opt(key)
+                            if (value != null && value != org.json.JSONObject.NULL) flattenNativeSportDetail(value, key.replaceFirstChar { it.uppercase() }, rows)
+                        }
+                        if (rows.isEmpty()) Text("Statistics have not been published for this match yet.", color = Muted, fontSize = 13.sp)
+                        else {
+                            rows.take(80).forEach { (label, value) ->
+                                Row(Modifier.fillMaxWidth().padding(vertical = 7.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                    Text(label, color = Muted, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                                    Text(value, color = Ink, fontSize = 12.sp, fontWeight = FontWeight.Medium, textAlign = androidx.compose.ui.text.style.TextAlign.End)
+                                }
+                                Box(Modifier.fillMaxWidth().height(1.dp).background(Rule))
+                            }
+                        }
+                    }
+                }
+                Text("POWERED BY SPORTscore.com", color = Color(0xFF14532D), fontSize = 10.sp,
+                    modifier = Modifier.clickable { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://sportscore.com"))) }.padding(top = 10.dp))
+            } else {
             Spacer(Modifier.height(12.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                 Text(if (loading) "REFRESHING SCORES…" else "REFRESH SCORES", color = Ink, fontSize = 11.sp, fontWeight = FontWeight.Bold,
@@ -2906,7 +2983,7 @@ private fun NativeSportsScreen(profile: BidexProfile, onRefresh: (BidexDashboard
                     Text("No ${filter.lowercase()} matches available right now.", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(vertical = 14.dp))
                 }
                 visible.forEach { match ->
-                    Column(Modifier.fillMaxWidth().offset(y = (-4).dp).padding(vertical = 12.dp) {
+                    Column(Modifier.fillMaxWidth().offset(y = (-4).dp).clickable { selectedMatch = match }.padding(vertical = 12.dp) {
                         Text(match.status, color = Muted, fontSize = 11.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
                         Spacer(Modifier.height(10.dp))
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -2928,7 +3005,26 @@ private fun NativeSportsScreen(profile: BidexProfile, onRefresh: (BidexDashboard
                     modifier = Modifier.clickable { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://sportscore.com"))) }.padding(top = 10.dp))
             }
             }
+            }
         }
+    }
+}
+
+private fun flattenNativeSportDetail(value: Any?, prefix: String, output: MutableList<Pair<String, String>>, depth: Int = 0) {
+    if (depth > 5 || output.size >= 100 || value == null || value == org.json.JSONObject.NULL) return
+    when (value) {
+        is org.json.JSONObject -> {
+            val keys = value.keys()
+            while (keys.hasNext()) {
+                val key = keys.next()
+                val child = value.opt(key)
+                val label = if (prefix.isBlank()) key else "$prefix · $key"
+                if (child is org.json.JSONObject || child is org.json.JSONArray) flattenNativeSportDetail(child, label, output, depth + 1)
+                else if (child != null && child != org.json.JSONObject.NULL && child.toString().isNotBlank()) output.add(label to child.toString())
+            }
+        }
+        is org.json.JSONArray -> for (index in 0 until value.length()) flattenNativeSportDetail(value.opt(index), "$prefix ${index + 1}", output, depth + 1)
+        else -> if (value.toString().isNotBlank()) output.add(prefix to value.toString())
     }
 }
 
