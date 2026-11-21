@@ -195,6 +195,7 @@ private fun BidexApp() {
     var selectedTab by rememberSaveable { mutableStateOf(AppTab.Home.name) }
     var selectedAction by rememberSaveable { mutableStateOf("") }
     var voiceSubTab by rememberSaveable { mutableStateOf("") }
+    var voiceTabRequest by remember { mutableStateOf(0) }
     var biometricSignInRequest by remember { mutableStateOf(0) }
     var manualNavigationSignal by remember { mutableStateOf(0) }
     val scope = rememberCoroutineScope()
@@ -225,7 +226,8 @@ private fun BidexApp() {
             else -> {
                 val parts = destination.split("|", limit = 2)
                 val page = parts[0]
-                voiceSubTab = parts.getOrNull(1).orEmpty()
+                voiceTabRequest += 1
+                voiceSubTab = "${parts.getOrNull(1).orEmpty()}#$voiceTabRequest"
                 val tab = runCatching { AppTab.valueOf(page) }.getOrNull()
                 if (tab != null) {
                     selectedTab = tab.name
@@ -1801,7 +1803,7 @@ private fun ColumnScope.SecondaryScreen(
     var investmentAmount by remember { mutableStateOf("") }
     var investmentTerm by rememberSaveable { mutableStateOf(90) }
     var investmentPin by remember { mutableStateOf("") }
-    var accountSection by rememberSaveable(voiceSubTab) { mutableStateOf(voiceSubTab.ifBlank { "ACCOUNT" }) }
+    var accountSection by rememberSaveable(voiceSubTab) { mutableStateOf(voiceSubTab.substringBefore("#").ifBlank { "ACCOUNT" }) }
     var referralCount by remember { mutableStateOf<Int?>(null) }
     var referralCountBusy by remember { mutableStateOf(false) }
     var referralCountMessage by remember { mutableStateOf("") }
@@ -2736,7 +2738,10 @@ private fun NativeBettingScreen(profile: BidexProfile, onRefresh: (BidexDashboar
 @Composable
 private fun NativeSportsScreen(profile: BidexProfile, onRefresh: (BidexDashboard) -> Unit, initialTab: String = "") {
     val context = LocalContext.current
-    var tab by rememberSaveable(initialTab) { mutableStateOf(if (initialTab.equals("LIVESCORE", true)) "LIVESCORE" else "BETTING") }
+    var tab by rememberSaveable(initialTab) { mutableStateOf(if (initialTab.substringBefore("#").equals("LIVESCORE", true)) "LIVESCORE" else "BETTING") }
+    LaunchedEffect(initialTab) {
+        tab = if (initialTab.substringBefore("#").equals("LIVESCORE", true)) "LIVESCORE" else "BETTING"
+    }
     var filter by rememberSaveable { mutableStateOf("LIVE") }
     var matches by remember { mutableStateOf<List<NativeSportMatch>>(emptyList()) }
     var loading by remember { mutableStateOf(false) }
@@ -2940,7 +2945,10 @@ private fun NativeTransferScreen(
 ) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
-    var tab by rememberSaveable(initialTab) { mutableStateOf(if (initialTab.equals("BIDEX USER", true) || initialTab.equals("INTERNAL", true)) "INTERNAL" else "BANK") }
+    var tab by rememberSaveable(initialTab) { mutableStateOf(if (initialTab.substringBefore("#").equals("BIDEX USER", true) || initialTab.substringBefore("#").equals("INTERNAL", true)) "INTERNAL" else "BANK") }
+    LaunchedEffect(initialTab) {
+        tab = if (initialTab.substringBefore("#").equals("BIDEX USER", true) || initialTab.substringBefore("#").equals("INTERNAL", true)) "INTERNAL" else "BANK"
+    }
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
     var succeeded by remember { mutableStateOf(false) }
@@ -3537,7 +3545,10 @@ private fun NativeMarketplaceScreen(
 ) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
-    var tab by rememberSaveable(initialTab) { mutableStateOf(if (initialTab.equals("VIRTUAL NUMBER", true) || initialTab.equals("SMS", true)) "SMS" else "SOCIAL") }
+    var tab by rememberSaveable(initialTab) { mutableStateOf(if (initialTab.substringBefore("#").equals("VIRTUAL NUMBER", true) || initialTab.substringBefore("#").equals("SMS", true)) "SMS" else "SOCIAL") }
+    LaunchedEffect(initialTab) {
+        tab = if (initialTab.substringBefore("#").equals("VIRTUAL NUMBER", true) || initialTab.substringBefore("#").equals("SMS", true)) "SMS" else "SOCIAL"
+    }
     var services by remember { mutableStateOf<List<org.json.JSONObject>>(emptyList()) }
     var socialLogs by remember { mutableStateOf<List<org.json.JSONObject>>(emptyList()) }
     var smsOrders by remember { mutableStateOf<List<org.json.JSONObject>>(emptyList()) }
@@ -3924,7 +3935,10 @@ private fun NativeMarketplaceScreen(
 private fun NativeUtilityScreen(profile: BidexProfile, onRefresh: (BidexDashboard) -> Unit, initialTab: String = "") {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
-    var tab by rememberSaveable(initialTab) { mutableStateOf(if (initialTab.equals("AIRTIME", true)) "AIRTIME" else "DATA") }
+    var tab by rememberSaveable(initialTab) { mutableStateOf(if (initialTab.substringBefore("#").equals("AIRTIME", true)) "AIRTIME" else "DATA") }
+    LaunchedEffect(initialTab) {
+        tab = if (initialTab.substringBefore("#").equals("AIRTIME", true)) "AIRTIME" else "DATA"
+    }
     var countries by remember { mutableStateOf<List<org.json.JSONObject>>(emptyList()) }
     var types by remember { mutableStateOf<List<org.json.JSONObject>>(emptyList()) }
     var operators by remember { mutableStateOf<List<org.json.JSONObject>>(emptyList()) }
@@ -4483,7 +4497,10 @@ private fun NativeDepositScreen(profile: BidexProfile, onRefresh: (BidexDashboar
     var currencies by remember { mutableStateOf<List<DepositCurrency>>(emptyList()) }
     var settings by remember { mutableStateOf<org.json.JSONObject?>(null) }
     var selectedCurrency by rememberSaveable { mutableStateOf("USD") }
-    var activeTab by rememberSaveable(initialTab) { mutableStateOf(if (initialTab.equals("CRYPTO", true)) "crypto" else "fiat") }
+    var activeTab by rememberSaveable(initialTab) { mutableStateOf(if (initialTab.substringBefore("#").equals("CRYPTO", true)) "crypto" else "fiat") }
+    LaunchedEffect(initialTab) {
+        activeTab = if (initialTab.substringBefore("#").equals("CRYPTO", true)) "crypto" else "fiat"
+    }
     var amount by rememberSaveable { mutableStateOf("") }
     var menuExpanded by remember { mutableStateOf(false) }
     var loading by remember { mutableStateOf(true) }
