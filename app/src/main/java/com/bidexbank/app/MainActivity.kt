@@ -390,6 +390,7 @@ private fun BidexApp() {
             } else {
                 SecondaryScreen(
                     title = selectedAction,
+                    voiceSubTab = voiceSubTab,
                     profile = profile!!,
                     transactions = transactions,
                     investments = investments,
@@ -1771,6 +1772,7 @@ private fun ActionTile(label: String, glyph: String, modifier: Modifier = Modifi
 @Composable
 private fun ColumnScope.SecondaryScreen(
     title: String,
+    voiceSubTab: String,
     profile: BidexProfile,
     transactions: List<BidexTransaction>,
     investments: List<BidexInvestment>,
@@ -1797,7 +1799,7 @@ private fun ColumnScope.SecondaryScreen(
     var investmentAmount by remember { mutableStateOf("") }
     var investmentTerm by rememberSaveable { mutableStateOf(90) }
     var investmentPin by remember { mutableStateOf("") }
-    var accountSection by rememberSaveable { mutableStateOf("ACCOUNT") }
+    var accountSection by rememberSaveable(voiceSubTab) { mutableStateOf(voiceSubTab.ifBlank { "ACCOUNT" }) }
     var referralCount by remember { mutableStateOf<Int?>(null) }
     var referralCountBusy by remember { mutableStateOf(false) }
     var referralCountMessage by remember { mutableStateOf("") }
@@ -1870,7 +1872,7 @@ private fun ColumnScope.SecondaryScreen(
         }
         when (title) {
             "Admin" -> AdminDashboardScreen(adminData, onAdminRefresh)
-            "Deposit" -> NativeDepositScreen(profile, onRefresh)
+            "Deposit" -> NativeDepositScreen(profile, onRefresh, voiceSubTab)
             "Exchange" -> NativeExchangeScreen(profile, onRefresh)
             "History" -> {
                 Spacer(Modifier.height(16.dp))
@@ -1897,8 +1899,8 @@ private fun ColumnScope.SecondaryScreen(
                     Spacer(Modifier.height(16.dp))
                 }
             }
-            "Sports" -> NativeSportsScreen(profile, onRefresh)
-            "Transfer" -> NativeTransferScreen(profile, beneficiaries, onRefresh)
+            "Sports" -> NativeSportsScreen(profile, onRefresh, voiceSubTab)
+            "Transfer" -> NativeTransferScreen(profile, beneficiaries, onRefresh, voiceSubTab)
             "Investment" -> {
                 Text("OPEN A FIXED DEPOSIT", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 Text("20% APY · Minimum $100", color = Muted, fontSize = 12.sp)
@@ -2189,8 +2191,8 @@ private fun ColumnScope.SecondaryScreen(
                     }
                 }
             }
-            "Utility" -> NativeUtilityScreen(profile, onRefresh)
-            "Marketplace" -> NativeMarketplaceScreen(profile, socialOrders, onRefresh)
+            "Utility" -> NativeUtilityScreen(profile, onRefresh, voiceSubTab)
+            "Marketplace" -> NativeMarketplaceScreen(profile, socialOrders, onRefresh, voiceSubTab)
             else -> {
                 Text("Continue to this service through your secure BIDEX account. Native payment flows are being connected in stages.",
                     color = Muted, fontSize = 14.sp)
@@ -2730,9 +2732,9 @@ private fun NativeBettingScreen(profile: BidexProfile, onRefresh: (BidexDashboar
 }
 
 @Composable
-private fun NativeSportsScreen(profile: BidexProfile, onRefresh: (BidexDashboard) -> Unit) {
+private fun NativeSportsScreen(profile: BidexProfile, onRefresh: (BidexDashboard) -> Unit, initialTab: String = "") {
     val context = LocalContext.current
-    var tab by rememberSaveable { mutableStateOf("BETTING") }
+    var tab by rememberSaveable(initialTab) { mutableStateOf(if (initialTab.equals("LIVESCORE", true)) "LIVESCORE" else "BETTING") }
     var filter by rememberSaveable { mutableStateOf("LIVE") }
     var matches by remember { mutableStateOf<List<NativeSportMatch>>(emptyList()) }
     var loading by remember { mutableStateOf(false) }
@@ -2931,11 +2933,12 @@ private data class DepositCurrency(val code: String, val name: String, val symbo
 private fun NativeTransferScreen(
     profile: BidexProfile,
     beneficiaries: List<BidexBeneficiary>,
-    onRefresh: (BidexDashboard) -> Unit
+    onRefresh: (BidexDashboard) -> Unit,
+    initialTab: String = ""
 ) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
-    var tab by rememberSaveable { mutableStateOf("BANK") }
+    var tab by rememberSaveable(initialTab) { mutableStateOf(if (initialTab.equals("BIDEX USER", true) || initialTab.equals("INTERNAL", true)) "INTERNAL" else "BANK") }
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
     var succeeded by remember { mutableStateOf(false) }
@@ -3527,11 +3530,12 @@ private fun NativeTransferScreen(
 private fun NativeMarketplaceScreen(
     profile: BidexProfile,
     socialOrders: List<BidexSocialOrder>,
-    onRefresh: (BidexDashboard) -> Unit
+    onRefresh: (BidexDashboard) -> Unit,
+    initialTab: String = ""
 ) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
-    var tab by rememberSaveable { mutableStateOf("SOCIAL") }
+    var tab by rememberSaveable(initialTab) { mutableStateOf(if (initialTab.equals("VIRTUAL NUMBER", true) || initialTab.equals("SMS", true)) "SMS" else "SOCIAL") }
     var services by remember { mutableStateOf<List<org.json.JSONObject>>(emptyList()) }
     var socialLogs by remember { mutableStateOf<List<org.json.JSONObject>>(emptyList()) }
     var smsOrders by remember { mutableStateOf<List<org.json.JSONObject>>(emptyList()) }
@@ -3915,10 +3919,10 @@ private fun NativeMarketplaceScreen(
 }
 
 @Composable
-private fun NativeUtilityScreen(profile: BidexProfile, onRefresh: (BidexDashboard) -> Unit) {
+private fun NativeUtilityScreen(profile: BidexProfile, onRefresh: (BidexDashboard) -> Unit, initialTab: String = "") {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
-    var tab by rememberSaveable { mutableStateOf("DATA") }
+    var tab by rememberSaveable(initialTab) { mutableStateOf(if (initialTab.equals("AIRTIME", true)) "AIRTIME" else "DATA") }
     var countries by remember { mutableStateOf<List<org.json.JSONObject>>(emptyList()) }
     var types by remember { mutableStateOf<List<org.json.JSONObject>>(emptyList()) }
     var operators by remember { mutableStateOf<List<org.json.JSONObject>>(emptyList()) }
@@ -4471,13 +4475,13 @@ private fun NativeExchangeScreen(profile: BidexProfile, onRefresh: (BidexDashboa
     }
 }
 @Composable
-private fun NativeDepositScreen(profile: BidexProfile, onRefresh: (BidexDashboard) -> Unit) {
+private fun NativeDepositScreen(profile: BidexProfile, onRefresh: (BidexDashboard) -> Unit, initialTab: String = "") {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var currencies by remember { mutableStateOf<List<DepositCurrency>>(emptyList()) }
     var settings by remember { mutableStateOf<org.json.JSONObject?>(null) }
     var selectedCurrency by rememberSaveable { mutableStateOf("USD") }
-    var activeTab by rememberSaveable { mutableStateOf("fiat") }
+    var activeTab by rememberSaveable(initialTab) { mutableStateOf(if (initialTab.equals("CRYPTO", true)) "crypto" else "fiat") }
     var amount by rememberSaveable { mutableStateOf("") }
     var menuExpanded by remember { mutableStateOf(false) }
     var loading by remember { mutableStateOf(true) }
