@@ -494,7 +494,13 @@ private fun BidexApp() {
                             override fun onBufferReceived(buffer: ByteArray?) = Unit
                             override fun onEndOfSpeech() = Unit
                             override fun onEvent(eventType: Int, params: Bundle?) = Unit
-                            override fun onPartialResults(partialResults: Bundle?) = Unit
+                            override fun onPartialResults(partialResults: Bundle?) {
+                                // Keep partial hypotheses available to the speech service; the
+                                // final result remains the only trigger for navigation.
+                                partialResults
+                                    ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                                    ?.firstOrNull()
+                            }
 
                             override fun onResults(results: Bundle?) {
                                 val spoken = results
@@ -516,8 +522,13 @@ private fun BidexApp() {
                             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                             putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-NG")
                             putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "en-NG")
-                            putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
-                            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
+                            // Give quieter speech a little more capture time and keep
+                            // partial hypotheses enabled for Android speech-service adaptation.
+                            putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+                            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5)
+                            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 1_500L)
+                            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 900L)
+                            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1_500L)
                             putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, context.packageName)
                         }
 
