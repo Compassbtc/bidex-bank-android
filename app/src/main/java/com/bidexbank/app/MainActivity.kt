@@ -2742,7 +2742,6 @@ private fun NativeSportsScreen(profile: BidexProfile, onRefresh: (BidexDashboard
     LaunchedEffect(initialTab) {
         tab = if (initialTab.substringBefore("#").equals("LIVESCORE", true)) "LIVESCORE" else "BETTING"
     }
-    var filter by rememberSaveable { mutableStateOf("LIVE") }
     var selectedMatch by remember { mutableStateOf<NativeSportMatch?>(null) }
     var matchDetail by remember { mutableStateOf<org.json.JSONObject?>(null) }
     var detailLoading by remember { mutableStateOf(false) }
@@ -2906,20 +2905,6 @@ private fun NativeSportsScreen(profile: BidexProfile, onRefresh: (BidexDashboard
             NativeBettingScreen(profile, onRefresh)
         } else {
             Column(Modifier.offset(y = (-6).dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf("LIVE", "UPCOMING", "FINISHED").forEach { item ->
-                    val count = matches.count { it.group == item }
-                    Box(
-                        Modifier.weight(1f).clip(RoundedCornerShape(5.dp))
-                            .background(if (filter == item) Color(0xFF14532D) else Soft)
-                            .clickable { filter = item }
-                            .padding(vertical = 10.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text("$item $count", color = if (filter == item) Paper else Ink, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                    }
-                }
-            }
             if (selectedMatch != null) {
                 val selected = selectedMatch!!
                 Text("← BACK TO LIVESCORE", color = Ink, fontSize = 12.sp, fontWeight = FontWeight.Bold,
@@ -2979,9 +2964,9 @@ private fun NativeSportsScreen(profile: BidexProfile, onRefresh: (BidexDashboard
                 Text("TRY AGAIN", color = Ink, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clickable { scope.launch { refresh() } }.padding(vertical = 12.dp))
             } else {
                 if (error.isNotBlank() && matches.isNotEmpty()) Text(error, color = Color(0xFFB00020), fontSize = 11.sp, modifier = Modifier.padding(vertical = 4.dp))
-                val visible = matches.filter { it.group == filter }
+                val visible = matches.filter { it.group == "LIVE" }
                 if (visible.isEmpty()) {
-                    Text("No ${filter.lowercase()} matches available right now.", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(vertical = 14.dp))
+                    Text("No live matches available right now.", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(vertical = 14.dp))
                 }
                 visible.forEach { match ->
                     Column(Modifier.fillMaxWidth().offset(y = (-4).dp).clickable { selectedMatch = match }.padding(vertical = 12.dp)) {
