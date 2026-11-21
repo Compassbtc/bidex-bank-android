@@ -2861,7 +2861,7 @@ private fun NativeSportsScreen(profile: BidexProfile, onRefresh: (BidexDashboard
                     Text("No ${filter.lowercase()} matches available right now.", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(vertical = 14.dp))
                 }
                 visible.forEach { match ->
-                    Column(Modifier.fillMaxWidth().offset(y = (-4).dp).clickable { selectedMatch = match }.padding(vertical = 12.dp)) {
+                    Column(Modifier.fillMaxWidth().offset(y = (-4).dp).clickable(enabled = match.slug.isNotBlank() && !Regex("^\\d{4}-\\d{2}-\\d{2}-|^widget-").containsMatchIn(match.slug)) { selectedMatch = match }.padding(vertical = 12.dp)) {
                         Text(match.status, color = Muted, fontSize = 11.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
                         Spacer(Modifier.height(10.dp))
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -2889,6 +2889,7 @@ private fun NativeSportsScreen(profile: BidexProfile, onRefresh: (BidexDashboard
 
 @Composable
 private fun NativeMatchDetailsScreen(match: NativeSportMatch, onBack: () -> Unit) {
+    val context = LocalContext.current
     var detail by remember(match.slug) { mutableStateOf<org.json.JSONObject?>(null) }
     var loading by remember(match.slug) { mutableStateOf(true) }
     var error by remember(match.slug) { mutableStateOf("") }
@@ -2945,7 +2946,7 @@ private fun NativeMatchDetailsScreen(match: NativeSportMatch, onBack: () -> Unit
                     is org.json.JSONObject -> value.keys().asSequence().mapNotNull { field ->
                         val fieldValue = value.opt(field)
                         if (fieldValue == null || fieldValue == org.json.JSONObject.NULL || fieldValue is org.json.JSONObject || fieldValue is org.json.JSONArray) null
-                        else "\${field.replace('_', ' ')}: $fieldValue"
+                        else "${field.replace('_', ' ')}: $fieldValue"
                     }.joinToString(" · ")
                     else -> value.toString()
                 }
@@ -2960,9 +2961,9 @@ private fun NativeMatchDetailsScreen(match: NativeSportMatch, onBack: () -> Unit
             modifier = Modifier.clickable(onClick = onBack).padding(vertical = 10.dp))
         Column(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(match.status, color = Muted, fontSize = 11.sp)
-            Text("\${match.home} vs \${match.away}", color = Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
+            Text("${match.home} vs ${match.away}", color = Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(top = 8.dp))
-            Text("\${match.homeScore} : \${match.awayScore}", color = Ink, fontSize = 24.sp, fontWeight = FontWeight.Bold,
+            Text("${match.homeScore} : ${match.awayScore}", color = Ink, fontSize = 24.sp, fontWeight = FontWeight.Bold,
                 fontFamily = FontFamily.Monospace, modifier = Modifier.padding(top = 4.dp))
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(Rule))
@@ -2980,7 +2981,7 @@ private fun NativeMatchDetailsScreen(match: NativeSportMatch, onBack: () -> Unit
             }
         }
         Text("SPORTS DATA BY SPORTscore.com", color = Color(0xFF14532D), fontSize = 10.sp,
-            modifier = Modifier.clickable { }.padding(top = 12.dp))
+            modifier = Modifier.clickable { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://sportscore.com"))) }.padding(top = 12.dp))
     }
 }
 
