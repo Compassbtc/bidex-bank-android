@@ -548,22 +548,31 @@ private fun BidexApp() {
                             override fun onEndOfSpeech() = Unit
                             override fun onEvent(eventType: Int, params: Bundle?) = Unit
                             override fun onPartialResults(partialResults: Bundle?) {
-                                // Keep partial hypotheses available to the speech service; the
-                                // final result remains the only trigger for navigation.
-                                partialResults
+                                // Some Android speech services never deliver a useful final
+                                // result for short commands. Navigate as soon as a complete
+                                // destination phrase appears in any partial hypothesis.
+                                if (finished.get()) return
+                                val alternatives = partialResults
                                     ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
-                                    ?.firstOrNull()
+                                    .orEmpty()
+                                val destination = alternatives.firstNotNullOfOrNull(::resolveNativeVoiceDestination)
+                                if (destination != null && finished.compareAndSet(false, true)) {
+                                    onNavigate(destination)
+                                    handler.removeCallbacks(watchdog)
+                                    destroyCurrent()
+                                    scheduleRestart(350L)
+                                }
                             }
 
                             override fun onResults(results: Bundle?) {
-                                val alternatives = results
-                                    ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
-                                    .orEmpty()
-                                // Speech services can return several hypotheses. Try each
-                                // until one matches a BIDEX destination instead of trusting
-                                // only the first (which may be an incomplete/incorrect guess).
-                                alternatives.firstNotNullOfOrNull(::resolveNativeVoiceDestination)
-                                    ?.let(onNavigate)
+                                if (!finished.get()) {
+                                    val alternatives = results
+                                        ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                                        .orEmpty()
+                                    // Try every speech alternative; the first may be inaccurate.
+                                    alternatives.firstNotNullOfOrNull(::resolveNativeVoiceDestination)
+                                        ?.let(onNavigate)
+                                }
                                 finishAndRestart()
                             }
 
@@ -670,10 +679,10 @@ private fun resolveNativeVoiceDestination(phrase: String): String? {
     val commands = listOf(
         "Deposit|crypto" to listOf("deposit and crypto", "deposit crypto", "crypto"),
         "Deposit|fiat" to listOf("bank deposit"),
-        "Transfer|INTERNAL" to listOf("transfer and bidex user", "transfer bidex user", "bidex user transfer", "bidex user", "bidex users", "internal transfer", "internal"),
+        "Transfer|INTERNAL" to listOf("transfer and bidex user", "transfer bidex user", "bidex user transfer", "bidex user", "bidex users", "buy dex user", "buy decks user", "by dex user", "internal transfer", "internal"),
         "Transfer|BANK" to listOf("bank transfer"),
         "Marketplace|SOCIAL" to listOf("social media"),
-        "Marketplace|SMS" to listOf("virtual phone numbers", "virtual phone number", "virtual number", "virtual numbers", "virtual phone", "phone number", "sms number", "receive sms", "buy number", "app store", "sms"),
+        "Marketplace|SMS" to listOf("virtual phone numbers", "virtual phone number", "virtual number", "virtual numbers", "virtual no", "virtual phone", "phone number", "sms number", "virtual sms number", "receive sms", "buy number", "app store", "sms"),
         "Utility|DATA" to listOf("data and airtime", "data"),
         "Utility|AIRTIME" to listOf("airtime"),
         "Sports|BETTING" to listOf("betting"),
