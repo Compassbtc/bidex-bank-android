@@ -2918,48 +2918,82 @@ private fun NativeSportsScreen(profile: BidexProfile, onRefresh: (BidexDashboard
                 val selected = selectedMatch!!
                 Text("← BACK TO LIVESCORE", color = Ink, fontSize = 12.sp, fontWeight = FontWeight.Bold,
                     modifier = Modifier.clickable { selectedMatch = null }.padding(vertical = 8.dp))
-                Text(selected.status, color = Muted, fontSize = 11.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                        if (selected.homeLogo.isNotBlank()) AsyncImage(model = selected.homeLogo, contentDescription = null, modifier = Modifier.size(34.dp))
-                        Text(selected.home, color = Ink, fontSize = 13.sp, fontWeight = FontWeight.Medium, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                    }
-                    Text("${selected.homeScore} : ${selected.awayScore}", color = Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
-                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                        if (selected.awayLogo.isNotBlank()) AsyncImage(model = selected.awayLogo, contentDescription = null, modifier = Modifier.size(34.dp))
-                        Text(selected.away, color = Ink, fontSize = 13.sp, fontWeight = FontWeight.Medium, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                    }
-                }
-                Spacer(Modifier.height(12.dp))
-                when {
-                    detailLoading -> CircularProgressIndicator(color = Ink, modifier = Modifier.align(Alignment.CenterHorizontally))
-                    detailError.isNotBlank() -> Column {
-                        Text(detailError, color = Muted, fontSize = 13.sp)
-                        Text("TRY AGAIN", color = Ink, fontSize = 12.sp, fontWeight = FontWeight.Bold,
-                            modifier = Modifier.clickable { detailRetry += 1 }.padding(vertical = 12.dp))
-                    }
-                    else -> {
-                        val root = matchDetail
-                        val payload = root?.optJSONObject("match") ?: root?.optJSONObject("data") ?: root?.optJSONObject("fixture") ?: root
-                        val rows = mutableListOf<Pair<String, String>>()
-                        listOf("statistics", "stats", "events", "timeline", "lineups", "players").forEach { key ->
-                            val value = payload?.opt(key) ?: root?.opt(key)
-                            if (value != null && value != org.json.JSONObject.NULL) flattenNativeSportDetail(value, key.replaceFirstChar { it.uppercase() }, rows)
-                        }
-                        if (rows.isEmpty()) Text("Statistics have not been published for this match yet.", color = Muted, fontSize = 13.sp)
-                        else {
-                            rows.take(80).forEach { (label, value) ->
-                                Row(Modifier.fillMaxWidth().padding(vertical = 7.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                    Text(label, color = Muted, fontSize = 12.sp, modifier = Modifier.weight(1f))
-                                    Text(value, color = Ink, fontSize = 12.sp, fontWeight = FontWeight.Medium, textAlign = androidx.compose.ui.text.style.TextAlign.End)
-                                }
-                                Box(Modifier.fillMaxWidth().height(1.dp).background(Rule))
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                    color = Soft
+                ) {
+                    Column(Modifier.padding(horizontal = 14.dp, vertical = 16.dp)) {
+                        Text(selected.status.uppercase(), color = Color(0xFF14532D), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.height(14.dp))
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                                if (selected.homeLogo.isNotBlank()) AsyncImage(model = selected.homeLogo, contentDescription = null, modifier = Modifier.size(42.dp))
+                                Text(selected.home, color = Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            }
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text("${selected.homeScore} : ${selected.awayScore}", color = Ink, fontSize = 27.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+                                Text("FULL SCORE", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                            }
+                            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                                if (selected.awayLogo.isNotBlank()) AsyncImage(model = selected.awayLogo, contentDescription = null, modifier = Modifier.size(42.dp))
+                                Text(selected.away, color = Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
                             }
                         }
                     }
                 }
-                Text("POWERED BY SPORTscore.com", color = Color(0xFF14532D), fontSize = 10.sp,
-                    modifier = Modifier.clickable { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://sportscore.com"))) }.padding(top = 10.dp))
+                Spacer(Modifier.height(14.dp))
+                when {
+                    detailLoading -> Column(Modifier.fillMaxWidth().padding(vertical = 32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        CircularProgressIndicator(color = Color(0xFF14532D), modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
+                        Spacer(Modifier.height(10.dp))
+                        Text("LOADING MATCH DETAILS", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    }
+                    detailError.isNotBlank() -> Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp), color = Soft) {
+                        Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(detailError, color = Muted, fontSize = 12.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                            Text("TRY AGAIN", color = Color(0xFF14532D), fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                                modifier = Modifier.clickable { detailRetry += 1 }.padding(top = 12.dp))
+                        }
+                    }
+                    else -> {
+                        val root = matchDetail
+                        val payload = root?.optJSONObject("match") ?: root?.optJSONObject("data") ?: root?.optJSONObject("fixture") ?: root
+                        val sections = listOf("statistics", "stats", "events", "timeline", "lineups", "players").mapNotNull { key ->
+                            val value = payload?.opt(key) ?: root?.opt(key)
+                            if (value == null || value == org.json.JSONObject.NULL) null else {
+                                val rows = mutableListOf<Pair<String, String>>()
+                                flattenNativeSportDetail(value, "", rows)
+                                if (rows.isEmpty()) null else key to rows.take(36)
+                            }
+                        }
+                        if (sections.isEmpty()) {
+                            Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp), color = Soft) {
+                                Text("Statistics have not been published for this match yet.", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(16.dp))
+                            }
+                        } else sections.forEach { (section, rows) ->
+                            Column(
+                                Modifier.fillMaxWidth().padding(bottom = 12.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(Paper)
+                                    .border(1.dp, Rule, RoundedCornerShape(12.dp))
+                            ) {
+                                Text(section.replaceFirstChar { it.uppercase() }.replace("_", " "), color = Ink, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.fillMaxWidth().background(Soft).padding(horizontal = 14.dp, vertical = 12.dp))
+                                rows.forEachIndexed { index, (label, value) ->
+                                    Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 11.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        Text(label.substringAfterLast("·").replace("_", " ").replaceFirstChar { it.uppercase() }, color = Muted, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                                        Text(value, color = Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.weight(1f))
+                                    }
+                                    if (index != rows.lastIndex) Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp).height(1.dp).background(Rule))
+                                }
+                            }
+                        }
+                    }
+                }
+                Text("MATCH DATA BY SPORTscore.com", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Medium,
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+
             } else {
             Spacer(Modifier.height(12.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
