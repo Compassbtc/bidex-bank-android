@@ -456,10 +456,10 @@ private fun NativeVoiceNavigation(
                     putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, context.packageName)
                 }
                 var active = false
-                lateinit var startListening: () -> Unit
+                var startListening: (() -> Unit)? = null
                 fun restartSoon() {
                     handler.removeCallbacksAndMessages(null)
-                    handler.postDelayed({ startListening() }, 500L)
+                    handler.postDelayed({ startListening?.invoke() }, 500L)
                 }
                 startListening = {
                     if (active && lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
@@ -491,7 +491,7 @@ private fun NativeVoiceNavigation(
                     when (event) {
                         Lifecycle.Event.ON_RESUME -> {
                             active = true
-                            startListening()
+                            startListening?.invoke()
                         }
                         Lifecycle.Event.ON_PAUSE -> {
                             active = false
@@ -504,7 +504,7 @@ private fun NativeVoiceNavigation(
                 lifecycleOwner.lifecycle.addObserver(lifecycleObserver)
                 if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
                     active = true
-                    startListening()
+                    startListening?.invoke()
                 }
                 onDispose {
                     active = false
