@@ -300,6 +300,7 @@ private fun BidexApp() {
                 password = password,
                 loading = loading,
                 errorMessage = errorMessage,
+                biometricSignInRequest = biometricSignInRequest,
                 onEmailChange = { email = it },
                 onPasswordChange = { password = it },
                 onLogin = {
@@ -857,6 +858,7 @@ private fun LoginScreen(
     password: String,
     loading: Boolean,
     errorMessage: String,
+    biometricSignInRequest: Int,
     onEmailChange: (String) -> Unit,
     onPasswordChange: (String) -> Unit,
     onLogin: () -> Unit,
@@ -868,6 +870,10 @@ private fun LoginScreen(
     var activeTab by rememberSaveable { mutableStateOf("LOGIN") }
     var showPassword by rememberSaveable { mutableStateOf(false) }
     var rememberMe by rememberSaveable { mutableStateOf(true) }
+
+    LaunchedEffect(biometricSignInRequest) {
+        if (biometricSignInRequest > 0) onBiometricLogin()
+    }
 
     LaunchedEffect(Unit) {
         if (email.isBlank()) {
