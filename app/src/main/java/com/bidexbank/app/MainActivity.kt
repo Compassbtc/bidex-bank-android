@@ -442,13 +442,13 @@ private fun BidexApp() {
     ) { granted -> hasMicrophonePermission = granted }
 
     LaunchedEffect(isSignedIn, hasMicrophonePermission) {
-        if (isSignedIn && !hasMicrophonePermission) {
+        if (!hasMicrophonePermission) {
             permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
         }
     }
 
     DisposableEffect(isSignedIn, hasMicrophonePermission, lifecycleOwner) {
-        if (!isSignedIn || !hasMicrophonePermission || lifecycleOwner == null ||
+        if (!hasMicrophonePermission || lifecycleOwner == null ||
             !SpeechRecognizer.isRecognitionAvailable(context)
         ) {
             onDispose { }
@@ -623,32 +623,38 @@ private fun BidexApp() {
 }
 
 private fun resolveNativeVoiceDestination(phrase: String): String? {
-    val spoken = phrase.lowercase(Locale.ROOT)
-        .replace(Regex("[^a-z0-9 ]"), " ")
-        .replace(Regex("\\s+"), " ")
-        .trim()
+    val spoken = phrase.lowercase(Locale.ROOT).replace(Regex("[^a-z0-9 ]"), " ").replace(Regex("\\s+"), " ").trim()
     if (spoken.isBlank()) return null
-    val destinations = listOf(
-        "Socials" to listOf("socials", "social", "social media"),
-        "Security" to listOf("security", "secure"),
-        "Marketplace" to listOf("marketplace", "market place", "gift cards", "gift card"),
+    if (Regex("^(sign ?out|log ?out)$").matches(spoken)) return "SignOut"
+    if (Regex("^(sign ?in|log ?in)$").matches(spoken)) return "SignIn"
+    if (Regex("^(reset|forgot).*(password|pin)|(password|pin).*(reset|forgot)$").containsMatchIn(spoken)) return "ResetPassword"
+    val commands = listOf(
+        "Deposit|crypto" to listOf("deposit and crypto", "deposit crypto", "crypto"),
+        "Deposit|fiat" to listOf("bank deposit"),
+        "Transfer|INTERNAL" to listOf("transfer and bidex user", "transfer bidex user", "bidex user"),
+        "Transfer|BANK" to listOf("bank transfer"),
+        "Marketplace|SOCIAL" to listOf("social media"),
+        "Marketplace|SMS" to listOf("virtual number", "virtual numbers"),
+        "Utility|DATA" to listOf("data and airtime", "data"),
+        "Utility|AIRTIME" to listOf("airtime"),
+        "Sports|BETTING" to listOf("betting"),
+        "Sports|LIVESCORE" to listOf("livescore", "live score"),
+        "Account|RATES" to listOf("account and rates", "account rates", "rates"),
+        "Account|ACCOUNT" to listOf("account"),
+        "Socials" to listOf("socials", "social"),
+        "Security" to listOf("security"),
+        "History" to listOf("history", "transactions"),
+        "Home" to listOf("homepage", "home", "dashboard"),
         "Investment" to listOf("investment", "investments", "invest", "fixed deposit"),
+        "Marketplace" to listOf("marketplace"),
+        "Utility" to listOf("utility", "utilities"),
+        "Sports" to listOf("sports", "football", "scores"),
         "Transfer" to listOf("transfer", "transfers", "send money"),
-        "Deposit" to listOf("deposit", "deposits", "add money", "fund account"),
-        "Exchange" to listOf("exchange", "convert", "currency exchange"),
-        "Sports" to listOf("livescore", "live score", "football", "sports", "scores"),
-        "Utility" to listOf("utility", "utilities", "airtime", "data", "e sim", "esim"),
-        "History" to listOf("history", "transactions", "transaction history"),
-        "Account" to listOf("account", "profile", "my account"),
-        "Home" to listOf("home", "homepage", "dashboard")
+        "Deposit" to listOf("deposit", "deposits", "add money", "fund account")
     )
-    return destinations
-        .flatMap { (destination, aliases) -> aliases.map { alias -> alias to destination } }
+    return commands.flatMap { (destination, aliases) -> aliases.map { it to destination } }
         .sortedByDescending { it.first.length }
-        .firstOrNull { (alias, _) ->
-            spoken == alias || spoken.contains(" $alias ") ||
-                spoken.startsWith("$alias ") || spoken.endsWith(" $alias")
-        }?.second
+        .firstOrNull { (alias, _) -> spoken == alias || spoken.contains(" $alias ") || spoken.startsWith("$alias ") || spoken.endsWith(" $alias") }?.second
 }
 
 private fun isConnectivityFailure(error: Throwable): Boolean {
