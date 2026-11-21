@@ -2747,8 +2747,9 @@ private fun NativeSportsScreen(profile: BidexProfile, onRefresh: (BidexDashboard
     var matchDetail by remember { mutableStateOf<org.json.JSONObject?>(null) }
     var detailLoading by remember { mutableStateOf(false) }
     var detailError by remember { mutableStateOf("") }
+    var detailRetry by remember { mutableStateOf(0) }
     BackHandler(enabled = selectedMatch != null) { selectedMatch = null }
-    LaunchedEffect(selectedMatch?.slug) {
+    LaunchedEffect(selectedMatch?.slug, detailRetry) {
         val selected = selectedMatch
         matchDetail = null
         detailError = ""
@@ -2941,7 +2942,7 @@ private fun NativeSportsScreen(profile: BidexProfile, onRefresh: (BidexDashboard
                     detailError.isNotBlank() -> Column {
                         Text(detailError, color = Muted, fontSize = 13.sp)
                         Text("TRY AGAIN", color = Ink, fontSize = 12.sp, fontWeight = FontWeight.Bold,
-                            modifier = Modifier.clickable { selectedMatch = selected.copy(slug = selected.slug + "?retry=" + System.currentTimeMillis()) }.padding(vertical = 12.dp))
+                            modifier = Modifier.clickable { detailRetry += 1 }.padding(vertical = 12.dp))
                     }
                     else -> {
                         val root = matchDetail
