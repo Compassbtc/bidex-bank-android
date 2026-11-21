@@ -2959,12 +2959,36 @@ private fun NativeSportsScreen(profile: BidexProfile, onRefresh: (BidexDashboard
                     else -> {
                         val root = matchDetail
                         val payload = root?.optJSONObject("match") ?: root?.optJSONObject("data") ?: root?.optJSONObject("fixture") ?: root
+                        val keyStats = listOf("statistics", "stats").flatMap { key ->
+                            val value = payload?.opt(key) ?: root?.opt(key)
+                            val rows = mutableListOf<Pair<String, String>>()
+                            if (value != null && value != org.json.JSONObject.NULL) flattenNativeSportDetail(value, "", rows)
+                            rows.filter { (label, _) -> Regex("corner|yellow[ _-]?cards?|red[ _-]?cards?", RegexOption.IGNORE_CASE).containsMatchIn(label) }
+                        }.distinctBy { it.first.lowercase() to it.second }
                         val sections = listOf("statistics", "stats", "events", "timeline", "lineups", "players").mapNotNull { key ->
                             val value = payload?.opt(key) ?: root?.opt(key)
                             if (value == null || value == org.json.JSONObject.NULL) null else {
                                 val rows = mutableListOf<Pair<String, String>>()
                                 flattenNativeSportDetail(value, "", rows)
                                 if (rows.isEmpty()) null else key to rows.take(36)
+                            }
+                        }
+                        if (keyStats.isNotEmpty()) {
+                            Column(
+                                Modifier.fillMaxWidth().padding(bottom = 12.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(Paper)
+                                    .border(1.dp, Rule, RoundedCornerShape(12.dp))
+                            ) {
+                                Text("CARDS & CORNER KICKS", color = Ink, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.fillMaxWidth().background(Soft).padding(horizontal = 14.dp, vertical = 12.dp))
+                                keyStats.forEachIndexed { index, (label, value) ->
+                                    Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 11.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        Text(label.substringAfterLast("·").replace("_", " ").replaceFirstChar { it.uppercase() }, color = Muted, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                                        Text(value, color = Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.weight(1f))
+                                    }
+                                    if (index != keyStats.lastIndex) Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp).height(1.dp).background(Rule))
+                                }
                             }
                         }
                         if (sections.isEmpty()) {
