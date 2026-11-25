@@ -1,60 +1,106 @@
 # Native API Integration Priority Audit
 
-**Priority:** API-service parity before UI polish.  
-**Native target:** Kotlin/Jetpack Compose in this repository.  
-**Website:** `Compassbtc/bidex-bank` remains unchanged.
+**Audit date:** 2026-11-25  
+**Target:** Native Kotlin/Jetpack Compose Android app, this repository's `main` branch only.  
+**Website reference:** `Compassbtc/bidex-bank` (read-only; no web-repository edits).  
+**Audit approach:** Static source comparison. No signed-in Android session was available for live API tests in this run; items below are not runtime-certified.
 
-## API contract currently available
+## Unified API contract and server evidence
 
-- Authenticated unified API: `POST https://app.bidexbank.com/api/native`
-- Header: `Authorization: Bearer <Supabase access token>`
-- JSON: `{ "action": "<operation>", "data": {} }`
-- Server credentials/provider keys remain server-side; do not embed privileged keys in Android.
-- Expected envelope: `success/data` or `success/error`.
+- Documented endpoint: `POST https://app.bidexbank.com/api/native`, Bearer Supabase access token, JSON `{ action, data }`.
+- Android caller: `SupabaseRepository.callNativeApi()` in `SupabaseRepository.kt` (lines 341–384).
+- Website contract: `docs/native-api.md`; route implementation: `src/routes/api/native.ts`.
+- The route verifies the token with Supabase `auth.getUser(token)`, derives user identity server-side, dispatches supported actions, and returns `{success:true,data}` or `{success:false,error}`. Unified-route responses set `Cache-Control: no-store`.
+- Provider credentials stay server-side. The route delegates to authenticated server functions/RPCs and enforces feature gates/ownership where those implementations require them.
+- Website tree checked during this run: `4c07bf4998788e5a7ef710f35354a80d5aeae6f3`.
 
-The web repository documents operations for exchange quote; payout rates/banks/account resolution/submission; bank transfers; BIDEX internal transfers; beneficiary and saved-recipient CRUD; investments; SMS and social marketplace; utility; betting; and eSIM.
+### Unified action coverage matrix
 
-## Required endpoint-by-endpoint verification
+| Area | Actions in server contract | Android evidence / current status |
+|---|---|---|
+| Exchange quote | `exchange.bidex-rate` | Integrated through `refreshExchangeBidexRate()`; balance reads and settlement remain direct Supabase REST/RPC paths. |
+| Payout rates / banks / resolution | `payout.rate`, `payout.banks`, `payout.resolve-ngn-account` | Integrated and called from the native transfer/payout screen. |
+| Payout dispatch | `payout.submit` | Contract action exists; no direct native caller found. Native payout flow instead invokes `transfer.bank` / `transfer.bank-biometric`, which debit and dispatch in the unified route. Confirm whether the separate action is redundant or needed before migration. |
+| Bank transfer | `transfer.bank`, `transfer.bank-biometric` | Integrated; PIN and server authorization-ID paths exist. |
+| Beneficiaries | `beneficiaries.list`, `beneficiaries.save`, `beneficiaries.delete` | Save is called; list is currently obtained through legacy dashboard data (a helper for action-list exists but has no screen caller); no native delete caller found. |
+| BIDEX saved recipients | `recipients.list`, `recipients.delete` | Integrated and called. |
+| Investments | `investment.list`, `investment.create`, `investment.create-biometric` | Create and biometric create integrated. List is supplied by legacy dashboard; list-action helper has no caller. Matured withdrawal remains legacy RPC `withdraw_investment`. |
+| SMS marketplace | `marketplace.sms.services`, `marketplace.sms.price`, `marketplace.sms.create`, `marketplace.sms.poll`, `marketplace.sms.cancel` | All five actions are called from the native marketplace screen. SMS order list still uses direct authenticated REST table read. |
+| Social marketplace | `marketplace.social.catalogue`, `marketplace.social.quote`, `marketplace.social.order`, `marketplace.social.refresh` | Catalogue and order are called. Quote and refresh action are not called. Social-order history is supplied by legacy dashboard data. |
+| Utility | `utility.countries`, `utility.product-types`, `utility.operators`, `utility.variations`, `utility.purchase` | All five are called from native utility screen; PIN and server-authorization-ID purchase paths are present. |
+| Betting | `betting.billers`, `betting.items`, `betting.quote`, `betting.purchase`, `betting.orders`, `betting.refresh` | Billers/items/quote/purchase are called, including PIN and biometric authorization. Orders and refresh are not called from native UI. |
+| eSIM | `esim.regions`, `esim.packages`, `esim.orders`, `esim.refresh`, `esim.buy`, `esim.topup-packages`, `esim.topup` | No eSIM action caller or native eSIM screen found in `MainActivity.kt`. The server contract and website functions exist. This is the largest native service gap. |
 
-For every operation, record the action, native screen/caller, request fields, server validation and ownership checks, expected response schema, loading/empty/error state, authorization/PIN/biometric requirement, and evidence of success/failure. Use read-only tests first. For payment/purchase actions use incomplete-payload validation preflight, then approved sandbox testing; never make live charges during an audit.
+**Static coverage finding:** Native callers were found for 29 of the 44 documented unified actions. Fifteen action-level gaps remain: `payout.submit` (separate caller status needs clarification), `beneficiaries.list`, `beneficiaries.delete`, `investment.list`, `marketplace.social.quote`, `marketplace.social.refresh`, `betting.orders`, `betting.refresh`, and all seven eSIM actions. Several read operations are presently supplied by legacy dashboard/REST paths instead of their unified action.
 
-- [ ] Exchange: live quote and exchange settlement
-- [ ] Payouts: rate, banks, account resolution, submit
-- [ ] Bank transfer: PIN and server-issued biometric authorization
-- [ ] Internal transfer: PIN and server-issued biometric authorization
-- [ ] Beneficiaries: list/save/delete
-- [ ] Saved recipients: list/delete
-- [ ] Investment: list/create/create-biometric and maturity/withdrawal paths
-- [ ] SMS marketplace: services/price/create/poll/cancel
-- [ ] Social marketplace: catalogue/quote/order/refresh
-- [ ] Utility: countries/product types/operators/variations/purchase
-- [ ] Betting: billers/items/quote/purchase/orders/refresh
-- [ ] eSIM: regions/packages/orders/refresh/buy/top-up packages/top-up
-- [ ] Deposit: current legacy endpoint, provider initiation, status/recovery, crypto wallet/address
-- [ ] Dashboard/profile, transaction history, rates and account settings
-- [ ] Admin endpoints: role gating, each action, and server-side audit trail
+## Legacy endpoints and direct Supabase paths (keep separate from unified parity)
 
-## Known native integration observations (not end-to-end certified)
+| Path / function | Native usage | Status / review need |
+|---|---|---|
+| `GET /api/native/v1/dashboard` | Dashboard/profile/balance, transactions, investments, beneficiary data, wallet, social orders | Legacy aggregate read; server source scopes data by authenticated user. Audit no-store, response schema and pagination before migrating. |
+| `GET/POST /api/native/v1/admin` | Admin dashboard and admin actions | Legacy admin service; website handler verifies session and `has_role`. Review every action and server-side audit/authorization; native caller response/error handling still needs runtime review. |
+| `GET/POST /api/native/v1/deposit` | Deposit config, rates, request creation, checkout/transfer setup, payment checks, virtual account, Bridge, crypto wallet and sync | Legacy deposit API; ownership checks visible for pending transaction references. Inspect status/recovery, no-store, idempotency, and provider reconciliation before migration. Do not test charges live. |
+| `POST /api/native/v1/signup` | OTP send/verify | Legacy signup API; website source has cooldown, attempt/expiry checks and server-side account creation. Native integration is present. |
+| Supabase REST `/rest/v1/rpc/set_signup_pin` | Signup PIN setup | Legacy RPC; authenticated. |
+| Supabase REST `/rest/v1/rpc/referral_count` | Referral count | Legacy RPC; authenticated. |
+| Supabase REST `/rest/v1/rpc/create_payment_authorization` | Server-issued payment authorization ID for native biometrics | Legacy RPC; verify purpose/detail binding, expiry, replay prevention and single-use semantics server-side. |
+| Supabase Edge Function `native-biometric-payments` | Device registration, challenge creation and signature verification | Direct authenticated Edge Function. Server challenge/signature verification is present in native flow; runtime/device tests remain pending. |
+| Supabase REST `/rest/v1/rpc/withdraw_investment` | Matured investment payout | Legacy RPC; ownership, maturity, PIN, replay and result reconciliation must be reviewed server-side. |
+| Supabase REST `/rest/v1/rpc/exchange_currencies` and `exchange_currencies_passkey` | Exchange settlement | Legacy RPCs; cached-rate validation and authorization-ID path must remain server-enforced. |
+| Supabase REST `stablecoin_balances`, `bidex_balances` | Exchange balance read | User-scoped REST reads; confirm RLS and stale/empty/error behavior. |
+| Supabase REST `fx_rates` | Account and payout currency rates | Legacy read path; verify RLS and no-store. |
+| Supabase REST `sms_orders` | SMS order list | Legacy read path; verify RLS, no-store and pagination. |
+| Supabase REST `profiles` PATCH | Biometrics setting and email profile update | Direct authenticated write; verify RLS and consistent Auth/profile email change. |
+| Supabase Auth `/auth/v1/user` PUT | Password/email update | Direct authenticated Auth API. |
+| Supabase RPC `verify_pin`, `email_taken` | PIN verification and email change | Legacy RPCs; review rate limiting, error handling and RLS/security-definer behavior. |
 
-- `SupabaseRepository.callNativeApi()` uses the unified authenticated API contract.
-- Existing native read smoke-check and incomplete-request validation methods are present.
-- Transfer and investment create actions were previously wired to unified API.
-- Some features still use legacy `/api/native/v1/*` endpoints or direct Supabase REST/RPC calls; these must be mapped and reviewed rather than assumed migrated.
-- Deposit currently uses `/api/native/v1/deposit`; migration must preserve provider/server security and payment-status recovery.
-- Admin and dashboard are legacy endpoint paths at present.
-- MainActivity contains website-open fallbacks for selected services and forgot-password. Audit all such fallbacks and replace service functionality with native APIs/screens where the backend contract supports it. External provider checkout/KYC/terms URLs may remain intentional hand-offs and must be clearly classified—not treated as feature-page redirects.
+## Auth, transport, recovery, and payment-security review
 
-## Website redirect elimination checklist
+- Unified API transport in `callNativeApi()` uses a 20-second connect timeout, 60-second read timeout, Bearer token, request `Cache-Control: no-store`, and `disconnect()` in `finally`. It normalizes array results into a `result` key and propagates server errors.
+- The Supabase SDK is used for sign-in/session access. Automatic token refresh behavior and refresh recovery across the manually constructed HTTP calls have **not** been device-tested in this run.
+- Request cancellation is not explicitly wired to disconnect blocking HTTP calls; retry policy and duplicate-submit behavior need a focused audit. Do not automatically retry charge/purchase actions without server idempotency/reconciliation.
+- The request header is not proof that every legacy endpoint's response is non-cacheable. Unified route response is documented as no-store; dashboard/admin/deposit/signup response headers and cache behavior remain to be checked.
+- Safe read checks and incomplete-payment preflight functions are present in `SupabaseRepository.kt` and are exposed on the native Security screen. **They were not executed in this run.** The current preflight marks any HTTP 400/422 as a rejection; that alone does not prove a request failed at the intended validator before downstream/provider processing. Improve validator-specific evidence before treating those results as certified.
+- Payment authorization must remain server-verified PIN or server-issued biometric authorization. A local biometric prompt alone is not sufficient. No live financial charges were attempted.
 
-- [ ] Inventory every `openUrl`, `Intent.ACTION_VIEW`, website route and generic fallback in native code.
-- [ ] Classify as native feature, external checkout/identity provider, support/contact, or intentional external link.
-- [ ] Remove website route redirects for BIDEX feature pages; implement native UI plus authenticated API calls.
-- [ ] Confirm native screens never depend on loading the website or a WebView.
-- [ ] Verify session refresh, request timeout, cancellation, retry/idempotency, error parsing, offline state and no-store handling.
-- [ ] Verify user-scoped access and server-side authorization for every endpoint.
-- [ ] Keep privileged provider keys and REST service-role keys off-device.
-- [ ] Test build, emulator, real device, and financial flows in provider sandbox; report tests honestly.
+## Website-feature redirect / external hand-off audit
 
-## Working rules
+| Native code reference | Classification | Action |
+|---|---|---|
+| `MainActivity.kt:224` and `:1082` (`/forgot-password`) | BIDEX feature-page redirect | Outstanding. Replace with native recovery flow and safe recovery-link/session handling; do not redirect to website. |
+| `MainActivity.kt:2223` generic fallback to `https://app.bidexbank.com + pagePath` | BIDEX feature-page redirect | Outstanding. Remove fallback hand-off and implement native screens/API for supported features; keep unimplemented features inside the app with explicit status. |
+| `MainActivity.kt:4970` Flutterwave checkout link | Intentional external payment-provider hand-off | Keep; validate/allowlist the provider URL returned by server, then reconcile status natively. |
+| `MainActivity.kt:4904–4905` Bridge terms/KYC links | Intentional external identity/terms hand-off | Keep only as provider-supplied, verified URLs; refresh status natively after return. |
+| `MainActivity.kt:2140`, `:2194–2204` WhatsApp, BIDEX website, Telegram, X, email, Instagram, TikTok | External support/social links | Intentional external links, not core-feature substitutes. |
+| `MainActivity.kt:3065` Sportscore link | External sports-data provider link | Intentional attribution/provider link. |
+| `MainActivity.kt:2777`, `:2813`, `:2865` Sportscore API requests | External sports-data API | Direct native data reads; verify rate limits, timeout, error and attribution. |
+| `MainActivity.kt:732` offline reachability probe | Connectivity check | Not a feature redirect; review its timeout and cancellation. |
+| `MainActivity.kt:935` login-logo remote image | Remote branding asset | Not a feature redirect. |
 
-Inspect both source repos to compare contracts, but commit conversion changes only to this Android repository. Do not alter the website repo as part of this task, and do not use GitHub Actions/workflows to apply code changes. Do not mark endpoint checks complete without evidence.
+**No WebView was found in the inspected native source.** The redirect audit is source-level and should be repeated as new routes are added.
+
+## Endpoint-by-endpoint test checklist (evidence required before marking complete)
+
+- [ ] Auth/session refresh, expired-session response, sign-out, password recovery, OTP cooldown/attempt/expiry, signup PIN recovery
+- [ ] Dashboard/profile, USD balance, history pagination, empty/error/offline, no-store
+- [ ] Exchange balance read, fresh rate, settlement, PIN/biometric authorization, precision, reconciliation
+- [ ] Deposit: create reference, NGN transfer, provider checkout, crypto wallet/sync, virtual account, pending status/recovery, duplicate callback handling (sandbox only)
+- [ ] Bank payout: rate/banks/account resolution, PIN debit, biometric authorization, provider dispatch/status/recovery, beneficiary save/list/delete
+- [ ] BIDEX transfer: PIN/biometric, saved recipients, ownership, outcome reconciliation
+- [ ] Investments: list/create, PIN/biometric, maturity/withdrawal lifecycle, duplicate protection
+- [ ] SMS: catalogue/pricing, reservation, polling, cancel/refund, ownership, idempotency
+- [ ] Social: catalogue/quote/order/status refresh, refund/reconciliation, ownership
+- [ ] Utility: catalogue/variations, price verification, PIN/biometric authorization, provider reconciliation/refund
+- [ ] Betting: biller/items/quote, PIN/biometric, reserve/dispatch/refund/status, orders/refresh
+- [ ] eSIM: regions/packages/orders/refresh/buy/top-up packages/top-up, ownership, price verification, refunds
+- [ ] Admin: role-gated reads, each action, validation, server audit trail
+- [ ] Push: permission state, token registration, account binding, sign-out cleanup, notification deep-link handling
+- [ ] All `openUrl` / `ACTION_VIEW` destinations re-audited and classified
+- [ ] Static/build tests and genuine emulator/device tests; sandbox-only payment/provider tests
+
+## Run result and next gap
+
+- **Completed this run:** compared Android repository API callers and legacy paths with the website contract and unified handler; classified redirects; updated this matrix with static evidence and unverified status.
+- **Not completed:** authenticated read checks/preflights, provider sandbox/device/build tests, full ownership/schema audit of every delegated server function, or endpoint parity.
+- **Next priority:** implement a native eSIM screen and direct integration for the seven documented `esim.*` actions, then wire navigation, order refresh/top-up and safe PIN price confirmation. This is the most obvious service gap because the website API contract is present but the native app currently has no eSIM screen/action caller.
+- Continue with the remaining missing action callers and legacy endpoint migration after eSIM; do not mark any row verified until test evidence is captured.
