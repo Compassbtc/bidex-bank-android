@@ -104,3 +104,22 @@
 - **Not completed:** authenticated read checks/preflights, provider sandbox/device/build tests, full ownership/schema audit of every delegated server function, or endpoint parity.
 - **Next priority:** implement a native eSIM screen and direct integration for the seven documented `esim.*` actions, then wire navigation, order refresh/top-up and safe PIN price confirmation. This is the most obvious service gap because the website API contract is present but the native app currently has no eSIM screen/action caller.
 - Continue with the remaining missing action callers and legacy endpoint migration after eSIM; do not mark any row verified until test evidence is captured.
+
+
+## Website feature usage comparison (source-level)
+
+| Website feature route | Website usage found | Native comparison / remaining parity work |
+|---|---|---|
+| `src/routes/_authenticated/home.tsx`, `history.tsx` | Profile, transactions and investments query hooks; Home reads recent transaction/investment data. | Android dashboard uses the legacy aggregate `/api/native/v1/dashboard`; verify history pagination and reconcile list-action vs dashboard data. |
+| `deposit.tsx` | Reads rates/settings and calls Flutterwave verify/check/rate/initiate, virtual account, Bridge account and Solana-wallet functions; crypto sync hook. | Native legacy `/api/native/v1/deposit` provides related actions. Confirm the native route covers the full website lifecycle, provider callback reconciliation and cache policy before migrating. |
+| `transfer.tsx` | Reads FX/beneficiary data, resolves accounts, calls payout-provider functions and PIN/passkey authorization RPCs. | Native `transfer.bank` / `transfer.bank-biometric` route wraps debit and provider dispatch. Audit provider outcome reconciliation, beneficiary CRUD parity and whether the separate `payout.submit` action is redundant. |
+| `investment.tsx` | `subscribe_investment` and passkey variant; `withdraw_investment` and passkey variant. | Native creation (PIN/biometric) is present; matured withdrawal is PIN-only via legacy RPC. Native biometric withdrawal and lifecycle parity remain unverified. |
+| `marketplace.tsx` | Authenticated server functions for SMS catalogue/pricing/create/poll/cancel and social catalogue/order; order-history reads. | Native SMS actions are integrated; SMS history is a direct REST read. Social quote/refresh actions and status history need parity work. |
+| `utility.tsx` | VTpass catalogue/variation/purchase server functions, PIN and passkey authorization flows, price validation. | Native unified actions for countries/product types/operators/variations/purchase are called; confirm server price reconciliation and outcome/refund recovery. |
+| `sports.tsx` | Live-score view plus betting feature flows. Betting server functions support biller/items/quote/purchase/orders/refresh. | Native live-score fetch is direct Sportscore API; betting calls billers/items/quote/purchase, but native order history and refresh action callers are missing. |
+| `flight.tsx` | Exchange balances, fresh quote and exchange RPC; withdrawal UI explicitly reports that withdrawal is not connected to a live payout service. | Native exchange reads/settlement are present; do not treat the exchange-withdrawal UI as a completed live feature. |
+| `security.tsx` | Supabase Auth update flows, PIN RPC, email checks, native biometric/passkey handling and profile updates. | Native security code uses equivalent direct Auth/RPC/Edge Function paths; review session refresh, email/profile consistency and biometric device lifecycle. |
+| `admin.tsx` | Role-gated admin data and actions through Supabase/admin server functions/RPCs. | Android uses the legacy `/api/native/v1/admin`; its authorization and each action need full verification, not just static route presence. |
+| eSIM server functions | `src/lib/esim.functions.ts` exposes regions, packages, owned orders, refresh, buy and top-up actions. No dedicated eSIM route file was found in the current website route tree. | Unified server API exposes all seven eSIM actions, but Android has no native eSIM screen or caller. |
+
+This is a static comparison of route/function source, not a functional parity or security certification. Delegated server-function validation, database/RPC policies and provider sandbox behavior still require separate verification.
