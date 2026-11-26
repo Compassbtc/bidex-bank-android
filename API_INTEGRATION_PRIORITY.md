@@ -113,7 +113,8 @@
 - [Home tile and native route wiring](https://github.com/Compassbtc/bidex-bank-android./commit/90303470f1a8cab462bbb0109a4520e97af37e59) — `MainActivity.kt`.
 - [Native betting order history/status callers](https://github.com/Compassbtc/bidex-bank-android./commit/ba4a89b6e17d61aa81115ec28f8a650c48007597) — `NativeBettingScreen` actions.
 - [Clarify saved-status reload label](https://github.com/Compassbtc/bidex-bank-android./commit/9f731a690bb408a42c3303070d7568b999da3de6) — no claim of provider reconciliation.
-- [Coverage matrix update](https://github.com/Compassbtc/bidex-bank-android./commit/0cf79e0f7cac82e244da2647b868b0abe25cd8d8) — prior static coverage baseline.
+- [eSIM evidence and test limitations recorded](https://github.com/Compassbtc/bidex-bank-android./commit/1566dbe327d56ceff118a39f6e7cbc981cd202fa) — prior matrix revision.
+- [Latest action coverage and betting parity update](https://github.com/Compassbtc/bidex-bank-android./commit/011378ecee6d5fd85e95b4ba169f224b62600c41) — current 38/44 static coverage.
 
 The commit objects were fetched and their diffs inspected. These commits establish source changes only. No Gradle build, emulator/device test, authenticated API session, or provider sandbox test was available; do not treat the eSIM implementation or endpoint parity as verified at runtime.
 
