@@ -106,6 +106,14 @@
 - **Next priority:** integrate the missing social quote and order-refresh callers and the betting order/refresh callers, while reconciling beneficiary CRUD and investment-list action gaps. Then continue the legacy dashboard/deposit/admin migrations and remaining redirect removal. Do not mark any row verified until test evidence is captured.
 
 
+## Evidence commits (2026-11-26)
+
+- [Native eSIM screen and lifecycle actions](https://github.com/Compassbtc/bidex-bank-android./commit/1b87ebf9ea4b9bd7dfd450edf6fc8823ccb69208) — `NativeEsimScreen.kt`.
+- [Home tile and native route wiring](https://github.com/Compassbtc/bidex-bank-android./commit/90303470f1a8cab462bbb0109a4520e97af37e59) — `MainActivity.kt`.
+- [Coverage matrix update](https://github.com/Compassbtc/bidex-bank-android./commit/0cf79e0f7cac82e244da2647b868b0abe25cd8d8) — static action coverage and remaining gaps.
+
+The commit objects were fetched and their diffs inspected. These commits establish source changes only. No Gradle build, emulator/device test, authenticated API session, or provider sandbox test was available; do not treat the eSIM implementation or endpoint parity as verified at runtime.
+
 ## Website feature usage comparison (source-level)
 
 | Website feature route | Website usage found | Native comparison / remaining parity work |
