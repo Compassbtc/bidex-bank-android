@@ -1,0 +1,1 @@
+# BIDEX Android app: code shrinking is disabled for release builds.
