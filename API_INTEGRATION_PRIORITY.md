@@ -1,6 +1,6 @@
 # Native API Integration Priority Audit
 
-**Audit date:** 2026-11-25  
+**Audit date:** 2026-11-26  
 **Target:** Native Kotlin/Jetpack Compose Android app, this repository's `main` branch only.  
 **Website reference:** `Compassbtc/bidex-bank` (read-only; no web-repository edits).  
 **Audit approach:** Static source comparison. No signed-in Android session was available for live API tests in this run; items below are not runtime-certified.
@@ -29,9 +29,9 @@
 | Social marketplace | `marketplace.social.catalogue`, `marketplace.social.quote`, `marketplace.social.order`, `marketplace.social.refresh` | Catalogue and order are called. Quote and refresh action are not called. Social-order history is supplied by legacy dashboard data. |
 | Utility | `utility.countries`, `utility.product-types`, `utility.operators`, `utility.variations`, `utility.purchase` | All five are called from native utility screen; PIN and server-authorization-ID purchase paths are present. |
 | Betting | `betting.billers`, `betting.items`, `betting.quote`, `betting.purchase`, `betting.orders`, `betting.refresh` | Billers/items/quote/purchase are called, including PIN and biometric authorization. Orders and refresh are not called from native UI. |
-| eSIM | `esim.regions`, `esim.packages`, `esim.orders`, `esim.refresh`, `esim.buy`, `esim.topup-packages`, `esim.topup` | No eSIM action caller or native eSIM screen found in `MainActivity.kt`. The server contract and website functions exist. This is the largest native service gap. |
+| eSIM | `esim.regions`, `esim.packages`, `esim.orders`, `esim.refresh`, `esim.buy`, `esim.topup-packages`, `esim.topup` | **Native caller implemented** in `NativeEsimScreen.kt`, reached from a Home E-SIM tile and `SecondaryScreen`. Region catalogue, package catalogue, owned orders, manual status refresh, owned-ICCID top-up package lookup, PIN-confirmed buy/top-up and dashboard refresh are wired. Static-only; build/device/sandbox tests remain pending. eSIM purchase contract is PIN-based and does not expose biometric authorization. |
 
-**Static coverage finding:** Native callers were found for 29 of the 44 documented unified actions. Fifteen action-level gaps remain: `payout.submit` (separate caller status needs clarification), `beneficiaries.list`, `beneficiaries.delete`, `investment.list`, `marketplace.social.quote`, `marketplace.social.refresh`, `betting.orders`, `betting.refresh`, and all seven eSIM actions. Several read operations are presently supplied by legacy dashboard/REST paths instead of their unified action.
+**Static coverage finding (2026-11-26):** Native callers were found for 36 of the 44 documented unified actions after adding the seven eSIM actions. Eight action-level gaps remain: `payout.submit` (separate caller status needs clarification), `beneficiaries.list`, `beneficiaries.delete`, `investment.list`, `marketplace.social.quote`, `marketplace.social.refresh`, `betting.orders`, and `betting.refresh`. Several read operations are presently supplied by legacy dashboard/REST paths instead of their unified action. This count is static source coverage only, not runtime verification.
 
 ## Legacy endpoints and direct Supabase paths (keep separate from unified parity)
 
@@ -68,7 +68,7 @@
 | Native code reference | Classification | Action |
 |---|---|---|
 | `MainActivity.kt:224` and `:1082` (`/forgot-password`) | BIDEX feature-page redirect | Outstanding. Replace with native recovery flow and safe recovery-link/session handling; do not redirect to website. |
-| `MainActivity.kt:2223` generic fallback to `https://app.bidexbank.com + pagePath` | BIDEX feature-page redirect | Outstanding. Remove fallback hand-off and implement native screens/API for supported features; keep unimplemented features inside the app with explicit status. |
+| `MainActivity.kt` generic fallback to `https://app.bidexbank.com + pagePath` | BIDEX feature-page redirect | Still outstanding for unmatched feature titles. The newly added E-SIM route is handled natively before this fallback. Remove the fallback entirely as remaining features are implemented. |
 | `MainActivity.kt:4970` Flutterwave checkout link | Intentional external payment-provider hand-off | Keep; validate/allowlist the provider URL returned by server, then reconcile status natively. |
 | `MainActivity.kt:4904–4905` Bridge terms/KYC links | Intentional external identity/terms hand-off | Keep only as provider-supplied, verified URLs; refresh status natively after return. |
 | `MainActivity.kt:2140`, `:2194–2204` WhatsApp, BIDEX website, Telegram, X, email, Instagram, TikTok | External support/social links | Intentional external links, not core-feature substitutes. |
@@ -102,8 +102,8 @@
 
 - **Completed this run:** compared Android repository API callers and legacy paths with the website contract and unified handler; classified redirects; updated this matrix with static evidence and unverified status.
 - **Not completed:** authenticated read checks/preflights, provider sandbox/device/build tests, full ownership/schema audit of every delegated server function, or endpoint parity.
-- **Next priority:** implement a native eSIM screen and direct integration for the seven documented `esim.*` actions, then wire navigation, order refresh/top-up and safe PIN price confirmation. This is the most obvious service gap because the website API contract is present but the native app currently has no eSIM screen/action caller.
-- Continue with the remaining missing action callers and legacy endpoint migration after eSIM; do not mark any row verified until test evidence is captured.
+- **Completed this run (static source integration):** added `NativeEsimScreen.kt`, a Home E-SIM tile, and a native `SecondaryScreen` route. The screen calls all seven documented eSIM actions: region/package catalogue, owned orders, order status refresh, owned-ICCID top-up packages, buy and top-up. PIN-confirmed purchase sends the server-displayed `expectedUsd`; the backend re-reads the price and checks ownership/transaction PIN. After successful order responses, it reloads the order list and dashboard. The implementation has not been built or exercised on a device and is not marked runtime-complete.
+- **Next priority:** integrate the missing social quote and order-refresh callers and the betting order/refresh callers, while reconciling beneficiary CRUD and investment-list action gaps. Then continue the legacy dashboard/deposit/admin migrations and remaining redirect removal. Do not mark any row verified until test evidence is captured.
 
 
 ## Website feature usage comparison (source-level)
