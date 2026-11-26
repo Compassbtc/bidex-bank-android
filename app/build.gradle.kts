@@ -34,6 +34,7 @@ android {
     sourceSets {
         getByName("main") {
             java.srcDirs("../")
+            java.include("*.kt")
             res.srcDirs("src/main/res")
             manifest.srcFile("src/main/AndroidManifest.xml")
         }
