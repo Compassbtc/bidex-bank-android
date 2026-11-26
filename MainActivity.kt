@@ -2485,6 +2485,23 @@ private fun NativeBettingScreen(profile: BidexProfile, onRefresh: (BidexDashboar
     var itemMenu by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
     var succeeded by remember { mutableStateOf(false) }
+    var bettingOrders by remember { mutableStateOf<List<org.json.JSONObject>>(emptyList()) }
+    var bettingOrdersLoading by remember { mutableStateOf(false) }
+    var bettingOrderMessage by remember { mutableStateOf("") }
+
+    suspend fun loadBettingOrders() {
+        bettingOrdersLoading = true
+        try {
+            val result = SupabaseRepository.callNativeApi("betting.orders")
+            val array = result.optJSONArray("result")
+            bettingOrders = if (array == null) emptyList() else (0 until array.length()).mapNotNull { array.optJSONObject(it) }
+            bettingOrderMessage = ""
+        } catch (cause: Throwable) {
+            bettingOrderMessage = cause.message ?: "Betting order history could not be loaded."
+        } finally {
+            bettingOrdersLoading = false
+        }
+    }
 
     val selectedBiller = billers.firstOrNull { it.optString("biller_id") == billerId }
     val selectedItem = items.firstOrNull { it.optString("item_id") == itemId }
@@ -2502,6 +2519,7 @@ private fun NativeBettingScreen(profile: BidexProfile, onRefresh: (BidexDashboar
                 message = it.message ?: "Marketplace account/order refresh failed."
                 success = false
             }
+        loadBettingOrders()
     }
 
     fun clearQuote() {
@@ -2520,6 +2538,7 @@ private fun NativeBettingScreen(profile: BidexProfile, onRefresh: (BidexDashboar
                     ?: billers.firstOrNull()?.optString("biller_id").orEmpty()
             }
             .onFailure { message = it.message ?: "Betting providers could not be loaded." }
+        loadBettingOrders()
         loading = false
     }
 
@@ -2753,6 +2772,39 @@ private fun NativeBettingScreen(profile: BidexProfile, onRefresh: (BidexDashboar
             }
         }
         if (message.isNotBlank()) Text(message, color = if (succeeded) Color(0xFF14532D) else Color(0xFFB00020), fontSize = 12.sp)
+        Text("MY BETTING ORDERS", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            if (bettingOrdersLoading) CircularProgressIndicator(color = Ink, modifier = Modifier.size(18.dp))
+            Text("REFRESH HISTORY", color = Ink, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.clickable(enabled = !bettingOrdersLoading && !busy) { scope.launch { loadBettingOrders() } }.padding(vertical = 6.dp))
+        }
+        if (!bettingOrdersLoading && bettingOrders.isEmpty()) Text("No betting orders yet.", color = Muted, fontSize = 12.sp)
+        bettingOrders.take(20).forEach { order ->
+            Column(Modifier.fillMaxWidth().border(1.dp, Rule, RoundedCornerShape(6.dp)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text(order.optString("biller_name").ifBlank { "Betting provider" }, color = Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                Text(order.optString("account_name").ifBlank { order.optString("account") }, color = Muted, fontSize = 11.sp)
+                Text("₦" + NumberFormat.getNumberInstance(Locale.US).format(order.optDouble("amount_ngn")) + " · " + order.optString("status").uppercase(),
+                    color = Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                Text(NumberFormat.getCurrencyInstance(Locale.US).format(order.optDouble("charged_usd")), color = Muted, fontSize = 11.sp)
+                Button(onClick = {
+                    if (!busy) {
+                        busy = true
+                        scope.launch {
+                            try {
+                                val result = SupabaseRepository.callNativeApi("betting.refresh", org.json.JSONObject().put("id", order.optString("id")))
+                                loadBettingOrders()
+                                bettingOrderMessage = "Status: " + result.optString("status").ifBlank { "refreshed" }
+                            } catch (cause: Throwable) {
+                                bettingOrderMessage = cause.message ?: "Order status could not be refreshed."
+                            } finally { busy = false }
+                        }
+                    }
+                }, enabled = !busy, colors = ButtonDefaults.buttonColors(containerColor = Ink, contentColor = Paper)) {
+                    Text("REFRESH ORDER STATUS")
+                }
+            }
+        }
+        if (bettingOrderMessage.isNotBlank()) Text(bettingOrderMessage, color = Muted, fontSize = 11.sp)
     }
 }
 
