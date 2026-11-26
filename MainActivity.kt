@@ -2800,7 +2800,7 @@ private fun NativeBettingScreen(profile: BidexProfile, onRefresh: (BidexDashboar
                         }
                     }
                 }, enabled = !busy, colors = ButtonDefaults.buttonColors(containerColor = Ink, contentColor = Paper)) {
-                    Text("REFRESH ORDER STATUS")
+                    Text("RELOAD SAVED STATUS")
                 }
             }
         }
