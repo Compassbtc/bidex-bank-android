@@ -1371,7 +1371,8 @@ private fun ColumnScope.HomeScreen(profile: BidexProfile, transactions: List<Bid
             Triple("Investment", "⌁", "Investment"),
             Triple("Marketplace", "▦", "Marketplace"),
             Triple("Utility", "▣", "Utility"),
-            Triple("Football", "⚽", "Sports")
+            Triple("Football", "⚽", "Sports"),
+            Triple("E-SIM", "⌁", "E-SIM")
         )
         Column(
             modifier = Modifier.offset(y = (-20).dp).padding(horizontal = 20.dp),
@@ -1870,6 +1871,7 @@ private fun ColumnScope.SecondaryScreen(
         "Exchange" -> "/flight"
         "Marketplace" -> "/marketplace"
         "Utility" -> "/utility"
+        "E-SIM" -> "/esim"
         "Sports" -> "/sports"
         "History" -> "/history"
         "Socials" -> "/socials"
@@ -2214,6 +2216,7 @@ private fun ColumnScope.SecondaryScreen(
                 }
             }
             "Utility" -> NativeUtilityScreen(profile, onRefresh, voiceSubTab)
+            "E-SIM" -> NativeEsimScreen(profile, onRefresh)
             "Marketplace" -> NativeMarketplaceScreen(profile, socialOrders, onRefresh, voiceSubTab)
             else -> {
                 Text("Continue to this service through your secure BIDEX account. Native payment flows are being connected in stages.",
