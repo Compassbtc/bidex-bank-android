@@ -19,8 +19,6 @@ android {
 
     buildTypes {
         debug {
-            applicationIdSuffix = ".debug"
-            versionNameSuffix = "-debug"
         }
         release {
             isMinifyEnabled = false
@@ -36,6 +34,7 @@ android {
     sourceSets {
         getByName("main") {
             java.srcDirs("../")
+            java.exclude("app/**", ".gradle/**", "build/**")
             res.srcDirs("src/main/res")
             manifest.srcFile("src/main/AndroidManifest.xml")
         }
