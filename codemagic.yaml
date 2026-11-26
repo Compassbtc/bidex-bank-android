@@ -1,21 +1,22 @@
 workflows:
   bidex-android-apk:
     name: BIDEX Native Android APK
-    max_build_duration: 60
+    max_build_duration: 90
     instance_type: mac_mini_m2
 
     scripts:
-      - name: Check Android project files
+      - name: Prepare Gradle wrapper
         script: |
-          if [ ! -f gradlew ]; then
-            echo "Gradle wrapper (gradlew) not found at repository root."
-            echo "This repository currently needs its Android Gradle project structure before an APK can be built."
-            exit 1
+          if ! command -v gradle >/dev/null 2>&1; then
+            brew install gradle
           fi
-          chmod +x gradlew
+          gradle wrapper --gradle-version 8.9
+          chmod +x ./gradlew
+
       - name: Build debug APK
         script: |
-          ./gradlew assembleDebug
+          ./gradlew --no-daemon clean assembleDebug
 
     artifacts:
-      - "**/build/outputs/apk/**/*.apk"
+      - "app/build/outputs/apk/debug/*.apk"
+      - "app/build/outputs/apk/**/*.apk"
