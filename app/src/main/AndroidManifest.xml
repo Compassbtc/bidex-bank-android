@@ -9,7 +9,7 @@
 
     <application
         android:allowBackup="false"
-        android:label="BIDEX BANK"
+        android:label="Bidex App"
         android:usesCleartextTraffic="false"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
         <activity
