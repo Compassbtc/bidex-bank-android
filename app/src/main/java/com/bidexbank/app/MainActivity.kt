@@ -110,11 +110,11 @@ import java.text.NumberFormat
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
 
-private val Ink = Color(0xFF000000)
-private val Paper = Color(0xFFFFFFFF)
-private val Muted = Color(0xFF777777)
-private val Rule = Color(0xFFE7E7E7)
-private val Soft = Color(0xFFF5F5F5)
+private val Ink = Color(0xFF000000) // Web: --foreground
+private val Paper = Color(0xFFFFFFFF) // Web: --background
+private val Muted = Color(0xFF5C5C5C) // Web: muted-foreground, oklch(0.44 0 0)
+private val Rule = Color(0xFFDEDEDE) // Web: border, black at 12%
+private val Soft = Color(0xFFF0F0F0) // Web: secondary/muted, oklch(0.96 0 0)
 
 private enum class AppTab(val label: String, val glyph: String) {
     Home("Home", "⌂"),
