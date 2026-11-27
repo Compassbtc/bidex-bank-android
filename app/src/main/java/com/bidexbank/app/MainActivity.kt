@@ -115,6 +115,8 @@ private val Paper = Color(0xFFFFFFFF) // Web: --background
 private val Muted = Color(0xFF5C5C5C) // Web: muted-foreground, oklch(0.44 0 0)
 private val Rule = Color(0xFFDEDEDE) // Web: border, black at 12%
 private val Soft = Color(0xFFF0F0F0) // Web: secondary/muted, oklch(0.96 0 0)
+private val BrandGreen = Color(0xFF14532D) // Web: --primary / --brand
+private val BrandPanel = Color(0xFF052E16) // Web: dashboard balance and dark account panels
 
 private enum class AppTab(val label: String, val glyph: String) {
     Home("Home", "⌂"),
@@ -1060,7 +1062,7 @@ private fun LoginScreen(
                     colors = ButtonDefaults.buttonColors(
                         containerColor = Ink,
                         contentColor = Paper,
-                        disabledContainerColor = Color(0xFF777777),
+                        disabledContainerColor = Muted,
                         disabledContentColor = Paper
                     )
                 ) {
@@ -1314,7 +1316,7 @@ private fun ColumnScope.HomeScreen(profile: BidexProfile, transactions: List<Bid
                 .fillMaxWidth()
                 .padding(horizontal = 12.dp)
                 .clip(RoundedCornerShape(8.dp))
-                .background(Color(0xFF052E16))
+                .background(BrandPanel)
                 .padding(start = 20.dp, top = 25.dp, end = 20.dp, bottom = 23.dp)
         ) {
             Column(modifier = Modifier.fillMaxWidth()) {
@@ -1399,7 +1401,7 @@ private fun ColumnScope.HomeScreen(profile: BidexProfile, transactions: List<Bid
                 .padding(horizontal = 20.dp)
                 .clickable { onAction("Exchange") }
                 .padding(vertical = 8.dp),
-            color = Color(0xFF14532D),
+            color = BrandGreen,
             fontSize = 11.sp,
             fontWeight = FontWeight.Bold,
             letterSpacing = 0.5.sp
@@ -1787,7 +1789,7 @@ private fun ActionTile(label: String, glyph: String, modifier: Modifier = Modifi
             modifier = Modifier
                 .size(40.dp)
                 .clip(RoundedCornerShape(11.dp))
-                .background(if (highlight) Color(0xFF14532D) else Ink),
+                .background(if (highlight) BrandGreen else Ink),
             contentAlignment = Alignment.Center
         ) {
             Text(glyph, color = Paper, fontSize = 23.sp, fontWeight = FontWeight.Medium)
@@ -1888,7 +1890,7 @@ private fun ColumnScope.SecondaryScreen(
     ) {
         Spacer(Modifier.height(if (title == "Account") 20.dp else 6.dp))
         if (title != "Account") {
-            Text(title.uppercase(), color = Color(0xFF14532D), fontSize = 24.sp, fontWeight = FontWeight.Black, letterSpacing = (-0.6).sp)
+            Text(title.uppercase(), color = BrandGreen, fontSize = 24.sp, fontWeight = FontWeight.Black, letterSpacing = (-0.6).sp)
             when (title) {
                 "Deposit" -> Text("Fund your USD balance, with fiat and crypto.", color = Muted, fontSize = 14.sp, modifier = Modifier.padding(top = 4.dp))
                 "Exchange" -> Text("Convert between your BIDEX account balances.", color = Muted, fontSize = 14.sp, modifier = Modifier.padding(top = 4.dp))
@@ -1937,7 +1939,7 @@ private fun ColumnScope.SecondaryScreen(
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Text("Amount (USD)", color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                     Text("MAX  " + NumberFormat.getCurrencyInstance(Locale.US).format(profile.balance),
-                        color = Color(0xFF14532D), fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                        color = BrandGreen, fontSize = 12.sp, fontWeight = FontWeight.Bold,
                         modifier = Modifier.clickable { investmentAmount = String.format(Locale.US, "%.2f", profile.balance) }.padding(vertical = 6.dp))
                 }
                 OutlinedTextField(
@@ -2108,14 +2110,14 @@ private fun ColumnScope.SecondaryScreen(
                 Row(Modifier.fillMaxWidth().padding(bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf("ACCOUNT", "RATES").forEach { tab ->
                         Box(Modifier.weight(1f).clip(RoundedCornerShape(5.dp))
-                            .background(if (accountSection == tab) Color(0xFF14532D) else Soft)
+                            .background(if (accountSection == tab) BrandGreen else Soft)
                             .clickable { accountSection = tab }.padding(vertical = 11.dp), contentAlignment = Alignment.Center) {
                             Text(tab, color = if (accountSection == tab) Paper else Ink, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
                 if (accountSection == "ACCOUNT") {
-                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFF052E16)).padding(28.dp)) {
+                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(BrandPanel).padding(28.dp)) {
                         Text("Account Holder", color = Color(0xCCFFFFFF), fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
                         Text(profile.fullName.ifBlank { "—" }, color = Paper, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
                         Text(profile.email.ifBlank { "—" }, color = Color(0xCCFFFFFF), fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
@@ -2151,7 +2153,7 @@ private fun ColumnScope.SecondaryScreen(
                         }
                     }
                     Spacer(Modifier.height(16.dp))
-                    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color(0xFF052E16)).padding(16.dp)) {
+                    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(BrandPanel).padding(16.dp)) {
                         Button(onClick = onSignOut, modifier = Modifier.fillMaxWidth(),
                             colors = ButtonDefaults.buttonColors(containerColor = Paper, contentColor = Ink)) { Text("Sign out", fontSize = 15.sp) }
                     }
@@ -2213,7 +2215,7 @@ private fun ColumnScope.SecondaryScreen(
                                 Text(label, color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                                 Text(handle, color = Muted, fontSize = 12.sp, fontFamily = FontFamily.Monospace)
                             }
-                            Text("OPEN", color = Color(0xFF14532D), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                            Text("OPEN", color = BrandGreen, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                         }
                         if (index < links.lastIndex) Box(Modifier.fillMaxWidth().height(1.dp).background(Rule))
                     }
@@ -2307,7 +2309,7 @@ private fun NativeSecurityScreen(profile: BidexProfile, onRefresh: () -> Unit) {
             apiTestResults.forEach { result ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Text(result.operation, color = Ink, fontSize = 11.sp, modifier = Modifier.weight(1f))
-                    Text(if (result.passed) "PASS" else "FAIL", color = if (result.passed) Color(0xFF14532D) else Color(0xFFB00020), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Text(if (result.passed) "PASS" else "FAIL", color = if (result.passed) BrandGreen else Color(0xFFB00020), fontSize = 10.sp, fontWeight = FontWeight.Bold)
                 }
                 if (!result.passed) Text(result.detail, color = Muted, fontSize = 10.sp)
             }
@@ -2333,7 +2335,7 @@ private fun NativeSecurityScreen(profile: BidexProfile, onRefresh: () -> Unit) {
             paymentPreflightResults.forEach { result ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Text(result.operation, color = Ink, fontSize = 11.sp, modifier = Modifier.weight(1f))
-                    Text(if (result.passed) "REJECTED" else "UNEXPECTED", color = if (result.passed) Color(0xFF14532D) else Color(0xFFB00020), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Text(if (result.passed) "REJECTED" else "UNEXPECTED", color = if (result.passed) BrandGreen else Color(0xFFB00020), fontSize = 10.sp, fontWeight = FontWeight.Bold)
                 }
                 if (!result.passed) Text(result.detail, color = Muted, fontSize = 10.sp)
             }
@@ -2343,7 +2345,7 @@ private fun NativeSecurityScreen(profile: BidexProfile, onRefresh: () -> Unit) {
             Text("Enable Face ID / Biometrics", color = Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
             Text("Use your device fingerprint or face to confirm security changes.", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 5.dp))
             Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(if (biometricEnabled) "ACTIVE" else "OFF", color = if (biometricEnabled) Color(0xFF14532D) else Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text(if (biometricEnabled) "ACTIVE" else "OFF", color = if (biometricEnabled) BrandGreen else Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 androidx.compose.material3.Switch(
                     checked = biometricEnabled,
                     enabled = !busy,
@@ -2427,7 +2429,7 @@ private fun NativeSecurityScreen(profile: BidexProfile, onRefresh: () -> Unit) {
             }
         }
         if (busy) CircularProgressIndicator(color = Ink, modifier = Modifier.size(20.dp))
-        if (message.isNotBlank()) Text(message, color = if (success) Color(0xFF14532D) else Color(0xFFB00020), fontSize = 12.sp)
+        if (message.isNotBlank()) Text(message, color = if (success) BrandGreen else Color(0xFFB00020), fontSize = 12.sp)
     }
 }
 
@@ -2775,7 +2777,7 @@ private fun NativeBettingScreen(profile: BidexProfile, onRefresh: (BidexDashboar
                 ) { Text("AUTHORIZE WITH BIOMETRICS", fontSize = 12.sp, fontWeight = FontWeight.Bold) }
             }
         }
-        if (message.isNotBlank()) Text(message, color = if (succeeded) Color(0xFF14532D) else Color(0xFFB00020), fontSize = 12.sp)
+        if (message.isNotBlank()) Text(message, color = if (succeeded) BrandGreen else Color(0xFFB00020), fontSize = 12.sp)
         Text("MY BETTING ORDERS", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             if (bettingOrdersLoading) CircularProgressIndicator(color = Ink, modifier = Modifier.size(18.dp))
@@ -2970,7 +2972,7 @@ private fun NativeSportsScreen(profile: BidexProfile, onRefresh: (BidexDashboard
             listOf("BETTING", "LIVESCORE").forEach { item ->
                 Box(
                     Modifier.weight(1f).clip(RoundedCornerShape(5.dp))
-                        .background(if (tab == item) Color(0xFF14532D) else Soft)
+                        .background(if (tab == item) BrandGreen else Soft)
                         .clickable { tab = item }
                         .padding(vertical = 11.dp),
                     contentAlignment = Alignment.Center
@@ -2992,7 +2994,7 @@ private fun NativeSportsScreen(profile: BidexProfile, onRefresh: (BidexDashboard
                     color = Soft
                 ) {
                     Column(Modifier.padding(horizontal = 14.dp, vertical = 16.dp)) {
-                        Text(selected.status.uppercase(), color = Color(0xFF14532D), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        Text(selected.status.uppercase(), color = BrandGreen, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                         Spacer(Modifier.height(14.dp))
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -3013,14 +3015,14 @@ private fun NativeSportsScreen(profile: BidexProfile, onRefresh: (BidexDashboard
                 Spacer(Modifier.height(14.dp))
                 when {
                     detailLoading -> Column(Modifier.fillMaxWidth().padding(vertical = 32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        CircularProgressIndicator(color = Color(0xFF14532D), modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
+                        CircularProgressIndicator(color = BrandGreen, modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
                         Spacer(Modifier.height(10.dp))
                         Text("LOADING MATCH DETAILS", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                     }
                     detailError.isNotBlank() -> Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp), color = Soft) {
                         Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(detailError, color = Muted, fontSize = 12.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                            Text("TRY AGAIN", color = Color(0xFF14532D), fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                            Text("TRY AGAIN", color = BrandGreen, fontSize = 11.sp, fontWeight = FontWeight.Bold,
                                 modifier = Modifier.clickable { detailRetry += 1 }.padding(top = 12.dp))
                         }
                     }
@@ -3120,7 +3122,7 @@ private fun NativeSportsScreen(profile: BidexProfile, onRefresh: (BidexDashboard
                     Box(Modifier.fillMaxWidth().height(1.dp).background(Rule))
                 }
                 if (loading) Text("Updating scores…", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 8.dp))
-                Text("SPORTS DATA BY SPORTscore.com", color = Color(0xFF14532D), fontSize = 10.sp,
+                Text("SPORTS DATA BY SPORTscore.com", color = BrandGreen, fontSize = 10.sp,
                     modifier = Modifier.clickable { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://sportscore.com"))) }.padding(top = 10.dp))
             }
             }
@@ -3382,7 +3384,7 @@ private fun NativeTransferScreen(
             listOf("BANK" to "BANK TRANSFER", "INTERNAL" to "BIDEX USER").forEach { (value, label) ->
                 Box(
                     Modifier.weight(1f).clip(RoundedCornerShape(4.dp))
-                        .background(if (tab == value) Color(0xFF14532D) else Color.Transparent)
+                        .background(if (tab == value) BrandGreen else Color.Transparent)
                         .clickable { tab = value; message = ""; succeeded = false }
                         .padding(vertical = 10.dp),
                     contentAlignment = Alignment.Center
@@ -3613,7 +3615,7 @@ private fun NativeTransferScreen(
                         accountNumber.length == 10 && bankCode.isNotBlank() -> "Account verification failed. Check the details."
                         else -> "Enter a 10-digit account number and select the bank."
                     },
-                    color = if (verifiedAccountName.isNotBlank()) Color(0xFF14532D) else Muted,
+                    color = if (verifiedAccountName.isNotBlank()) BrandGreen else Muted,
                     fontSize = 12.sp
                 )
             } else {
@@ -3938,7 +3940,7 @@ private fun NativeMarketplaceScreen(
         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(5.dp)).background(Soft).padding(3.dp)) {
             listOf("SOCIAL" to "SOCIAL MEDIA", "SMS" to "VIRTUAL NUMBER").forEach { (value, label) ->
                 Box(Modifier.weight(1f).clip(RoundedCornerShape(4.dp))
-                    .background(if (tab == value) Color(0xFF14532D) else Color.Transparent)
+                    .background(if (tab == value) BrandGreen else Color.Transparent)
                     .clickable { tab = value; message = ""; success = false }
                     .padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
                     Text(label, color = if (tab == value) Paper else Ink, fontSize = 11.sp, fontWeight = FontWeight.Bold)
@@ -4192,7 +4194,7 @@ private fun NativeMarketplaceScreen(
             }
         }
         if (busy) CircularProgressIndicator(modifier = Modifier.size(18.dp), color = Ink, strokeWidth = 2.dp)
-        if (message.isNotBlank()) Text(message, color = if (success) Color(0xFF14532D) else Color(0xFFB00020), fontSize = 12.sp)
+        if (message.isNotBlank()) Text(message, color = if (success) BrandGreen else Color(0xFFB00020), fontSize = 12.sp)
     }
 }
 
@@ -4303,7 +4305,7 @@ private fun NativeUtilityScreen(profile: BidexProfile, onRefresh: (BidexDashboar
         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(5.dp)).background(Soft).padding(3.dp)) {
             listOf("DATA", "AIRTIME").forEach { value ->
                 Box(Modifier.weight(1f).clip(RoundedCornerShape(4.dp))
-                    .background(if (tab == value) Color(0xFF14532D) else Color.Transparent)
+                    .background(if (tab == value) BrandGreen else Color.Transparent)
                     .clickable { tab = value; typeId = 0; operatorId = ""; variationCode = ""; amount = "" }
                     .padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
                     Text(value, color = if (tab == value) Paper else Ink, fontSize = 12.sp, fontWeight = FontWeight.Bold)
@@ -4455,7 +4457,7 @@ private fun NativeUtilityScreen(profile: BidexProfile, onRefresh: (BidexDashboar
             shape = RoundedCornerShape(5.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF333333), contentColor = Paper)) {
             Text("AUTHORIZE WITH BIOMETRICS", fontSize = 12.sp, fontWeight = FontWeight.Bold)
         }
-        if (message.isNotBlank()) Text(message, color = if (success) Color(0xFF14532D) else Color(0xFFB00020), fontSize = 12.sp)
+        if (message.isNotBlank()) Text(message, color = if (success) BrandGreen else Color(0xFFB00020), fontSize = 12.sp)
         }
     }
 }
@@ -4551,7 +4553,7 @@ private fun NativeExchangeScreen(profile: BidexProfile, onRefresh: (BidexDashboa
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Column(
             modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(7.dp))
-                .background(Color(0xFF052E16)).padding(16.dp),
+                .background(BrandPanel).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text("ACCOUNT BALANCES", color = Paper, fontSize = 12.sp, fontWeight = FontWeight.Bold)
@@ -4631,7 +4633,7 @@ private fun NativeExchangeScreen(profile: BidexProfile, onRefresh: (BidexDashboa
                 },
                 color = Muted, fontSize = 12.sp
             )
-            Text("MAX", color = Color(0xFF14532D), fontSize = 12.sp, fontWeight = FontWeight.Bold,
+            Text("MAX", color = BrandGreen, fontSize = 12.sp, fontWeight = FontWeight.Bold,
                 modifier = Modifier.clickable(enabled = !busy) {
                     amount = java.math.BigDecimal.valueOf(available).setScale(sourceScale, java.math.RoundingMode.DOWN).toPlainString()
                 }.padding(horizontal = 6.dp, vertical = 4.dp))
