@@ -100,8 +100,6 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.delay
@@ -2869,7 +2867,7 @@ private fun NativeSportsScreen(profile: BidexProfile, onRefresh: (BidexDashboard
                 val failedDates = java.util.concurrent.atomic.AtomicInteger(0)
                 val dateResults = kotlinx.coroutines.coroutineScope {
                     dates.chunked(4).flatMap { batch ->
-                        batch.map { date -> kotlinx.coroutines.async {
+                        batch.map { date -> async {
                             val rows = linkedMapOf<String, NativeSportMatch>()
                             val connection = (java.net.URL("https://sportscore.com/api/v1/fixtures/?sport=football&date=$date&limit=200").openConnection() as java.net.HttpURLConnection).apply {
                                 requestMethod = "GET"
