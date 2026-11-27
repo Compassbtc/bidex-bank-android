@@ -2915,7 +2915,7 @@ private fun NativeSportsScreen(profile: BidexProfile, onRefresh: (BidexDashboard
                         } }.awaitAll()
                     }
                 }
-                dateResults.forEach { rows -> rows.forEach { (key, value) -> collected[key] = value } }
+                dateResults.forEach { rows -> rows.entries.forEach { entry -> collected[entry.key] = entry.value } }
                 if (collected.isEmpty()) {
                     val connection = (java.net.URL("https://sportscore.com/api/widget/matches/?sport=football&limit=50").openConnection() as java.net.HttpURLConnection).apply {
                         requestMethod = "GET"
