@@ -33,6 +33,10 @@ workflows:
           /tmp/gradle-8.9/bin/gradle wrapper --gradle-version 8.9
           chmod +x ./gradlew
 
+      - name: Bundle official Inter and JetBrains Mono variable fonts
+        script: |
+          bash scripts/fetch-font-assets.sh
+
       - name: Compile, run unit tests, and build debug APK
         script: |
           ./gradlew --no-daemon --stacktrace clean testDebugUnitTest assembleDebug
