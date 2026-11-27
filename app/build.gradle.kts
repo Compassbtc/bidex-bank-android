@@ -20,8 +20,12 @@ android {
             ?: System.getenv("SUPABASE_URL") ?: ""
         val supabaseKey = (project.findProperty("SUPABASE_PUBLISHABLE_KEY") as String?)
             ?: System.getenv("SUPABASE_PUBLISHABLE_KEY") ?: ""
-        val apiBaseUrl = (project.findProperty("API_BASE_URL") as String?)
-            ?: System.getenv("API_BASE_URL") ?: "https://bidex-bank.offurum12.workers.dev"
+        val apiBaseUrl = ((project.findProperty("API_BASE_URL") as String?)
+            ?: System.getenv("API_BASE_URL") ?: "https://bidex-bank.offurum12.workers.dev")
+            .trim().trimEnd('/')
+        require(apiBaseUrl.startsWith("https://")) {
+            "API_BASE_URL must be an HTTPS origin."
+        }
 
         buildConfigField("String", "SUPABASE_URL", "\"$supabaseUrl\"")
         buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", "\"$supabaseKey\"")
