@@ -1330,7 +1330,7 @@ private fun ColumnScope.HomeScreen(profile: BidexProfile, transactions: List<Bid
                 Spacer(Modifier.height(4.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        if (balanceVisible) NumberFormat.getCurrencyInstance(Locale.US).format(profile.balance) else "••••••",
+                        if (balanceVisible) NumberFormat.getCurrencyInstance(Locale.US).format(profile.balance).replace(",", ".") else "••••••",
                         modifier = Modifier.weight(1f),
                         color = Paper,
                         fontSize = 27.sp,
@@ -1348,7 +1348,7 @@ private fun ColumnScope.HomeScreen(profile: BidexProfile, transactions: List<Bid
                 Spacer(Modifier.height(12.dp))
                 val fixedDeposit = investments.filter { it.status == "active" }.sumOf { it.amount }
                 Text(
-                    NumberFormat.getCurrencyInstance(Locale.US).format(fixedDeposit) + " 🔒",
+                    NumberFormat.getCurrencyInstance(Locale.US).format(fixedDeposit).replace(",", ".") + " 🔒",
                     color = Paper,
                     fontSize = 25.sp,
                     fontWeight = FontWeight.ExtraBold,
