@@ -1934,6 +1934,14 @@ private fun ColumnScope.SecondaryScreen(
     LaunchedEffect(title, accountSection) {
         if (title == "Account" && accountSection == "RATES" && accountRates.isEmpty() && !accountRatesBusy) refreshAccountRates()
     }
+    Column(
+        modifier = Modifier.weight(1f).fillMaxWidth()
+            .verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)
+    ) {
+        Spacer(Modifier.height(if (title == "Account") 20.dp else 6.dp))
+        if (title != "Account") {
+            Text(title.uppercase(), color = BrandGreen, fontSize = 24.sp,
+                fontWeight = FontWeight.Black, letterSpacing = (-0.6).sp)
     when (title) {
                 "Deposit" -> Text("Fund your USD balance, with fiat and crypto.", color = Muted, fontSize = 14.sp, modifier = Modifier.padding(top = 4.dp))
                 "Exchange" -> Text("Convert between your BIDEX account balances.", color = Muted, fontSize = 14.sp, modifier = Modifier.padding(top = 4.dp))
