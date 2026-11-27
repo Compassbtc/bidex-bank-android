@@ -2372,8 +2372,6 @@ private fun NativeSecurityScreen(profile: BidexProfile, onRefresh: () -> Unit) {
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
     var success by remember { mutableStateOf(false) }
-    var apiTestResults by remember { mutableStateOf<List<SupabaseRepository.NativeApiTestResult>>(emptyList()) }
-    var paymentPreflightResults by remember { mutableStateOf<List<SupabaseRepository.NativeApiTestResult>>(emptyList()) }
 
     fun runSecurityAction(action: suspend () -> Unit) {
         if (busy) return
@@ -2394,61 +2392,6 @@ private fun NativeSecurityScreen(profile: BidexProfile, onRefresh: () -> Unit) {
     }
 
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).border(1.dp, Rule, RoundedCornerShape(12.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Native API connection test", color = Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-            Text("Checks authenticated read access for this signed-in account. No payments or purchases are made.", color = Muted, fontSize = 12.sp)
-            NativeActionButton("RUN READ-ONLY TESTS", primary = false, disabled = busy) {
-                busy = true
-                message = ""
-                scope.launch {
-                    try {
-                        apiTestResults = SupabaseRepository.testNativeApiReadOperations()
-                        val passed = apiTestResults.count { it.passed }
-                        message = "Read checks complete: $passed/${apiTestResults.size} passed."
-                        success = passed == apiTestResults.size
-                    } catch (cause: Throwable) {
-                        success = false
-                        message = cause.message ?: "Read-only checks could not be completed."
-                    } finally {
-                        busy = false
-                    }
-                }
-            }
-            apiTestResults.forEach { result ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text(result.operation, color = Ink, fontSize = 11.sp, modifier = Modifier.weight(1f))
-                    Text(if (result.passed) "PASS" else "FAIL", color = if (result.passed) BrandGreen else Color(0xFFB00020), fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                }
-                if (!result.passed) Text(result.detail, color = Muted, fontSize = 10.sp)
-            }
-
-            NativeActionButton("RUN NO-CHARGE PAYMENT PREFLIGHT", primary = false, disabled = busy) {
-                busy = true
-                message = ""
-                scope.launch {
-                    try {
-                        paymentPreflightResults = SupabaseRepository.testSafePaymentValidation()
-                        val passed = paymentPreflightResults.count { it.passed }
-                        message = "Validation checks complete: $passed/${paymentPreflightResults.size} rejected safely."
-                        success = passed == paymentPreflightResults.size
-                    } catch (cause: Throwable) {
-                        success = false
-                        message = cause.message ?: "Payment preflight checks could not be completed."
-                    } finally {
-                        busy = false
-                    }
-                }
-            }
-            Text("These requests contain missing required fields. They must be rejected before any debit or provider dispatch; this is not a provider sandbox test.", color = Muted, fontSize = 11.sp)
-            paymentPreflightResults.forEach { result ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text(result.operation, color = Ink, fontSize = 11.sp, modifier = Modifier.weight(1f))
-                    Text(if (result.passed) "REJECTED" else "UNEXPECTED", color = if (result.passed) BrandGreen else Color(0xFFB00020), fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                }
-                if (!result.passed) Text(result.detail, color = Muted, fontSize = 10.sp)
-            }
-        }
-
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).border(1.dp, Rule, RoundedCornerShape(12.dp)).padding(16.dp)) {
             Text("Enable Face ID / Biometrics", color = Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
             Text("Use your device fingerprint or face to confirm security changes.", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 5.dp))
