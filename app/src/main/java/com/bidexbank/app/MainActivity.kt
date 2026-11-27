@@ -1806,7 +1806,7 @@ private fun ActionTile(label: String, glyph: String, modifier: Modifier = Modifi
         modifier = modifier
             .clip(RoundedCornerShape(18.dp))
             .background(Paper)
-            .border(1.dp, Rule, RoundedCornerShape(11.dp))
+            .border(1.dp, Rule, RoundedCornerShape(18.dp))
             .clickable(onClick = onClick)
             .padding(vertical = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
