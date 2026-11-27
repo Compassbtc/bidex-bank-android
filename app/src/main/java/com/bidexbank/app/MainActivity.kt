@@ -2317,13 +2317,33 @@ private fun ColumnScope.SecondaryScreen(
                 )
                 Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).border(1.dp, Rule, RoundedCornerShape(16.dp))) {
                     links.forEachIndexed { index, (label, handle, url) ->
-                        Row(Modifier.fillMaxWidth().clickable { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }.padding(horizontal = 16.dp, vertical = 15.dp),
-                            verticalAlignment = Alignment.CenterVertically) {
+                        val glyph = when (label) {
+                            "Website" -> "↗"
+                            "Telegram" -> "➤"
+                            "X (Twitter)" -> "@"
+                            "Customer service" -> "◉"
+                            "Email" -> "✉"
+                            "Instagram" -> "◎"
+                            else -> "♪"
+                        }
+                        Row(
+                            Modifier.fillMaxWidth()
+                                .clickable { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+                                .padding(horizontal = 16.dp, vertical = 16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Box(
+                                Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFFEAF3EC)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(glyph, color = BrandGreen, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                            }
                             Column(Modifier.weight(1f)) {
                                 Text(label, color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                                Text(handle, color = Muted, fontSize = 12.sp, fontFamily = JetBrainsMonoFont)
+                                Text(handle, color = Muted, fontSize = 12.sp, fontFamily = JetBrainsMonoFont, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
-                            Text("OPEN", color = BrandGreen, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                            Text("OPEN", color = BrandGreen, fontSize = 10.sp, fontWeight = FontWeight.Bold, fontFamily = JetBrainsMonoFont, letterSpacing = 1.sp)
                         }
                         if (index < links.lastIndex) Box(Modifier.fillMaxWidth().height(1.dp).background(Rule))
                     }
