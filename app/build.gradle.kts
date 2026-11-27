@@ -33,8 +33,6 @@ android {
     // Keep them in place and compile them as the app module's source set.
     sourceSets {
         getByName("main") {
-            java.srcDirs("../")
-            java.filter.include("*.kt")
             res.srcDirs("src/main/res")
             manifest.srcFile("src/main/AndroidManifest.xml")
         }
