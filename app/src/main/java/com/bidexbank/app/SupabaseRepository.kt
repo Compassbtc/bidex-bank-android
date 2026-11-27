@@ -5,6 +5,7 @@ import io.github.jan.supabase.auth.Auth
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.providers.builtin.Email
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -152,6 +153,7 @@ object SupabaseRepository {
             readTimeout = 25_000
             setRequestProperty("Accept", "application/json")
             setRequestProperty("Authorization", "Bearer $accessToken")
+            setRequestProperty("Cache-Control", "no-store")
         }
         try {
             val status = connection.responseCode
@@ -181,6 +183,7 @@ object SupabaseRepository {
             setRequestProperty("Accept", "application/json")
             setRequestProperty("Content-Type", "application/json")
             setRequestProperty("Authorization", "Bearer $accessToken")
+            setRequestProperty("Cache-Control", "no-store")
         }
         try {
             connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
@@ -226,10 +229,10 @@ object SupabaseRepository {
             }
             val dashboard = json.decodeFromString<BidexDashboard>(responseText)
             val nativeLists = kotlinx.coroutines.supervisorScope {
-                val investmentsRequest = kotlinx.coroutines.async {
+                val investmentsRequest = async {
                     runCatching { listNativeInvestments() }.getOrNull()
                 }
-                val beneficiariesRequest = kotlinx.coroutines.async {
+                val beneficiariesRequest = async {
                     runCatching { listNativeBeneficiaries() }.getOrNull()
                 }
                 investmentsRequest.await() to beneficiariesRequest.await()
@@ -259,6 +262,7 @@ object SupabaseRepository {
             setRequestProperty("Accept", "application/json")
             setRequestProperty("Content-Type", "application/json")
             setRequestProperty("apikey", BuildConfig.SUPABASE_PUBLISHABLE_KEY)
+            setRequestProperty("Cache-Control", "no-store")
         }
         try {
             connection.outputStream.use { it.write(payload.toByteArray(Charsets.UTF_8)) }
@@ -332,6 +336,7 @@ object SupabaseRepository {
             setRequestProperty("Content-Type", "application/json")
             setRequestProperty("apikey", BuildConfig.SUPABASE_PUBLISHABLE_KEY)
             setRequestProperty("Authorization", "Bearer $accessToken")
+            setRequestProperty("Cache-Control", "no-store")
         }
         try {
             connection.outputStream.use {
@@ -573,6 +578,7 @@ object SupabaseRepository {
             setRequestProperty("Content-Type", "application/json")
             setRequestProperty("apikey", BuildConfig.SUPABASE_PUBLISHABLE_KEY)
             setRequestProperty("Authorization", "Bearer $token")
+            setRequestProperty("Cache-Control", "no-store")
         }
         try {
             connection.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
@@ -779,6 +785,7 @@ object SupabaseRepository {
             setRequestProperty("Accept", "application/json")
             setRequestProperty("apikey", BuildConfig.SUPABASE_PUBLISHABLE_KEY)
             setRequestProperty("Authorization", "Bearer $accessToken")
+            setRequestProperty("Cache-Control", "no-store")
         }
         try {
             val status = connection.responseCode
@@ -885,6 +892,7 @@ object SupabaseRepository {
             setRequestProperty("Content-Type", "application/json")
             setRequestProperty("apikey", BuildConfig.SUPABASE_PUBLISHABLE_KEY)
             setRequestProperty("Authorization", "Bearer $accessToken")
+            setRequestProperty("Cache-Control", "no-store")
         }
         try {
             connection.outputStream.use { it.write(payload.toByteArray(Charsets.UTF_8)) }
@@ -915,6 +923,7 @@ object SupabaseRepository {
             setRequestProperty("Accept", "application/json")
             setRequestProperty("Content-Type", "application/json")
             setRequestProperty("Authorization", "Bearer $accessToken")
+            setRequestProperty("Cache-Control", "no-store")
             if (method == "POST") doOutput = true
         }
         try {
@@ -952,6 +961,7 @@ object SupabaseRepository {
             doOutput = true
             setRequestProperty("apikey", BuildConfig.SUPABASE_PUBLISHABLE_KEY)
             setRequestProperty("Authorization", "Bearer $accessToken")
+            setRequestProperty("Cache-Control", "no-store")
             setRequestProperty("Content-Type", "application/json")
             setRequestProperty("Prefer", "return=minimal")
         }
@@ -992,6 +1002,7 @@ object SupabaseRepository {
             doOutput = true
             setRequestProperty("apikey", BuildConfig.SUPABASE_PUBLISHABLE_KEY)
             setRequestProperty("Authorization", "Bearer $accessToken")
+            setRequestProperty("Cache-Control", "no-store")
             setRequestProperty("Content-Type", "application/json")
         }
         try {
@@ -1014,6 +1025,7 @@ object SupabaseRepository {
             doOutput = true
             setRequestProperty("apikey", BuildConfig.SUPABASE_PUBLISHABLE_KEY)
             setRequestProperty("Authorization", "Bearer $accessToken")
+            setRequestProperty("Cache-Control", "no-store")
             setRequestProperty("Content-Type", "application/json")
             setRequestProperty("Prefer", "return=minimal")
         }
