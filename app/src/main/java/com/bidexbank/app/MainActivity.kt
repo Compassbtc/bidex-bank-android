@@ -3221,7 +3221,7 @@ private fun NativeTransferScreen(
             .onSuccess(onRefresh)
             .onFailure { cause ->
                 message = cause.message ?: "Marketplace account refresh failed."
-                success = false
+                succeeded = false
             }
     }
     suspend fun refreshSavedRecipients() {
