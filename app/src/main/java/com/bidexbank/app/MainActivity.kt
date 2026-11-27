@@ -71,6 +71,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.Typography
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -160,6 +161,24 @@ private val BidexTypography = Typography().let { base ->
         labelSmall = base.labelSmall.copy(fontFamily = InterFont)
     )
 }
+private val BidexColorScheme = lightColorScheme(
+    primary = BrandGreen,
+    onPrimary = Paper,
+    primaryContainer = Color(0xFFEAF3EC),
+    onPrimaryContainer = BrandGreen,
+    secondary = BrandGreen,
+    onSecondary = Paper,
+    background = Paper,
+    onBackground = Ink,
+    surface = Paper,
+    onSurface = Ink,
+    surfaceVariant = Soft,
+    onSurfaceVariant = Muted,
+    outline = Rule,
+    outlineVariant = Rule,
+    error = Color(0xFFB00020),
+    onError = Paper
+)
 
 private enum class AppTab(val label: String, val glyph: String) {
     Home("Home", "⌂"),
@@ -197,7 +216,7 @@ class MainActivity : FragmentActivity() {
                 delay(800)
                 showFullSplash = false
             }
-            MaterialTheme(typography = BidexTypography) {
+            MaterialTheme(colorScheme = BidexColorScheme, typography = BidexTypography) {
                 Surface(modifier = Modifier.fillMaxSize(), color = Paper) {
                     if (showFullSplash) {
                         Image(
