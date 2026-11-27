@@ -76,6 +76,7 @@
 | `MainActivity.kt:913` (`openWeb`) and `:2230` (generic `pagePath` fallback) | BIDEX feature-page redirects | Outstanding. The generic fallback still opens `https://app.bidexbank.com` for unmatched feature titles. Remove it as native routes are completed; the eSIM route is handled natively before this fallback. |
 | `MainActivity.kt:5080` Flutterwave checkout link | Intentional external payment-provider hand-off | Keep; validate/allowlist the HTTPS provider URL returned by the server, then reconcile payment status natively. |
 | `MainActivity.kt:5014–5015` Bridge terms/KYC links | Intentional external identity/terms hand-off | Keep only as provider-supplied HTTPS URLs with an explicit host allowlist; refresh verification status natively after return. |
+| `MainActivity.kt:4795–4796` `openUrl(url)` helper | External hand-off wrapper | Used for Bridge terms/KYC and Flutterwave checkout. It currently accepts arbitrary URI strings; enforce HTTPS and an explicit provider-host allowlist before launching `ACTION_VIEW`. |
 | `MainActivity.kt:2146`, `:2200–2206` WhatsApp, BIDEX website, Telegram, X, email, Instagram, TikTok | External support/social links | Intentional external links, not core-feature substitutes. Validate schemes/hosts before opening dynamic `url` values. |
 | `MainActivity.kt:3124` Sportscore link | External sports-data provider link | Intentional provider/attribution link. |
 | `MainActivity.kt:2836`, `:2872`, `:2924` Sportscore API requests | External sports-data API | Direct native data reads; timeout, rate-limit/backoff, cancellation and attribution remain to be verified. |
@@ -122,7 +123,8 @@
 - [Native betting order history/status callers](https://github.com/Compassbtc/bidex-bank-android./commit/ba4a89b6e17d61aa81115ec28f8a650c48007597) — `NativeBettingScreen` actions.
 - [Clarify saved-status reload label](https://github.com/Compassbtc/bidex-bank-android./commit/9f731a690bb408a42c3303070d7568b999da3de6) — no claim of provider reconciliation.
 - [eSIM evidence and test limitations recorded](https://github.com/Compassbtc/bidex-bank-android./commit/1566dbe327d56ceff118a39f6e7cbc981cd202fa) — prior matrix revision.
-- [Latest action coverage and betting parity update](https://github.com/Compassbtc/bidex-bank-android./commit/011378ecee6d5fd85e95b4ba169f224b62600c41) — current 38/44 static coverage.
+- [Latest action coverage and betting parity update](https://github.com/Compassbtc/bidex-bank-android./commit/011378ecee6d5fd85e95b4ba169f224b62600c41) — prior 38/44 static coverage before beneficiary/investment list and beneficiary-delete wiring.
+- [API matrix and server ownership/redirect audit](https://github.com/Compassbtc/bidex-bank-android./commit/149e5c6077d04ebbbe0ebde9ecfd7c0824818f5a) — 41/44 static coverage, no-store request hardening and social-refresh ownership blocker.
 - [Native unified investment/beneficiary lists and beneficiary deletion](https://github.com/Compassbtc/bidex-bank-android./commit/b26f9914b5121f4d9ddd4372fc35cef6f23c5665) — static source integration; not build/device verified.
 
 The commit objects were fetched and their diffs inspected. These commits establish source changes only. No Gradle build, emulator/device test, authenticated API session, or provider sandbox test was available; do not treat the eSIM implementation or endpoint parity as verified at runtime.
