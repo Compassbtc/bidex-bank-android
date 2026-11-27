@@ -8,6 +8,7 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
+        android:name=".BidexApplication"
         android:allowBackup="false"
         android:label="Bidex App"
         android:usesCleartextTraffic="false"
