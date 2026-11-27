@@ -53,7 +53,7 @@ workflows:
           ]
           for font in fonts:
               data = font.read_bytes()
-              if len(data) < 100_000 or data[:4] not in (b"\\x00\\x01\\x00\\x00", b"OTTO", b"true"):
+              if len(data) < 100_000 or data[:4] not in (b"\x00\x01\x00\x00", b"OTTO", b"true"):
                   raise SystemExit(f"Invalid bundled font: {font}")
               print(f"Verified {font}: {len(data)} bytes")
           PY
