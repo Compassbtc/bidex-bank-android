@@ -44,7 +44,7 @@ workflows:
           test -x "$SDKMANAGER" || { echo "Android sdkmanager not found at $SDKMANAGER"; exit 1; }
           test -x "$AVDMANAGER" || { echo "Android avdmanager not found at $AVDMANAGER"; exit 1; }
           test -x "$EMULATOR" || { echo "Android emulator not found at $EMULATOR"; exit 1; }
-          test -x "$ADB" || { echo "Android "$ADB" not found at $ADB"; exit 1; }
+          test -x "$ADB" || { echo "Android adb not found at $ADB"; exit 1; }
 
           echo no | "$AVDMANAGER" create avd --force --name bidex-native-ci --package "system-images;android-35;google_apis;arm64-v8a" --device "pixel_6"
           "$EMULATOR" -avd bidex-native-ci -no-window -no-audio -no-boot-anim -no-snapshot-save -gpu swiftshader_indirect > /tmp/bidex-emulator.log 2>&1 &
