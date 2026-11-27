@@ -1842,6 +1842,7 @@ private fun ColumnScope.SecondaryScreen(
     var investmentTerm by rememberSaveable { mutableStateOf(90) }
     var investmentPin by remember { mutableStateOf("") }
     var investmentRoi by remember { mutableStateOf(20.0) }
+    var investmentView by rememberSaveable { mutableStateOf("FIXED DEPOSIT") }
     var accountSection by rememberSaveable(voiceSubTab) { mutableStateOf(voiceSubTab.substringBefore("#").ifBlank { "ACCOUNT" }) }
     var referralCount by remember { mutableStateOf<Int?>(null) }
     var referralCountBusy by remember { mutableStateOf(false) }
@@ -1952,168 +1953,255 @@ private fun ColumnScope.SecondaryScreen(
             "Sports" -> NativeSportsScreen(profile, onRefresh, voiceSubTab)
             "Transfer" -> NativeTransferScreen(profile, beneficiaries, onRefresh, voiceSubTab)
             "Investment" -> {
-                Text("OPEN A FIXED DEPOSIT", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                Text("${investmentRoi}% ROI annually · Minimum $100", color = Muted, fontSize = 12.sp)
-                Text("Available balance: " + NumberFormat.getCurrencyInstance(Locale.US).format(profile.balance),
-                    color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text("Amount (USD)", color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                    Text("MAX  " + NumberFormat.getCurrencyInstance(Locale.US).format(profile.balance),
-                        color = BrandGreen, fontSize = 12.sp, fontWeight = FontWeight.Bold,
-                        modifier = Modifier.clickable { investmentAmount = String.format(Locale.US, "%.2f", profile.balance) }.padding(vertical = 6.dp))
-                }
-                OutlinedTextField(
-                    value = investmentAmount, onValueChange = { investmentAmount = it.filter { ch -> ch.isDigit() || ch == '.' }.take(14) },
-                    modifier = Modifier.fillMaxWidth(), singleLine = true,
-                    label = { Text("Minimum $100") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    shape = RoundedCornerShape(5.dp)
-                )
-                Text("Choose term", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(90 to "3 MONTHS", 180 to "6 MONTHS", 365 to "12 MONTHS").forEach { (term, label) ->
+                Row(
+                    Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    listOf("FIXED DEPOSIT", "MATURITY").forEach { tab ->
                         Box(
-                            modifier = Modifier.weight(1f).clip(RoundedCornerShape(5.dp))
-                                .background(if (investmentTerm == term) Ink else Soft)
-                                .clickable { investmentTerm = term }
-                                .padding(vertical = 12.dp),
+                            Modifier.weight(1f).height(40.dp)
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(if (investmentView == tab) BrandGreen else Soft)
+                                .clickable { investmentView = tab },
                             contentAlignment = Alignment.Center
                         ) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text("$term DAYS", color = if (investmentTerm == term) Paper else Ink,
-                                    fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                                Text(label, color = if (investmentTerm == term) Paper else Muted,
-                                    fontSize = 9.sp, fontWeight = FontWeight.Medium)
-                            }
+                            Text(
+                                tab,
+                                color = if (investmentView == tab) Paper else Ink,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
                         }
                     }
                 }
-                val plannedAmount = investmentAmount.toDoubleOrNull()
-                if (plannedAmount != null && plannedAmount >= 100) {
-                    val estimatedReturn = kotlin.math.round(plannedAmount * (1.0 + (investmentRoi / 100.0) * investmentTerm / 365.0) * 100.0) / 100.0
-                    Text("Estimated maturity value: " + NumberFormat.getCurrencyInstance(Locale.US).format(estimatedReturn),
-                        color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                }
-                OutlinedTextField(
-                    value = investmentPin, onValueChange = { investmentPin = it.filter(Char::isDigit).take(4) },
-                    modifier = Modifier.fillMaxWidth(), singleLine = true,
-                    label = { Text("4-digit transaction PIN") },
-                    visualTransformation = PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                    shape = RoundedCornerShape(5.dp)
-                )
-                Button(
-                    onClick = {
-                        val amount = investmentAmount.toDoubleOrNull()
-                        transactionMessage = when {
-                            amount == null || !amount.isFinite() || amount < 100 -> "The minimum investment is $100."
-                            amount > profile.balance -> "Insufficient USD balance."
-                            kotlin.math.round(amount * 100.0) / 100.0 != amount -> "Investment amounts must have no more than 2 decimal places."
-                            !investmentPin.matches(Regex("[0-9]{4}")) -> "Enter your 4-digit transaction PIN."
-                            else -> ""
-                        }
-                        transactionSucceeded = false
-                        if (transactionMessage.isBlank() && !transactionBusy) {
-                            transactionBusy = true
-                            actionScope.launch {
-                                runCatching {
-                                    SupabaseRepository.subscribeInvestment(amount!!, investmentTerm, investmentPin)
-                                }.onSuccess {
-                                    refreshAccountQuietly()
-                                    investmentAmount = ""
-                                    investmentPin = ""
-                                    transactionMessage = "Fixed deposit created successfully."
-                                    transactionSucceeded = true
-                                }.onFailure {
-                                    transactionMessage = it.message ?: "Investment could not be created."
+
+                if (investmentView == "FIXED DEPOSIT") {
+                    Text(
+                        "Lock USD for a fixed term of ${investmentRoi}% ROI annually. Minimum $100 — principal and interest is paid after investment maturity.",
+                        color = Muted,
+                        fontSize = 15.sp
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Text("Available balance: " + NumberFormat.getCurrencyInstance(Locale.US).format(profile.balance),
+                        color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Text("Amount (USD)", color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                        Text("MAX  " + NumberFormat.getCurrencyInstance(Locale.US).format(profile.balance),
+                            color = BrandGreen, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                            modifier = Modifier.clickable { investmentAmount = String.format(Locale.US, "%.2f", profile.balance) }.padding(vertical = 6.dp))
+                    }
+                    OutlinedTextField(
+                        value = investmentAmount, onValueChange = { investmentAmount = it.filter { ch -> ch.isDigit() || ch == '.' }.take(14) },
+                        modifier = Modifier.fillMaxWidth(), singleLine = true,
+                        label = { Text("Minimum $100") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        shape = RoundedCornerShape(5.dp)
+                    )
+                    Text("Choose term", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(90 to "3 MONTHS", 180 to "6 MONTHS", 365 to "12 MONTHS").forEach { (term, label) ->
+                            Box(
+                                modifier = Modifier.weight(1f).clip(RoundedCornerShape(5.dp))
+                                    .background(if (investmentTerm == term) Ink else Soft)
+                                    .clickable { investmentTerm = term }
+                                    .padding(vertical = 12.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Text("$term DAYS", color = if (investmentTerm == term) Paper else Ink,
+                                        fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                    Text(label, color = if (investmentTerm == term) Paper else Muted,
+                                        fontSize = 9.sp, fontWeight = FontWeight.Medium)
                                 }
-                                transactionBusy = false
                             }
                         }
-                    },
-                    enabled = !transactionBusy,
-                    modifier = Modifier.fillMaxWidth().height(46.dp),
-                    shape = RoundedCornerShape(5.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Ink, contentColor = Paper)
-                ) {
-                    if (transactionBusy) CircularProgressIndicator(modifier = Modifier.size(18.dp), color = Paper, strokeWidth = 2.dp)
-                    else Text("CREATE FIXED DEPOSIT", fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                }
-                Button(
-                    onClick = {
-                        val amount = investmentAmount.toDoubleOrNull()
-                        transactionMessage = when {
-                            amount == null || !amount.isFinite() || amount < 100 -> "The minimum investment is $100."
-                            amount > profile.balance -> "Insufficient USD balance."
-                            kotlin.math.round(amount * 100.0) / 100.0 != amount -> "Investment amounts must have no more than 2 decimal places."
-                            !profile.biometricsEnabled -> "Enable biometric authorization in Security first."
-                            else -> ""
-                        }
-                        transactionSucceeded = false
-                        if (transactionMessage.isBlank() && !transactionBusy) {
-                            val activity = context.findBidexActivity()
-                            if (activity == null) transactionMessage = "Native biometric prompt is unavailable."
-                            else {
+                    }
+                    val plannedAmount = investmentAmount.toDoubleOrNull()
+                    if (plannedAmount != null && plannedAmount >= 100) {
+                        val estimatedReturn = kotlin.math.round(plannedAmount * (1.0 + (investmentRoi / 100.0) * investmentTerm / 365.0) * 100.0) / 100.0
+                        Text("Estimated maturity value: " + NumberFormat.getCurrencyInstance(Locale.US).format(estimatedReturn),
+                            color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                    OutlinedTextField(
+                        value = investmentPin, onValueChange = { investmentPin = it.filter(Char::isDigit).take(4) },
+                        modifier = Modifier.fillMaxWidth(), singleLine = true,
+                        label = { Text("4-digit transaction PIN") },
+                        visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                        shape = RoundedCornerShape(5.dp)
+                    )
+                    Button(
+                        onClick = {
+                            val amount = investmentAmount.toDoubleOrNull()
+                            transactionMessage = when {
+                                amount == null || !amount.isFinite() || amount < 100 -> "The minimum investment is $100."
+                                amount > profile.balance -> "Insufficient USD balance."
+                                kotlin.math.round(amount * 100.0) / 100.0 != amount -> "Investment amounts must have no more than 2 decimal places."
+                                !investmentPin.matches(Regex("[0-9]{4}")) -> "Enter your 4-digit transaction PIN."
+                                else -> ""
+                            }
+                            transactionSucceeded = false
+                            if (transactionMessage.isBlank() && !transactionBusy) {
                                 transactionBusy = true
                                 actionScope.launch {
                                     runCatching {
-                                        SupabaseRepository.subscribeInvestmentBiometric(activity, amount!!, investmentTerm)
+                                        SupabaseRepository.subscribeInvestment(amount!!, investmentTerm, investmentPin)
                                     }.onSuccess {
                                         refreshAccountQuietly()
                                         investmentAmount = ""
+                                        investmentPin = ""
                                         transactionMessage = "Fixed deposit created successfully."
                                         transactionSucceeded = true
                                     }.onFailure {
-                                        transactionMessage = it.message ?: "Biometric investment could not be created."
+                                        transactionMessage = it.message ?: "Investment could not be created."
                                     }
                                     transactionBusy = false
                                 }
                             }
-                        }
-                    },
-                    enabled = !transactionBusy,
-                    modifier = Modifier.fillMaxWidth().height(46.dp),
-                    shape = RoundedCornerShape(5.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF333333), contentColor = Paper)
-                ) {
-                    Text("AUTHORIZE WITH BIOMETRICS", fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                }
-                if (transactionMessage.isNotBlank()) {
-                    Text(transactionMessage, color = if (transactionSucceeded) Ink else Color(0xFFB00020), fontSize = 12.sp)
-                }
-                Spacer(Modifier.height(12.dp))
-                Text("YOUR INVESTMENTS", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                if (investments.isEmpty()) EmptyState("No investments yet", "Your fixed deposits and returns will appear here.")
-                investments.forEach { item ->
-                    DataRow(NumberFormat.getCurrencyInstance(Locale.US).format(item.amount),
-                        item.termDays.toString() + "-day term · " + item.apy + "% APY · " + item.status,
-                        "Return " + NumberFormat.getCurrencyInstance(Locale.US).format(item.totalReturn))
-                    val matured = item.maturityAt?.let { maturity ->
-                        runCatching { java.time.Instant.parse(maturity).isBefore(java.time.Instant.now()) }.getOrDefault(false)
-                    } ?: false
-                    if (item.status.equals("active", true) && matured) {
-                        Button(
-                            onClick = {
-                                transactionBusy = true
-                                transactionMessage = ""
-                                transactionSucceeded = false
-                                actionScope.launch {
-                                    runCatching { SupabaseRepository.withdrawInvestment(item.id, investmentPin) }
-                                        .onSuccess {
+                        },
+                        enabled = !transactionBusy,
+                        modifier = Modifier.fillMaxWidth().height(46.dp),
+                        shape = RoundedCornerShape(5.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Ink, contentColor = Paper)
+                    ) {
+                        if (transactionBusy) CircularProgressIndicator(modifier = Modifier.size(18.dp), color = Paper, strokeWidth = 2.dp)
+                        else Text("CREATE FIXED DEPOSIT", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Button(
+                        onClick = {
+                            val amount = investmentAmount.toDoubleOrNull()
+                            transactionMessage = when {
+                                amount == null || !amount.isFinite() || amount < 100 -> "The minimum investment is $100."
+                                amount > profile.balance -> "Insufficient USD balance."
+                                kotlin.math.round(amount * 100.0) / 100.0 != amount -> "Investment amounts must have no more than 2 decimal places."
+                                !profile.biometricsEnabled -> "Enable biometric authorization in Security first."
+                                else -> ""
+                            }
+                            transactionSucceeded = false
+                            if (transactionMessage.isBlank() && !transactionBusy) {
+                                val activity = context.findBidexActivity()
+                                if (activity == null) transactionMessage = "Native biometric prompt is unavailable."
+                                else {
+                                    transactionBusy = true
+                                    actionScope.launch {
+                                        runCatching {
+                                            SupabaseRepository.subscribeInvestmentBiometric(activity, amount!!, investmentTerm)
+                                        }.onSuccess {
                                             refreshAccountQuietly()
-                                            investmentPin = ""
-                                            transactionMessage = "Investment maturity payout completed."
+                                            investmentAmount = ""
+                                            transactionMessage = "Fixed deposit created successfully."
                                             transactionSucceeded = true
                                         }.onFailure {
-                                            transactionMessage = it.message ?: "Investment withdrawal failed."
+                                            transactionMessage = it.message ?: "Biometric investment could not be created."
                                         }
-                                    transactionBusy = false
+                                        transactionBusy = false
+                                    }
                                 }
-                            },
-                            enabled = !transactionBusy,
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = ButtonDefaults.buttonColors(containerColor = Ink, contentColor = Paper)
-                        ) { Text("WITHDRAW MATURED PLAN") }
+                            }
+                        },
+                        enabled = !transactionBusy,
+                        modifier = Modifier.fillMaxWidth().height(46.dp),
+                        shape = RoundedCornerShape(5.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF333333), contentColor = Paper)
+                    ) {
+                        Text("AUTHORIZE WITH BIOMETRICS", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    }
+                    if (transactionMessage.isNotBlank()) {
+                        Text(transactionMessage, color = if (transactionSucceeded) Ink else Color(0xFFB00020), fontSize = 12.sp)
+                    }
+                } else {
+                    val activeInvestments = investments.filter { it.status.equals("active", true) }
+                    val completedInvestments = investments.filterNot { it.status.equals("active", true) }
+                    if (activeInvestments.isNotEmpty()) {
+                        Text("ACTIVE DEPOSITS", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        val hasMatured = activeInvestments.any { item ->
+                            item.maturityAt?.let { runCatching { java.time.Instant.parse(it).toEpochMilli() <= System.currentTimeMillis() }.getOrDefault(false) } ?: false
+                        }
+                        if (hasMatured) {
+                            OutlinedTextField(
+                                value = investmentPin,
+                                onValueChange = { investmentPin = it.filter(Char::isDigit).take(4) },
+                                modifier = Modifier.fillMaxWidth(),
+                                singleLine = true,
+                                label = { Text("4-digit transaction PIN") },
+                                visualTransformation = PasswordVisualTransformation(),
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                                shape = RoundedCornerShape(5.dp)
+                            )
+                        }
+                        activeInvestments.forEach { item ->
+                            val matured = item.maturityAt?.let {
+                                runCatching { java.time.Instant.parse(it).toEpochMilli() <= System.currentTimeMillis() }.getOrDefault(false)
+                            } ?: false
+                            Column(
+                                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
+                                    .border(1.dp, Rule, RoundedCornerShape(16.dp)).padding(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text("${item.termDays}-day fixed deposit", color = Ink, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold)
+                                        Text("Matures ${item.maturityAt?.take(10).orEmpty()}", color = Muted, fontSize = 13.sp, fontFamily = JetBrainsMonoFont)
+                                    }
+                                    Column(horizontalAlignment = Alignment.End) {
+                                        Text("MATURITY VALUE", color = Muted, fontSize = 10.sp, fontFamily = JetBrainsMonoFont)
+                                        Text(NumberFormat.getCurrencyInstance(Locale.US).format(item.totalReturn), color = BrandGreen, fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = JetBrainsMonoFont)
+                                    }
+                                }
+                                Box(Modifier.fillMaxWidth().height(1.dp).background(Rule))
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                    Text(NumberFormat.getCurrencyInstance(Locale.US).format(item.amount) + " locked · ${item.apy}% APY",
+                                        color = Muted, fontSize = 11.sp, fontFamily = JetBrainsMonoFont)
+                                    if (matured) {
+                                        Button(
+                                            onClick = {
+                                                if (!investmentPin.matches(Regex("[0-9]{4}"))) {
+                                                    transactionMessage = "Enter your 4-digit transaction PIN."
+                                                    transactionSucceeded = false
+                                                } else if (!transactionBusy) {
+                                                    transactionBusy = true
+                                                    transactionMessage = ""
+                                                    transactionSucceeded = false
+                                                    actionScope.launch {
+                                                        runCatching { SupabaseRepository.withdrawInvestment(item.id, investmentPin) }
+                                                            .onSuccess {
+                                                                refreshAccountQuietly()
+                                                                investmentPin = ""
+                                                                transactionMessage = "Paid out " + NumberFormat.getCurrencyInstance(Locale.US).format(item.totalReturn) + " to your balance."
+                                                                transactionSucceeded = true
+                                                            }.onFailure {
+                                                                transactionMessage = it.message ?: "Investment withdrawal failed."
+                                                            }
+                                                        transactionBusy = false
+                                                    }
+                                                }
+                                            },
+                                            enabled = !transactionBusy,
+                                            shape = RoundedCornerShape(5.dp),
+                                            colors = ButtonDefaults.buttonColors(containerColor = Ink, contentColor = Paper)
+                                        ) { Text("WITHDRAW", fontSize = 11.sp, fontWeight = FontWeight.Bold) }
+                                    } else {
+                                        Text("LOCKED UNTIL MATURITY", color = Muted, fontSize = 10.sp, fontFamily = JetBrainsMonoFont)
+                                    }
+                                }
+                            }
+                        }
+                    } else {
+                        EmptyState("No active deposits", "Your active fixed deposits will appear here.")
+                    }
+                    if (completedInvestments.isNotEmpty()) {
+                        Spacer(Modifier.height(16.dp))
+                        Text("COMPLETED", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+                        completedInvestments.forEach { item ->
+                            DataRow(
+                                "${item.termDays}-day fixed deposit",
+                                "Matured ${item.maturityAt?.take(10).orEmpty()} · ${item.status}",
+                                NumberFormat.getCurrencyInstance(Locale.US).format(item.totalReturn)
+                            )
+                        }
+                    }
+                    if (transactionMessage.isNotBlank()) {
+                        Text(transactionMessage, color = if (transactionSucceeded) BrandGreen else Color(0xFFB00020), fontSize = 12.sp)
                     }
                 }
             }
