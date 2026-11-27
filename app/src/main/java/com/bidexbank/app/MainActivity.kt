@@ -454,7 +454,14 @@ private fun BidexApp() {
                 }) { Text("ENABLE") }
             },
             dismissButton = {
-                TextButton(onClick = { showBiometricEnrollment = false }) { Text("NOT NOW")private fun NativeVoiceNavigation(
+TextButton(onClick = { showBiometricEnrollment = false }) { Text("NOT NOW") }
+            }
+        )
+    }
+}
+
+@Composable
+private fun NativeVoiceNavigation(
     isSignedIn: Boolean,
     manualNavigationSignal: Int,
     onNavigate: (String) -> Unit
@@ -478,16 +485,11 @@ private fun BidexApp() {
 
     LaunchedEffect(isSignedIn, hasMicrophonePermission) {
         if (!hasMicrophonePermission) {
-                TextButton(onClick = { showBiometricEnrollment = false }) { Text("NOT NOW") }
-            }
-        )
-    }
-}
-
-@Composable
+            permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
         }
     }
 
+    
     DisposableEffect(isSignedIn, hasMicrophonePermission, lifecycleOwner) {
         if (!hasMicrophonePermission || lifecycleOwner == null ||
             !SpeechRecognizer.isRecognitionAvailable(context)
@@ -666,7 +668,6 @@ private fun BidexApp() {
     }
 }
 
-              }
 
 private fun resolveNativeVoiceDestination(phrase: String): String? {
     val spoken = phrase.lowercase(Locale.ROOT)
