@@ -32,49 +32,51 @@ workflows:
           SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
           AVDMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/avdmanager"
           EMULATOR="$SDK_ROOT/emulator/emulator"
+          ADB="$SDK_ROOT/platform-tools/adb"
 
           test -x "$SDKMANAGER" || { echo "Android sdkmanager not found at $SDKMANAGER"; exit 1; }
           test -x "$AVDMANAGER" || { echo "Android avdmanager not found at $AVDMANAGER"; exit 1; }
           test -x "$EMULATOR" || { echo "Android emulator not found at $EMULATOR"; exit 1; }
+          test -x "$ADB" || { echo "Android "$ADB" not found at $ADB"; exit 1; }
 
           echo no | "$AVDMANAGER" create avd --force --name bidex-native-ci --package "system-images;android-35;google_apis;arm64-v8a" --device "pixel_6"
           "$EMULATOR" -avd bidex-native-ci -no-window -no-audio -no-boot-anim -no-snapshot-save -gpu swiftshader_indirect > /tmp/bidex-emulator.log 2>&1 &
-          adb wait-for-device
+          "$ADB" wait-for-device
 
           for attempt in $(seq 1 120); do
-            BOOTED="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')"
+            BOOTED="$("$ADB" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')"
             if [ "$BOOTED" = "1" ]; then break; fi
             sleep 2
           done
-          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1"
+          test "$("$ADB" shell getprop sys.boot_completed | tr -d '\r')" = "1"
 
-          adb shell settings put global window_animation_scale 0
-          adb shell settings put global transition_animation_scale 0
-          adb shell settings put global animator_duration_scale 0
-          adb install -r app/build/outputs/apk/debug/app-debug.apk
-          adb logcat -c
-          adb shell am force-stop com.bidexbank.app
-          adb shell am start -n com.bidexbank.app/com.bidexbank.app.MainActivity
+          "$ADB" shell settings put global window_animation_scale 0
+          "$ADB" shell settings put global transition_animation_scale 0
+          "$ADB" shell settings put global animator_duration_scale 0
+          "$ADB" install -r app/build/outputs/apk/debug/app-debug.apk
+          "$ADB" logcat -c
+          "$ADB" shell am force-stop com.bidexbank.app
+          "$ADB" shell am start -n com.bidexbank.app/com.bidexbank.app.MainActivity
           sleep 15
 
-          adb logcat -d -s AndroidRuntime:E > bidex-startup-logcat.txt
+          "$ADB" logcat -d -s AndroidRuntime:E > bidex-startup-logcat.txt
           if grep -q "FATAL EXCEPTION" bidex-startup-logcat.txt; then
             cat bidex-startup-logcat.txt
             exit 1
           fi
 
-          APP_PID="$(adb shell pidof com.bidexbank.app | tr -d '\r')"
+          APP_PID="$("$ADB" shell pidof com.bidexbank.app | tr -d '\r')"
           if [ -z "$APP_PID" ]; then
             echo "BIDEX App process did not remain alive after launch."
-            adb logcat -d -t 500 > bidex-full-logcat.txt
+            "$ADB" logcat -d -t 500 > bidex-full-logcat.txt
             cat /tmp/bidex-emulator.log
             exit 1
           fi
 
-          adb shell uiautomator dump /sdcard/bidex-window.xml >/dev/null
-          adb shell cat /sdcard/bidex-window.xml > bidex-window.xml
+          "$ADB" shell uiautomator dump /sdcard/bidex-window.xml >/dev/null
+          "$ADB" shell cat /sdcard/bidex-window.xml > bidex-window.xml
           grep -E "BIDEX APP|LOGIN|CREATE ACCOUNT" bidex-window.xml
-          adb exec-out screencap -p > bidex-startup.png
+          "$ADB" exec-out screencap -p > bidex-startup.png
 
     artifacts:
       - "app/build/outputs/apk/debug/*.apk"
