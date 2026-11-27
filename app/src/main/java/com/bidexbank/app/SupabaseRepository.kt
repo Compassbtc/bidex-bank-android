@@ -375,7 +375,9 @@ object SupabaseRepository {
         require(action.isNotBlank() && action.length <= 80) { "Invalid BIDEX operation." }
         val accessToken = client.auth.currentSessionOrNull()?.accessToken
             ?: error("Your session has expired. Please sign in again.")
-        val connection = (URL("https://app.bidexbank.com/api/native")
+        val nativeApiBaseUrl = BuildConfig.API_BASE_URL.trim().trimEnd('/')
+        require(nativeApiBaseUrl.startsWith("https://")) { "The BIDEX API endpoint must use HTTPS." }
+        val connection = (URL("$nativeApiBaseUrl/api/native")
             .openConnection() as HttpURLConnection).apply {
             requestMethod = "POST"
             connectTimeout = 20_000
