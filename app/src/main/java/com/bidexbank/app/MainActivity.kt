@@ -84,6 +84,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -121,27 +122,33 @@ private val Soft = Color(0xFFF0F0F0) // Web: secondary/muted, oklch(0.96 0 0)
 private val BrandGreen = Color(0xFF14532D) // Web: --primary / --brand
 private val BrandPanel = Color(0xFF052E16) // Web: dashboard balance and dark account panels
 
-private val InterFont = FontFamily(
-    Font(R.font.inter_variable, weight = FontWeight.Thin),
-    Font(R.font.inter_variable, weight = FontWeight.ExtraLight),
-    Font(R.font.inter_variable, weight = FontWeight.Light),
-    Font(R.font.inter_variable, weight = FontWeight.Normal),
-    Font(R.font.inter_variable, weight = FontWeight.Medium),
-    Font(R.font.inter_variable, weight = FontWeight.SemiBold),
-    Font(R.font.inter_variable, weight = FontWeight.Bold),
-    Font(R.font.inter_variable, weight = FontWeight.ExtraBold),
-    Font(R.font.inter_variable, weight = FontWeight.Black)
-)
-private val JetBrainsMonoFont = FontFamily(
-    Font(R.font.jetbrains_mono_variable, weight = FontWeight.Thin),
-    Font(R.font.jetbrains_mono_variable, weight = FontWeight.ExtraLight),
-    Font(R.font.jetbrains_mono_variable, weight = FontWeight.Light),
-    Font(R.font.jetbrains_mono_variable, weight = FontWeight.Normal),
-    Font(R.font.jetbrains_mono_variable, weight = FontWeight.Medium),
-    Font(R.font.jetbrains_mono_variable, weight = FontWeight.SemiBold),
-    Font(R.font.jetbrains_mono_variable, weight = FontWeight.Bold),
-    Font(R.font.jetbrains_mono_variable, weight = FontWeight.ExtraBold)
-)
+private val InterFont = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+    FontFamily(
+        Font(R.font.inter_variable, weight = FontWeight.Thin, variationSettings = FontVariation.Settings(FontVariation.weight(100))),
+        Font(R.font.inter_variable, weight = FontWeight.ExtraLight, variationSettings = FontVariation.Settings(FontVariation.weight(200))),
+        Font(R.font.inter_variable, weight = FontWeight.Light, variationSettings = FontVariation.Settings(FontVariation.weight(300))),
+        Font(R.font.inter_variable, weight = FontWeight.Normal, variationSettings = FontVariation.Settings(FontVariation.weight(400))),
+        Font(R.font.inter_variable, weight = FontWeight.Medium, variationSettings = FontVariation.Settings(FontVariation.weight(500))),
+        Font(R.font.inter_variable, weight = FontWeight.SemiBold, variationSettings = FontVariation.Settings(FontVariation.weight(600))),
+        Font(R.font.inter_variable, weight = FontWeight.Bold, variationSettings = FontVariation.Settings(FontVariation.weight(700))),
+        Font(R.font.inter_variable, weight = FontWeight.ExtraBold, variationSettings = FontVariation.Settings(FontVariation.weight(800))),
+        Font(R.font.inter_variable, weight = FontWeight.Black, variationSettings = FontVariation.Settings(FontVariation.weight(900)))
+    )
+} else FontFamily.SansSerif
+
+private val JetBrainsMonoFont = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+    FontFamily(
+        Font(R.font.jetbrains_mono_variable, weight = FontWeight.Thin, variationSettings = FontVariation.Settings(FontVariation.weight(100))),
+        Font(R.font.jetbrains_mono_variable, weight = FontWeight.ExtraLight, variationSettings = FontVariation.Settings(FontVariation.weight(200))),
+        Font(R.font.jetbrains_mono_variable, weight = FontWeight.Light, variationSettings = FontVariation.Settings(FontVariation.weight(300))),
+        Font(R.font.jetbrains_mono_variable, weight = FontWeight.Normal, variationSettings = FontVariation.Settings(FontVariation.weight(400))),
+        Font(R.font.jetbrains_mono_variable, weight = FontWeight.Medium, variationSettings = FontVariation.Settings(FontVariation.weight(500))),
+        Font(R.font.jetbrains_mono_variable, weight = FontWeight.SemiBold, variationSettings = FontVariation.Settings(FontVariation.weight(600))),
+        Font(R.font.jetbrains_mono_variable, weight = FontWeight.Bold, variationSettings = FontVariation.Settings(FontVariation.weight(700))),
+        Font(R.font.jetbrains_mono_variable, weight = FontWeight.ExtraBold, variationSettings = FontVariation.Settings(FontVariation.weight(800)))
+    )
+} else FontFamily.Monospace
+
 private val BidexTypography = Typography().let { base ->
     base.copy(
         displayLarge = base.displayLarge.copy(fontFamily = InterFont),
