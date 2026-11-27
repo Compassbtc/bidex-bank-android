@@ -1761,11 +1761,11 @@ private fun AdminDashboardScreen(data: String, onRefresh: () -> Unit) {
 private fun ActionTile(label: String, glyph: String, modifier: Modifier = Modifier, highlight: Boolean = false, onClick: () -> Unit) {
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(11.dp))
+            .clip(RoundedCornerShape(18.dp))
             .background(Paper)
             .border(1.dp, Rule, RoundedCornerShape(11.dp))
             .clickable(onClick = onClick)
-            .padding(vertical = 12.dp),
+            .padding(vertical = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
@@ -1773,12 +1773,12 @@ private fun ActionTile(label: String, glyph: String, modifier: Modifier = Modifi
             modifier = Modifier
                 .size(40.dp)
                 .clip(RoundedCornerShape(11.dp))
-                .background(if (highlight) BrandGreen else Ink),
+                .background(BrandGreen),
             contentAlignment = Alignment.Center
         ) {
             Text(glyph, color = Paper, fontSize = 23.sp, fontWeight = FontWeight.Medium)
         }
-        Text(label, color = Ink, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(label, color = Ink, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
