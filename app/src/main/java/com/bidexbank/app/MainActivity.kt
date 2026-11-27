@@ -71,6 +71,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -80,6 +81,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.LocalTextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -118,6 +121,28 @@ private val Soft = Color(0xFFF0F0F0) // Web: secondary/muted, oklch(0.96 0 0)
 private val BrandGreen = Color(0xFF14532D) // Web: --primary / --brand
 private val BrandPanel = Color(0xFF052E16) // Web: dashboard balance and dark account panels
 
+private val InterFont = FontFamily(
+    Font(R.font.inter_variable, weight = FontWeight.Thin),
+    Font(R.font.inter_variable, weight = FontWeight.ExtraLight),
+    Font(R.font.inter_variable, weight = FontWeight.Light),
+    Font(R.font.inter_variable, weight = FontWeight.Normal),
+    Font(R.font.inter_variable, weight = FontWeight.Medium),
+    Font(R.font.inter_variable, weight = FontWeight.SemiBold),
+    Font(R.font.inter_variable, weight = FontWeight.Bold),
+    Font(R.font.inter_variable, weight = FontWeight.ExtraBold),
+    Font(R.font.inter_variable, weight = FontWeight.Black)
+)
+private val JetBrainsMonoFont = FontFamily(
+    Font(R.font.jetbrains_mono_variable, weight = FontWeight.Thin),
+    Font(R.font.jetbrains_mono_variable, weight = FontWeight.ExtraLight),
+    Font(R.font.jetbrains_mono_variable, weight = FontWeight.Light),
+    Font(R.font.jetbrains_mono_variable, weight = FontWeight.Normal),
+    Font(R.font.jetbrains_mono_variable, weight = FontWeight.Medium),
+    Font(R.font.jetbrains_mono_variable, weight = FontWeight.SemiBold),
+    Font(R.font.jetbrains_mono_variable, weight = FontWeight.Bold),
+    Font(R.font.jetbrains_mono_variable, weight = FontWeight.ExtraBold)
+)
+
 private enum class AppTab(val label: String, val glyph: String) {
     Home("Home", "⌂"),
     History("History", "↻"),
@@ -155,6 +180,9 @@ class MainActivity : FragmentActivity() {
                 showFullSplash = false
             }
             MaterialTheme {
+                CompositionLocalProvider(
+                    LocalTextStyle provides LocalTextStyle.current.copy(fontFamily = InterFont)
+                ) {
                 Surface(modifier = Modifier.fillMaxSize(), color = Paper) {
                     if (showFullSplash) {
                         Image(
@@ -166,6 +194,7 @@ class MainActivity : FragmentActivity() {
                     } else {
                         BidexApp()
                     }
+                }
                 }
             }
         }
@@ -1294,7 +1323,7 @@ private fun Header(accountName: String, country: String, showBrand: Boolean, sho
         } else Spacer(Modifier.width(1.dp))
         if (showAccountDetails) Column(horizontalAlignment = Alignment.End) {
             Text(accountName.substringBefore(" ").ifBlank { "Welcome" }, color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-            if (country.isNotBlank()) Text(country, color = Muted, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
+            if (country.isNotBlank()) Text(country, color = Muted, fontSize = 11.sp, fontFamily = JetBrainsMonoFont)
         }
     }
 }
@@ -1336,7 +1365,7 @@ private fun ColumnScope.HomeScreen(profile: BidexProfile, transactions: List<Bid
                         fontSize = 27.sp,
                         fontWeight = FontWeight.ExtraBold,
                         letterSpacing = (-0.9).sp,
-                        fontFamily = FontFamily.SansSerif
+                        fontFamily = InterFont
                     )
                     Text(
                         if (balanceVisible) "◉" else "○",
