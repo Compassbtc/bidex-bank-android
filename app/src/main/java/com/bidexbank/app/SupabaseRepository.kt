@@ -493,6 +493,12 @@ object SupabaseRepository {
         return raw.toIntOrNull() ?: error("Referral count response was invalid.")
     }
 
+    suspend fun loadInvestmentRoi(): Double {
+        val rows = authenticatedTableRows("app_settings?select=investment_roi_percent&limit=1")
+        val configured = rows.optJSONObject(0)?.optDouble("investment_roi_percent", 20.0) ?: 20.0
+        return configured.takeIf { it.isFinite() && it > 0.0 } ?: 20.0
+    }
+
     suspend fun loadPayoutCurrencies(): List<org.json.JSONObject> {
         val rows = authenticatedTableRows("fx_rates?select=code,name,symbol,withdraw_rate,withdraw_enabled&order=code")
         return (0 until rows.length()).mapNotNull { rows.optJSONObject(it) }
