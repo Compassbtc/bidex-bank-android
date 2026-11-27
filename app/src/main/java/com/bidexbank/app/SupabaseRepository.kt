@@ -826,12 +826,8 @@ object SupabaseRepository {
     suspend fun refreshExchangeBidexRate(): org.json.JSONObject =
         callNativeApi("exchange.bidex-rate")
 
-    private fun exchangeCurrencyScale(currency: String): Int = when (currency) {
-        "USD" -> 2
-        "USDT" -> 6
-        "BIDEX" -> 9
-        else -> 0
-    }
+    private fun exchangeCurrencyScale(currency: String): Int =
+        if (currency in listOf("USD", "USDT", "BIDEX")) 2 else 0
 
     private fun validateExchangePair(fromCurrency: String, toCurrency: String, amount: Double) {
         require(fromCurrency in listOf("USD", "USDT", "BIDEX") &&
