@@ -82,6 +82,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
@@ -122,6 +123,7 @@ private val Soft = Color(0xFFF0F0F0) // Web: secondary/muted, oklch(0.96 0 0)
 private val BrandGreen = Color(0xFF14532D) // Web: --primary / --brand
 private val BrandPanel = Color(0xFF052E16) // Web: dashboard balance and dark account panels
 
+@OptIn(ExperimentalTextApi::class)
 private val InterFont = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
     FontFamily(
         Font(R.font.inter_variable, weight = FontWeight.Thin, variationSettings = FontVariation.Settings(FontVariation.weight(100))),
@@ -136,6 +138,7 @@ private val InterFont = if (android.os.Build.VERSION.SDK_INT >= android.os.Build
     )
 } else FontFamily.SansSerif
 
+@OptIn(ExperimentalTextApi::class)
 private val JetBrainsMonoFont = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
     FontFamily(
         Font(R.font.jetbrains_mono_variable, weight = FontWeight.Thin, variationSettings = FontVariation.Settings(FontVariation.weight(100))),
