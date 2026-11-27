@@ -1934,28 +1934,7 @@ private fun ColumnScope.SecondaryScreen(
     LaunchedEffect(title, accountSection) {
         if (title == "Account" && accountSection == "RATES" && accountRates.isEmpty() && !accountRatesBusy) refreshAccountRates()
     }
-    val pagePath = when (title) {
-        "Deposit" -> "/deposit"
-        "Transfer" -> "/transfer"
-        "Investment" -> "/investment"
-        "Exchange" -> "/flight"
-        "Marketplace" -> "/marketplace"
-        "Utility" -> "/utility"
-        "E-SIM" -> "/esim"
-        "Sports" -> "/sports"
-        "History" -> "/history"
-        "Socials" -> "/socials"
-        "Security" -> "/security"
-        "Account" -> "/account"
-        else -> "/home"
-    }
-    Column(
-        modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)
-    ) {
-        Spacer(Modifier.height(if (title == "Account") 20.dp else 6.dp))
-        if (title != "Account") {
-            Text(title.uppercase(), color = BrandGreen, fontSize = 24.sp, fontWeight = FontWeight.Black, letterSpacing = (-0.6).sp)
-            when (title) {
+    when (title) {
                 "Deposit" -> Text("Fund your USD balance, with fiat and crypto.", color = Muted, fontSize = 14.sp, modifier = Modifier.padding(top = 4.dp))
                 "Exchange" -> Text("Convert between your BIDEX account balances.", color = Muted, fontSize = 14.sp, modifier = Modifier.padding(top = 4.dp))
                 "History" -> Text("Every credit and debit on your USD balance.", color = Muted, fontSize = 14.sp, modifier = Modifier.padding(top = 4.dp))
@@ -2395,15 +2374,10 @@ private fun ColumnScope.SecondaryScreen(
             "Utility" -> NativeUtilityScreen(profile, onRefresh, voiceSubTab)
             "E-SIM" -> NativeEsimScreen(profile, onRefresh)
             "Marketplace" -> NativeMarketplaceScreen(profile, socialOrders, onRefresh, voiceSubTab)
-            else -> {
-                Text("Continue to this service through your secure BIDEX account. Native payment flows are being connected in stages.",
-                    color = Muted, fontSize = 14.sp)
-                Spacer(Modifier.height(18.dp))
-                Button(onClick = {
-                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://app.bidexbank.com" + pagePath))) }
-                }, modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(containerColor = Ink, contentColor = Paper)) { Text("CONTINUE TO BIDEX") }
-            }
+            else -> EmptyState(
+                "Feature unavailable",
+                "This screen has not been implemented in the native app yet."
+            )
         }
         Spacer(Modifier.height(24.dp))
         Text("Back", color = Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clickable { onBack() })
