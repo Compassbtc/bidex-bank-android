@@ -19,12 +19,21 @@ workflows:
           yes | "$SDKMANAGER" --licenses >/dev/null || true
           "$SDKMANAGER" "platform-tools" "platforms;android-35" "build-tools;35.0.0" "system-images;android-35;google_apis;arm64-v8a"
 
-      - name: Check Supabase build configuration without exposing secrets
+      - name: Validate Supabase and API build configuration
         script: |
+          set -euo pipefail
           set +x
-          if [ -n "${SUPABASE_URL:-}" ]; then echo "SUPABASE_URL=present"; else echo "SUPABASE_URL=missing"; fi | tee build-config-status.txt
-          if [ -n "${SUPABASE_PUBLISHABLE_KEY:-}" ]; then echo "SUPABASE_PUBLISHABLE_KEY=present" | tee -a build-config-status.txt; else echo "SUPABASE_PUBLISHABLE_KEY=missing" | tee -a build-config-status.txt; fi
-          if [ -n "${API_BASE_URL:-}" ]; then echo "API_BASE_URL=present" | tee -a build-config-status.txt; else echo "API_BASE_URL=Gradle fallback" | tee -a build-config-status.txt; fi
+          : "${SUPABASE_URL:?Set SUPABASE_URL in Codemagic environment variables}"
+          : "${SUPABASE_PUBLISHABLE_KEY:?Set SUPABASE_PUBLISHABLE_KEY in Codemagic environment variables}"
+          case "$SUPABASE_URL" in
+            https://*) ;;
+            *) echo "SUPABASE_URL must use HTTPS."; exit 1 ;;
+          esac
+          case "${API_BASE_URL:-https://bidex-bank.offurum12.workers.dev}" in
+            https://*) ;;
+            *) echo "API_BASE_URL must use HTTPS."; exit 1 ;;
+          esac
+          printf '%s\n' "SUPABASE_URL=present" "SUPABASE_PUBLISHABLE_KEY=present" "API_BASE_URL=present" > build-config-status.txt
 
       - name: Prepare pinned Gradle 8.9 wrapper
         script: |
@@ -33,9 +42,23 @@ workflows:
           /tmp/gradle-8.9/bin/gradle wrapper --gradle-version 8.9
           chmod +x ./gradlew
 
-      - name: Bundle official Inter and JetBrains Mono variable fonts
+      - name: Verify bundled Inter and JetBrains Mono fonts
         script: |
-          bash scripts/fetch-font-assets.sh
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          fonts = [
+              Path("app/src/main/res/font/inter_variable.ttf"),
+              Path("app/src/main/res/font/jetbrains_mono_variable.ttf"),
+          ]
+          for font in fonts:
+              data = font.read_bytes()
+              if len(data) < 100_000 or data[:4] not in (b"\\x00\\x01\\x00\\x00", b"OTTO", b"true"):
+                  raise SystemExit(f"Invalid bundled font: {font}")
+              print(f"Verified {font}: {len(data)} bytes")
+          PY
+          test -s app/src/main/res/raw/inter_ofl.txt
+          test -s app/src/main/res/raw/jetbrains_mono_ofl.txt
 
       - name: Compile, run unit tests, and build debug APK
         script: |
