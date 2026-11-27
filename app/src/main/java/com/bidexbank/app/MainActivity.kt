@@ -81,7 +81,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.LocalTextStyle
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -1926,7 +1926,7 @@ private fun ColumnScope.SecondaryScreen(
                 }
                 if (grouped.isEmpty()) EmptyState("No transactions yet", "Fund your USD balance to get started.")
                 grouped.forEach { (date, items) ->
-                    Text(date, color = Muted, fontSize = 11.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.sp)
+                    Text(date, color = Muted, fontSize = 11.sp, fontFamily = JetBrainsMonoFont, letterSpacing = 1.sp)
                     Spacer(Modifier.height(5.dp))
                     items.forEachIndexed { index, item ->
                         if (index > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(Rule))
@@ -2144,7 +2144,7 @@ private fun ColumnScope.SecondaryScreen(
                         Text("Your referral code", color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                         Spacer(Modifier.height(10.dp))
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(profile.referralCode ?: "", modifier = Modifier.weight(1f), color = Ink, fontFamily = FontFamily.Monospace, fontSize = 13.sp)
+                            Text(profile.referralCode ?: "", modifier = Modifier.weight(1f), color = Ink, fontFamily = JetBrainsMonoFont, fontSize = 13.sp)
                             Text("Copy", modifier = Modifier.clip(RoundedCornerShape(5.dp)).border(1.dp, Rule, RoundedCornerShape(5.dp)).clickable {
                                 val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
                                 clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Referral code", profile.referralCode.orEmpty()))
@@ -2226,7 +2226,7 @@ private fun ColumnScope.SecondaryScreen(
                             verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text(label, color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                                Text(handle, color = Muted, fontSize = 12.sp, fontFamily = FontFamily.Monospace)
+                                Text(handle, color = Muted, fontSize = 12.sp, fontFamily = JetBrainsMonoFont)
                             }
                             Text("OPEN", color = BrandGreen, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                         }
@@ -3015,7 +3015,7 @@ private fun NativeSportsScreen(profile: BidexProfile, onRefresh: (BidexDashboard
                                 Text(selected.home, color = Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
                             }
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text("${selected.homeScore} : ${selected.awayScore}", color = Ink, fontSize = 27.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+                                Text("${selected.homeScore} : ${selected.awayScore}", color = Ink, fontSize = 27.sp, fontWeight = FontWeight.Bold, fontFamily = JetBrainsMonoFont)
                                 Text("FULL SCORE", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                             }
                             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -3125,7 +3125,7 @@ private fun NativeSportsScreen(profile: BidexProfile, onRefresh: (BidexDashboard
                                 if (match.homeLogo.isNotBlank()) AsyncImage(model = match.homeLogo, contentDescription = null, modifier = Modifier.size(34.dp))
                                 Text(match.home, color = Ink, fontSize = 12.sp, fontWeight = FontWeight.Medium, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                             }
-                            Text("${match.homeScore} : ${match.awayScore}", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+                            Text("${match.homeScore} : ${match.awayScore}", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold, fontFamily = JetBrainsMonoFont)
                             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                                 if (match.awayLogo.isNotBlank()) AsyncImage(model = match.awayLogo, contentDescription = null, modifier = Modifier.size(34.dp))
                                 Text(match.away, color = Ink, fontSize = 12.sp, fontWeight = FontWeight.Medium, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
@@ -5001,7 +5001,7 @@ private fun NativeDepositScreen(profile: BidexProfile, onRefresh: (BidexDashboar
                 Text(
                     if (validAmount) "You pay " + selected.symbol + String.format(Locale.US, "%,.2f", payAmount) + " at " + selected.symbol + String.format(Locale.US, "%,.2f", rate) + " / " + selected.symbol + "1"
                     else "Rate " + selected.symbol + String.format(Locale.US, "%,.2f", rate) + " / $1",
-                    color = Muted, fontSize = 13.sp, fontFamily = FontFamily.Monospace
+                    color = Muted, fontSize = 13.sp, fontFamily = JetBrainsMonoFont
                 )
             }
 
@@ -5151,8 +5151,8 @@ private fun NativeDepositScreen(profile: BidexProfile, onRefresh: (BidexDashboar
             }
         } else {
             Column(Modifier.fillMaxWidth().background(Ink, RoundedCornerShape(9.dp)).padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("SOLANA NETWORK", color = Color(0xFFBBBBBB), fontSize = 10.sp, fontFamily = FontFamily.Monospace, letterSpacing = 2.sp)
-                Text(if (walletAddress.isBlank()) "Creating your wallet address…" else walletAddress, color = Paper, fontSize = 12.sp, fontFamily = FontFamily.Monospace)
+                Text("SOLANA NETWORK", color = Color(0xFFBBBBBB), fontSize = 10.sp, fontFamily = JetBrainsMonoFont, letterSpacing = 2.sp)
+                Text(if (walletAddress.isBlank()) "Creating your wallet address…" else walletAddress, color = Paper, fontSize = 12.sp, fontFamily = JetBrainsMonoFont)
                 NativeActionButton("COPY ADDRESS", false, walletAddress.isBlank()) { copy(walletAddress, "Wallet address") }
             }
             Column(Modifier.fillMaxWidth().border(1.dp, Rule, RoundedCornerShape(8.dp)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -5164,7 +5164,7 @@ private fun NativeDepositScreen(profile: BidexProfile, onRefresh: (BidexDashboar
             Column(Modifier.fillMaxWidth().border(1.dp, Rule, RoundedCornerShape(8.dp)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("\$BIDEX APP CONTRACT ADDRESS", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                 val mint = "3DZkJb2jCSLkqXBZJvVGohzXg6CNeRq7mMfq2pADzQsZ"
-                Text(mint, color = Ink, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
+                Text(mint, color = Ink, fontSize = 11.sp, fontFamily = JetBrainsMonoFont)
                 NativeActionButton("COPY CONTRACT", false) { copy(mint, "BIDEX contract") }
                 Text("Buy \$BIDEX on bidexbank.com and other Solana DEXs. Do not send crypto to the contract address.", color = Muted, fontSize = 12.sp)
             }
@@ -5181,7 +5181,7 @@ private fun DepositInfoRow(label: String, value: String, onCopy: () -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(label, color = Muted, fontSize = 11.sp)
-            Text(value, color = Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, fontFamily = FontFamily.Monospace)
+            Text(value, color = Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, fontFamily = JetBrainsMonoFont)
         }
         Text("COPY", color = Ink, fontSize = 9.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clickable { onCopy() }.padding(8.dp))
     }
