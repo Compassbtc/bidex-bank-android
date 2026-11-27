@@ -14,6 +14,13 @@ workflows:
           yes | "$SDKMANAGER" --licenses >/dev/null || true
           "$SDKMANAGER" "platform-tools" "platforms;android-35" "build-tools;35.0.0" "system-images;android-35;google_apis;arm64-v8a"
 
+      - name: Check Supabase build configuration without exposing secrets
+        script: |
+          set +x
+          if [ -n "${SUPABASE_URL:-}" ]; then echo "SUPABASE_URL=present"; else echo "SUPABASE_URL=missing"; fi | tee build-config-status.txt
+          if [ -n "${SUPABASE_PUBLISHABLE_KEY:-}" ]; then echo "SUPABASE_PUBLISHABLE_KEY=present" | tee -a build-config-status.txt; else echo "SUPABASE_PUBLISHABLE_KEY=missing" | tee -a build-config-status.txt; fi
+          if [ -n "${API_BASE_URL:-}" ]; then echo "API_BASE_URL=present" | tee -a build-config-status.txt; else echo "API_BASE_URL=Gradle fallback" | tee -a build-config-status.txt; fi
+
       - name: Prepare pinned Gradle 8.9 wrapper
         script: |
           curl --fail --location --retry 3 https://services.gradle.org/distributions/gradle-8.9-bin.zip --output /tmp/gradle-8.9-bin.zip
@@ -84,4 +91,5 @@ workflows:
       - "bidex-window.xml"
       - "bidex-startup-logcat.txt"
       - "bidex-full-logcat.txt"
+      - "build-config-status.txt"
       - "app/build/reports/tests/testDebugUnitTest/**"
