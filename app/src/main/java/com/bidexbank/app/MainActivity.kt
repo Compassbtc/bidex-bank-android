@@ -100,6 +100,8 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.delay
@@ -1315,7 +1317,7 @@ private fun ColumnScope.HomeScreen(profile: BidexProfile, transactions: List<Bid
                 .padding(horizontal = 12.dp)
                 .clip(RoundedCornerShape(8.dp))
                 .background(Color(0xFF052E16))
-                .padding(horizontal = 20.dp, top = 25.dp, bottom = 23.dp)
+                .padding(start = 20.dp, top = 25.dp, end = 20.dp, bottom = 23.dp)
         ) {
             Column(modifier = Modifier.fillMaxWidth()) {
                 Text(
