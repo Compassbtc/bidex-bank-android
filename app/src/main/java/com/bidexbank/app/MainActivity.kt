@@ -1312,12 +1312,12 @@ private fun ColumnScope.HomeScreen(profile: BidexProfile, transactions: List<Bid
         Spacer(Modifier.height(17.dp))
         Box(
             modifier = Modifier
-                .offset(y = (-12).dp)
+                .offset(y = (-8).dp)
                 .fillMaxWidth()
                 .padding(horizontal = 12.dp)
                 .clip(RoundedCornerShape(8.dp))
                 .background(BrandPanel)
-                .padding(start = 20.dp, top = 25.dp, end = 20.dp, bottom = 23.dp)
+                .padding(start = 20.dp, top = 22.dp, end = 20.dp, bottom = 20.dp)
         ) {
             Column(modifier = Modifier.fillMaxWidth()) {
                 Text(
@@ -1327,7 +1327,7 @@ private fun ColumnScope.HomeScreen(profile: BidexProfile, transactions: List<Bid
                     fontWeight = FontWeight.ExtraBold,
                     letterSpacing = (-0.6).sp
                 )
-                Spacer(Modifier.height(7.dp))
+                Spacer(Modifier.height(4.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         if (balanceVisible) NumberFormat.getCurrencyInstance(Locale.US).format(profile.balance) else "••••••",
@@ -1362,10 +1362,10 @@ private fun ColumnScope.HomeScreen(profile: BidexProfile, transactions: List<Bid
                         .border(1.dp, Color(0x40FFFFFF), RoundedCornerShape(6.dp))
                         .background(Color(0x1AFFFFFF))
                         .clickable { onAction("Deposit") }
-                        .padding(vertical = 7.dp),
+                        .padding(vertical = 5.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("+  Add Money", color = Paper, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("+  Add Money", color = Paper, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
                 }
             }
         }
@@ -1377,8 +1377,7 @@ private fun ColumnScope.HomeScreen(profile: BidexProfile, transactions: List<Bid
             Triple("Investment", "⌁", "Investment"),
             Triple("Marketplace", "▦", "Marketplace"),
             Triple("Utility", "▣", "Utility"),
-            Triple("Football", "⚽", "Sports"),
-            Triple("E-SIM", "⌁", "E-SIM")
+            Triple("Football", "⚽", "Sports")
         )
         Column(
             modifier = Modifier.offset(y = (-20).dp).padding(horizontal = 20.dp),
@@ -1393,44 +1392,29 @@ private fun ColumnScope.HomeScreen(profile: BidexProfile, transactions: List<Bid
             }
         }
 
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(6.dp))
         Column {
-        Text(
-            "EXCHANGE USD · USDT",
-            modifier = Modifier
-                .padding(horizontal = 20.dp)
-                .clickable { onAction("Exchange") }
-                .padding(vertical = 8.dp),
-            color = BrandGreen,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 0.5.sp
-        )
-
-        Spacer(Modifier.height(9.dp))
         Row(
             modifier = Modifier
-                .offset(y = (-28).dp)
+                .offset(y = (-43).dp)
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text("Recent activity", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
-            Text("View all", color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+            Text("View all", color = BrandGreen, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.clickable { onAction("History") })
         }
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(2.dp))
         Column(
             modifier = Modifier
-                .offset(y = (-40).dp)
+                .offset(y = (-1).dp)
                 .padding(horizontal = 20.dp)
                 .fillMaxWidth()
         ) {
             if (transactions.isEmpty()) {
-                Text("No transactions yet.", color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                Spacer(Modifier.height(4.dp))
-                Text("Your account activity will appear here.", color = Muted, fontSize = 12.sp)
+                Text("No transactions yet. Fund your USD balance to get started.", color = Muted, fontSize = 14.sp)
             } else {
                 transactions.take(6).forEachIndexed { index, item ->
                     if (index > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(Rule))
