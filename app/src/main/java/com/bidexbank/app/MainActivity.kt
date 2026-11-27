@@ -1948,6 +1948,7 @@ private fun ColumnScope.SecondaryScreen(
             "Deposit" -> NativeDepositScreen(profile, onRefresh, voiceSubTab)
             "Exchange" -> NativeExchangeScreen(profile, onRefresh)
             "History" -> {
+                var selectedTransaction by remember { mutableStateOf<BidexTransaction?>(null) }
                 Spacer(Modifier.height(16.dp))
                 val grouped = transactions.sortedByDescending { item -> item.createdAt }.groupBy { item ->
                     runCatching {
@@ -1959,17 +1960,107 @@ private fun ColumnScope.SecondaryScreen(
                     Text(date, color = Muted, fontSize = 11.sp, fontFamily = JetBrainsMonoFont, letterSpacing = 1.sp)
                     Spacer(Modifier.height(5.dp))
                     items.forEachIndexed { index, item ->
-                        if (index > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(Rule))
-                        Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Column(Modifier.weight(1f)) {
-                                Text(item.description.ifBlank { item.type }, color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                                val time = runCatching { java.time.Instant.parse(item.createdAt).atZone(java.time.ZoneId.systemDefault()).format(java.time.format.DateTimeFormatter.ofPattern("hh:mm a", Locale.US)) }.getOrDefault("")
-                                Text(item.status.uppercase() + if (time.isBlank()) "" else " · $time", color = Muted, fontSize = 11.sp)
+                        val credit = item.direction.equals("credit", true)
+                        val time = runCatching {
+                            java.time.Instant.parse(item.createdAt).atZone(java.time.ZoneId.systemDefault())
+                                .format(java.time.format.DateTimeFormatter.ofPattern("hh:mm a", Locale.US))
+                        }.getOrDefault("")
+                        Row(
+                            Modifier.fillMaxWidth().clickable { selectedTransaction = item }.padding(vertical = 12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                Modifier.size(40.dp).clip(RoundedCornerShape(8.dp))
+                                    .background(if (credit) Color(0xFFEAF3EC) else BrandGreen),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(if (credit) "+" else "−", color = if (credit) BrandGreen else Paper,
+                                    fontSize = 16.sp, fontWeight = FontWeight.Bold)
                             }
-                            Text((if (item.direction.equals("credit", true)) "+" else "−") + NumberFormat.getCurrencyInstance(Locale.US).format(item.amount), color = Ink, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Column(Modifier.weight(1f)) {
+                                Text(item.description.ifBlank { item.type }, color = Ink, fontSize = 14.sp,
+                                    fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(
+                                    (if (item.status.equals("pending", true)) "Pending · " else if (item.status.equals("cancelled", true)) "Cancelled · " else "") + time,
+                                    color = Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            Text(
+                                (if (credit) "+" else "−") + NumberFormat.getCurrencyInstance(Locale.US).format(item.amount),
+                                color = if (credit) BrandGreen else Ink,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                fontFamily = JetBrainsMonoFont
+                            )
                         }
+                        if (index < items.lastIndex) Box(Modifier.fillMaxWidth().height(1.dp).background(Rule))
                     }
                     Spacer(Modifier.height(16.dp))
+                }
+
+                selectedTransaction?.let { item ->
+                    val credit = item.direction.equals("credit", true)
+                    val amount = (if (credit) "+" else "−") + NumberFormat.getCurrencyInstance(Locale.US).format(item.amount)
+                    val dateText = runCatching {
+                        java.time.Instant.parse(item.createdAt).atZone(java.time.ZoneId.systemDefault())
+                            .format(java.time.format.DateTimeFormatter.ofPattern("MMM d, yyyy · hh:mm a", Locale.US))
+                    }.getOrDefault(item.createdAt)
+                    val typeText = item.type.replace("_", " ").replaceFirstChar { it.uppercase(Locale.US) }
+                    val receipt = buildString {
+                        appendLine("BIDEX APP · TRANSACTION RECEIPT")
+                        appendLine(item.description.ifBlank { typeText })
+                        appendLine("Provider: Bidex")
+                        appendLine("Amount: $amount")
+                        appendLine("Type: $typeText")
+                        appendLine("Direction: ${if (credit) "Credit" else "Debit"}")
+                        appendLine("Status: ${item.status}")
+                        appendLine("Date: $dateText")
+                        appendLine("Reference: ${item.id}")
+                    }
+                    AlertDialog(
+                        onDismissRequest = { selectedTransaction = null },
+                        title = { Text(item.description.ifBlank { typeText }, color = Ink, fontWeight = FontWeight.Bold) },
+                        text = {
+                            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text("Transaction details", color = Muted, fontSize = 13.sp)
+                                listOf(
+                                    "Provider" to "Bidex",
+                                    "Amount" to amount,
+                                    "Type" to typeText,
+                                    "Direction" to if (credit) "Credit" else "Debit",
+                                    "Status" to item.status.replaceFirstChar { it.uppercase(Locale.US) },
+                                    "Date" to dateText,
+                                    "Reference" to item.id
+                                ).forEach { (label, value) ->
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.Top) {
+                                        Text(label, color = Muted, fontSize = 12.sp)
+                                        Text(value, color = Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                                            modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.End)
+                                    }
+                                    Box(Modifier.fillMaxWidth().height(1.dp).background(Rule))
+                                }
+                                Text("Bidex App · Transaction Receipt", color = Muted, fontSize = 11.sp,
+                                    modifier = Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                            }
+                        },
+                        confirmButton = {
+                            TextButton(onClick = { selectedTransaction = null }) { Text("CLOSE", color = BrandGreen) }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = {
+                                runCatching {
+                                    val send = Intent(Intent.ACTION_SEND).apply {
+                                        type = "text/plain"
+                                        putExtra(Intent.EXTRA_TEXT, receipt)
+                                    }
+                                    context.startActivity(Intent.createChooser(send, "Share transaction receipt"))
+                                }
+                            }) { Text("SHARE RECEIPT", color = BrandGreen) }
+                        }
+                    )
                 }
             }
             "Sports" -> NativeSportsScreen(profile, onRefresh, voiceSubTab)
