@@ -5,7 +5,6 @@ import io.github.jan.supabase.auth.Auth
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.providers.builtin.Email
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -228,19 +227,13 @@ object SupabaseRepository {
                 error(message ?: "Account service returned HTTP $status.")
             }
             val dashboard = json.decodeFromString<BidexDashboard>(responseText)
-            val nativeLists = kotlinx.coroutines.supervisorScope {
-                val investmentsRequest = async {
-                    runCatching { listNativeInvestments() }.getOrNull()
-                }
-                val beneficiariesRequest = async {
-                    runCatching { listNativeBeneficiaries() }.getOrNull()
-                }
-                investmentsRequest.await() to beneficiariesRequest.await()
-            }
-            val nativeInvestments = nativeLists.first?.optJSONArray("result")?.let { rows ->
+            // These are optional enrichments; keep dashboard loading reliable if either endpoint fails.
+            val investmentsResponse = runCatching { listNativeInvestments() }.getOrNull()
+            val beneficiariesResponse = runCatching { listNativeBeneficiaries() }.getOrNull()
+            val nativeInvestments = investmentsResponse?.optJSONArray("result")?.let { rows ->
                 runCatching { json.decodeFromString<List<BidexInvestment>>(rows.toString()) }.getOrNull()
             }
-            val nativeBeneficiaries = nativeLists.second?.optJSONArray("result")?.let { rows ->
+            val nativeBeneficiaries = beneficiariesResponse?.optJSONArray("result")?.let { rows ->
                 runCatching { json.decodeFromString<List<BidexBeneficiary>>(rows.toString()) }.getOrNull()
             }
             dashboard.copy(
