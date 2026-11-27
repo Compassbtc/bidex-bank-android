@@ -4,6 +4,11 @@ workflows:
     max_build_duration: 90
     instance_type: mac_mini_m2
 
+    environment:
+      vars:
+        API_BASE_URL: https://bidex-bank.offurum12.workers.dev
+        ONESIGNAL_DISABLE_LOCATION: "true"
+
     scripts:
       - name: Install Android SDK 35 and emulator image
         script: |
