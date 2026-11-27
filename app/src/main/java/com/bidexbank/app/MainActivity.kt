@@ -3167,6 +3167,8 @@ private fun NativeTransferScreen(
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
     var succeeded by remember { mutableStateOf(false) }
+    var beneficiaryToDelete by remember { mutableStateOf<BidexBeneficiary?>(null) }
+    var deletingBeneficiary by remember { mutableStateOf(false) }
 
     // Existing BIDEX-to-BIDEX transfer fields and authorization are retained.
     var recipientEmail by rememberSaveable { mutableStateOf("") }
@@ -3645,8 +3647,12 @@ private fun NativeTransferScreen(
             if (beneficiaries.isNotEmpty()) {
                 Text("SAVED ACCOUNTS", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 beneficiaries.forEach { saved ->
-                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(5.dp)).border(1.dp, Rule, RoundedCornerShape(5.dp))
-                        .clickable {
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(5.dp))
+                            .border(1.dp, Rule, RoundedCornerShape(5.dp)).padding(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(Modifier.weight(1f).clickable {
                             accountName = saved.accountName; accountNumber = saved.accountNumber
                             bankName = saved.bankName; bankCode = saved.bankCode.orEmpty()
                             swiftCode = saved.swiftCode.orEmpty(); routingNumber = saved.routingNumber.orEmpty()
@@ -3660,9 +3666,16 @@ private fun NativeTransferScreen(
                                 "EUR" -> "DE"; "CAD" -> "CA"; "BRL" -> "BR"; "MXN" -> "MX"; "COP" -> "CO"
                                 else -> countryCode
                             }
-                        }.padding(10.dp)) {
-                        Text(saved.label.ifBlank { saved.accountName }, color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                        Text(saved.bankName + " · " + saved.accountNumber + " · " + saved.currency, color = Muted, fontSize = 11.sp)
+                        }) {
+                            Text(saved.label.ifBlank { saved.accountName }, color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                            Text(saved.bankName + " · " + saved.accountNumber + " · " + saved.currency, color = Muted, fontSize = 11.sp)
+                        }
+                        TextButton(
+                            onClick = { beneficiaryToDelete = saved },
+                            enabled = !busy && !deletingBeneficiary
+                        ) {
+                            Text("REMOVE", fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        }
                     }
                 }
             }
@@ -3747,6 +3760,43 @@ private fun NativeTransferScreen(
         }
         if (currenciesLoading || busy) {
             CircularProgressIndicator(modifier = Modifier.size(18.dp), color = Ink, strokeWidth = 2.dp)
+        }
+        beneficiaryToDelete?.let { selected ->
+            AlertDialog(
+                onDismissRequest = { if (!deletingBeneficiary) beneficiaryToDelete = null },
+                title = { Text("Remove saved account?") },
+                text = { Text("This removes the saved bank details only. It does not affect completed or pending transfers.") },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            if (!deletingBeneficiary) {
+                                deletingBeneficiary = true
+                                scope.launch {
+                                    runCatching { SupabaseRepository.deleteNativeBeneficiary(selected.id) }
+                                        .onSuccess {
+                                            beneficiaryToDelete = null
+                                            message = "Saved bank account removed."
+                                            succeeded = true
+                                            refreshDashboard()
+                                        }
+                                        .onFailure {
+                                            message = it.message ?: "Could not remove this saved account."
+                                            succeeded = false
+                                        }
+                                    deletingBeneficiary = false
+                                }
+                            }
+                        },
+                        enabled = !deletingBeneficiary
+                    ) { Text(if (deletingBeneficiary) "REMOVING…" else "REMOVE") }
+                },
+                dismissButton = {
+                    TextButton(
+                        onClick = { beneficiaryToDelete = null },
+                        enabled = !deletingBeneficiary
+                    ) { Text("CANCEL") }
+                }
+            )
         }
     }
 }

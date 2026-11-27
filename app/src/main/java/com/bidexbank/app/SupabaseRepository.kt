@@ -210,6 +210,7 @@ object SupabaseRepository {
             readTimeout = 20_000
             setRequestProperty("Accept", "application/json")
             setRequestProperty("Authorization", "Bearer $accessToken")
+            setRequestProperty("Cache-Control", "no-store")
         }
 
         try {
@@ -223,7 +224,26 @@ object SupabaseRepository {
                 }.getOrNull()
                 error(message ?: "Account service returned HTTP $status.")
             }
-            json.decodeFromString<BidexDashboard>(responseText)
+            val dashboard = json.decodeFromString<BidexDashboard>(responseText)
+            val nativeLists = kotlinx.coroutines.supervisorScope {
+                val investmentsRequest = kotlinx.coroutines.async {
+                    runCatching { listNativeInvestments() }.getOrNull()
+                }
+                val beneficiariesRequest = kotlinx.coroutines.async {
+                    runCatching { listNativeBeneficiaries() }.getOrNull()
+                }
+                investmentsRequest.await() to beneficiariesRequest.await()
+            }
+            val nativeInvestments = nativeLists.first?.optJSONArray("result")?.let { rows ->
+                runCatching { json.decodeFromString<List<BidexInvestment>>(rows.toString()) }.getOrNull()
+            }
+            val nativeBeneficiaries = nativeLists.second?.optJSONArray("result")?.let { rows ->
+                runCatching { json.decodeFromString<List<BidexBeneficiary>>(rows.toString()) }.getOrNull()
+            }
+            dashboard.copy(
+                investments = nativeInvestments ?: dashboard.investments,
+                beneficiaries = nativeBeneficiaries ?: dashboard.beneficiaries
+            )
         } finally {
             connection.disconnect()
         }
@@ -512,6 +532,13 @@ object SupabaseRepository {
 
     suspend fun saveNativeBeneficiary(details: org.json.JSONObject) =
         callNativeApi("beneficiaries.save", details)
+
+    suspend fun deleteNativeBeneficiary(id: String) {
+        require(id.matches(Regex("[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}"))) {
+            "Saved bank account reference is invalid."
+        }
+        callNativeApi("beneficiaries.delete", org.json.JSONObject().put("id", id))
+    }
 
     suspend fun resolveNativeNgnAccount(accountNumber: String, bankCode: String) =
         callNativeApi(
