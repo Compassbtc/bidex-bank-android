@@ -15,6 +15,17 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "1.0"
+
+        val supabaseUrl = (project.findProperty("SUPABASE_URL") as String?)
+            ?: System.getenv("SUPABASE_URL") ?: ""
+        val supabaseKey = (project.findProperty("SUPABASE_PUBLISHABLE_KEY") as String?)
+            ?: System.getenv("SUPABASE_PUBLISHABLE_KEY") ?: ""
+        val apiBaseUrl = (project.findProperty("API_BASE_URL") as String?)
+            ?: System.getenv("API_BASE_URL") ?: "https://bidex-bank.offurum12.workers.dev"
+
+        buildConfigField("String", "SUPABASE_URL", "\"$supabaseUrl\"")
+        buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", "\"$supabaseKey\"")
+        buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
     }
 
     buildTypes {
