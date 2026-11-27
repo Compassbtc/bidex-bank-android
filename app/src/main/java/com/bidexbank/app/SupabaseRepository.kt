@@ -227,7 +227,8 @@ object SupabaseRepository {
                 error(message ?: "Account service returned HTTP $status.")
             }
             val dashboard = json.decodeFromString<BidexDashboard>(responseText)
-            // These are optional enrichments; keep dashboard loading reliable if either endpoint fails.
+            // Optional enrichment requests are kept sequential to avoid coroutine-scope
+            // dependencies and preserve dashboard availability when either call fails.
             val investmentsResponse = runCatching { listNativeInvestments() }.getOrNull()
             val beneficiariesResponse = runCatching { listNativeBeneficiaries() }.getOrNull()
             val nativeInvestments = investmentsResponse?.optJSONArray("result")?.let { rows ->
