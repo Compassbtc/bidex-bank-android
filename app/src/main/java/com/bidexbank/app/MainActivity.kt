@@ -4664,6 +4664,11 @@ private fun NativeExchangeScreen(profile: BidexProfile, onRefresh: (BidexDashboa
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
     var succeeded by remember { mutableStateOf(false) }
+    var activeTab by rememberSaveable { mutableStateOf("EXCHANGE") }
+    var balanceVisible by rememberSaveable { mutableStateOf(true) }
+    var withdrawCurrency by rememberSaveable { mutableStateOf("USDT") }
+    var withdrawAmount by rememberSaveable { mutableStateOf("") }
+    var walletAddress by rememberSaveable { mutableStateOf("") }
 
     suspend fun refreshBalances() {
         balances = SupabaseRepository.loadExchangeBalances()
@@ -4711,25 +4716,22 @@ private fun NativeExchangeScreen(profile: BidexProfile, onRefresh: (BidexDashboa
         else -> bidexBalance
     }
     val entered = amount.toDoubleOrNull() ?: 0.0
-    val sourceScale = when (fromCurrency) {
-        "USD" -> 2
-        "USDT" -> 6
-        else -> 9
-    }
-    val targetScale = when (toCurrency) {
-        "USD" -> 2
-        "USDT" -> 6
-        else -> 9
-    }
+    val sourceScale = 2
+    val targetScale = 2
     val validAmount = entered.isFinite() && entered > 0.0 && entered <= available &&
         java.math.BigDecimal.valueOf(entered).stripTrailingZeros().scale() <= sourceScale
     val bidexPriceUsd = bidexQuote?.optDouble("bidexPriceUsd", 0.0) ?: 0.0
+    val bidexDepositRate = bidexQuote?.optDouble(
+        "bidexDepositRate",
+        if (bidexPriceUsd > 0.0) 1.0 / bidexPriceUsd else 0.0
+    ) ?: 0.0
+    // Keep the same quote math as the web exchange route.
     val rate = when {
-        fromCurrency == "USD" && toCurrency == "USDT" -> 0.98
+        fromCurrency == "USD" && toCurrency == "USDT" -> 0.99
         fromCurrency == "USDT" && toCurrency == "USD" -> 1.0
-        fromCurrency == "USD" && toCurrency == "BIDEX" && bidexPriceUsd > 0.0 -> 0.98 / bidexPriceUsd
-        fromCurrency == "USDT" && toCurrency == "BIDEX" && bidexPriceUsd > 0.0 -> 1.0 / bidexPriceUsd
-        fromCurrency == "BIDEX" && toCurrency == "USD" -> bidexPriceUsd
+        fromCurrency == "USD" && toCurrency == "BIDEX" -> bidexDepositRate * 0.99
+        fromCurrency == "BIDEX" && toCurrency == "USD" -> if (bidexDepositRate > 0.0) 1.0 / bidexDepositRate else 0.0
+        fromCurrency == "USDT" && toCurrency == "BIDEX" -> bidexDepositRate
         fromCurrency == "BIDEX" && toCurrency == "USDT" -> bidexPriceUsd
         else -> 0.0
     }
@@ -4743,24 +4745,48 @@ private fun NativeExchangeScreen(profile: BidexProfile, onRefresh: (BidexDashboa
                 .background(BrandPanel).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text("ACCOUNT BALANCES", color = Paper, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Column {
-                    Text("USD", color = Color(0xFFD1D5DB), fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                    Text(NumberFormat.getCurrencyInstance(Locale.US).format(usdBalance), color = Paper, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
-                }
-                Column(horizontalAlignment = Alignment.End) {
-                    Text("USDT", color = Color(0xFFD1D5DB), fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                    Text(String.format(Locale.US, "%.2f", usdtBalance), color = Paper, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
-                }
+            Text("USD BALANCE", color = Paper, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    if (balanceVisible) NumberFormat.getCurrencyInstance(Locale.US).format(usdBalance).replace(",", ".") else "••••••",
+                    color = Paper, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(
+                    if (balanceVisible) "HIDE" else "SHOW",
+                    color = Color(0xFFD1D5DB), fontSize = 10.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.clickable { balanceVisible = !balanceVisible }.padding(6.dp)
+                )
             }
             Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x44FFFFFF)))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("BIDEX BALANCE", color = Color(0xFFD1D5DB), fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                Text(String.format(Locale.US, "%.6f BIDEX", bidexBalance), color = Paper, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Column(Modifier.weight(1f)) {
+                    Text("USDT BALANCE", color = Color(0xFFD1D5DB), fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
+                    Text(if (balanceVisible) String.format(Locale.US, "%.2f USDT", usdtBalance) else "••••••",
+                        color = Color(0xFFD1D5DB), fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
+                }
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
+                    Text("BIDEX BALANCE", color = Color(0xFFD1D5DB), fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
+                    Text(if (balanceVisible) String.format(Locale.US, "%.2f BIDEX", bidexBalance) else "••••••",
+                        color = Color(0xFFD1D5DB), fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
+                }
             }
         }
 
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("EXCHANGE", "WITHDRAWAL").forEach { tab ->
+                Box(
+                    Modifier.weight(1f).height(36.dp).clip(RoundedCornerShape(5.dp))
+                        .background(if (activeTab == tab) BrandGreen else Soft)
+                        .clickable(enabled = !busy) { activeTab = tab; message = ""; succeeded = false },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(tab, color = if (activeTab == tab) Paper else Ink, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+
+        if (activeTab == "EXCHANGE") {
         Text("CONVERT", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
         Text("FROM", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
         Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -4938,6 +4964,75 @@ private fun NativeExchangeScreen(profile: BidexProfile, onRefresh: (BidexDashboa
         }
         if (loading || quoteLoading) {
             CircularProgressIndicator(modifier = Modifier.size(18.dp), color = Ink, strokeWidth = 2.dp)
+        }
+        } else {
+            Text("WITHDRAWAL", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("USDT", "BIDEX").forEach { currency ->
+                    Box(
+                        Modifier.weight(1f).clip(RoundedCornerShape(5.dp))
+                            .background(if (withdrawCurrency == currency) BrandGreen else Soft)
+                            .clickable { withdrawCurrency = currency; withdrawAmount = "" }
+                            .padding(vertical = 11.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(currency, color = if (withdrawCurrency == currency) Paper else Ink, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+            val withdrawBalance = if (withdrawCurrency == "USDT") usdtBalance else bidexBalance
+            OutlinedTextField(
+                value = withdrawAmount,
+                onValueChange = { withdrawAmount = it.filter { ch -> ch.isDigit() || ch == '.' }.take(18) },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                label = { Text("Amount to receive ($withdrawCurrency)") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                shape = RoundedCornerShape(5.dp)
+            )
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("Available: " + String.format(Locale.US, "%.2f %s", withdrawBalance, withdrawCurrency), color = Muted, fontSize = 12.sp)
+                Text("MAX", color = BrandGreen, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.clickable {
+                        withdrawAmount = java.math.BigDecimal.valueOf((withdrawBalance - 1.0).coerceAtLeast(0.0))
+                            .setScale(2, java.math.RoundingMode.DOWN).toPlainString()
+                    }.padding(6.dp))
+            }
+            OutlinedTextField(
+                value = walletAddress,
+                onValueChange = { walletAddress = it.trim() },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                label = { Text("Solana wallet address only") },
+                placeholder = { Text("Enter destination wallet address") },
+                shape = RoundedCornerShape(5.dp)
+            )
+            Column(Modifier.fillMaxWidth().background(Soft, RoundedCornerShape(5.dp)).padding(12.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("Total deducted", color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    val amountValue = withdrawAmount.toDoubleOrNull()
+                    Text(
+                        if (amountValue != null && amountValue.isFinite() && amountValue > 0.0)
+                            String.format(Locale.US, "%.2f %s", amountValue + 1.0, withdrawCurrency) else "—",
+                        color = Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+            Button(
+                onClick = {
+                    val value = withdrawAmount.toDoubleOrNull()
+                    message = when {
+                        value == null || !value.isFinite() || value <= 0.0 -> "Enter a valid withdrawal amount."
+                        walletAddress.isBlank() -> "Enter a destination wallet address."
+                        value + 1.0 > withdrawBalance -> "Insufficient balance for this withdrawal."
+                        else -> "Withdrawals are not connected to a live payout service yet. No funds have been deducted."
+                    }
+                    succeeded = false
+                },
+                modifier = Modifier.fillMaxWidth().height(46.dp),
+                shape = RoundedCornerShape(5.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Ink, contentColor = Paper)
+            ) { Text("CONTINUE TO WITHDRAWAL", fontSize = 13.sp, fontWeight = FontWeight.Bold) }
         }
         if (message.isNotBlank()) {
             Text(message, color = if (succeeded) Ink else Color(0xFFB00020), fontSize = 12.sp)
