@@ -1841,6 +1841,7 @@ private fun ColumnScope.SecondaryScreen(
     var investmentAmount by remember { mutableStateOf("") }
     var investmentTerm by rememberSaveable { mutableStateOf(90) }
     var investmentPin by remember { mutableStateOf("") }
+    var investmentRoi by remember { mutableStateOf(20.0) }
     var accountSection by rememberSaveable(voiceSubTab) { mutableStateOf(voiceSubTab.substringBefore("#").ifBlank { "ACCOUNT" }) }
     var referralCount by remember { mutableStateOf<Int?>(null) }
     var referralCountBusy by remember { mutableStateOf(false) }
@@ -1853,6 +1854,12 @@ private fun ColumnScope.SecondaryScreen(
                 .onSuccess { referralCount = it }
                 .onFailure { referralCountMessage = it.message ?: "Referral statistics unavailable." }
             referralCountBusy = false
+        }
+    }
+    LaunchedEffect(title) {
+        if (title == "Investment") {
+            runCatching { SupabaseRepository.loadInvestmentRoi() }
+                .onSuccess { investmentRoi = it }
         }
     }
     var accountRates by remember { mutableStateOf<List<org.json.JSONObject>>(emptyList()) }
@@ -1946,7 +1953,7 @@ private fun ColumnScope.SecondaryScreen(
             "Transfer" -> NativeTransferScreen(profile, beneficiaries, onRefresh, voiceSubTab)
             "Investment" -> {
                 Text("OPEN A FIXED DEPOSIT", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                Text("20% APY · Minimum $100", color = Muted, fontSize = 12.sp)
+                Text("${investmentRoi}% ROI annually · Minimum $100", color = Muted, fontSize = 12.sp)
                 Text("Available balance: " + NumberFormat.getCurrencyInstance(Locale.US).format(profile.balance),
                     color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -1983,7 +1990,7 @@ private fun ColumnScope.SecondaryScreen(
                 }
                 val plannedAmount = investmentAmount.toDoubleOrNull()
                 if (plannedAmount != null && plannedAmount >= 100) {
-                    val estimatedReturn = kotlin.math.round(plannedAmount * (1.0 + 0.20 * investmentTerm / 365.0) * 100.0) / 100.0
+                    val estimatedReturn = kotlin.math.round(plannedAmount * (1.0 + (investmentRoi / 100.0) * investmentTerm / 365.0) * 100.0) / 100.0
                     Text("Estimated maturity value: " + NumberFormat.getCurrencyInstance(Locale.US).format(estimatedReturn),
                         color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                 }
