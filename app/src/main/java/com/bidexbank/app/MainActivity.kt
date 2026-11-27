@@ -5340,7 +5340,7 @@ private fun BottomNavigation(selected: AppTab, onSelect: (AppTab) -> Unit) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 11.dp),
+                .padding(horizontal = 12.dp).padding(top = 4.dp, bottom = 24.dp),
             horizontalArrangement = Arrangement.SpaceAround,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -5352,10 +5352,10 @@ private fun BottomNavigation(selected: AppTab, onSelect: (AppTab) -> Unit) {
                         .clickable { onSelect(tab) }
                         .padding(vertical = 2.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Text(tab.glyph, color = if (tab == selected) Ink else Muted, fontSize = 21.sp, fontWeight = if (tab == selected) FontWeight.Bold else FontWeight.Normal)
-                    Text(tab.label, color = if (tab == selected) Ink else Muted, fontSize = 10.sp, fontWeight = if (tab == selected) FontWeight.Bold else FontWeight.Medium)
+                    Text(tab.glyph, color = BrandGreen, fontSize = 20.sp, fontWeight = if (tab == selected) FontWeight.Bold else FontWeight.Normal)
+                    Text(tab.label, color = BrandGreen, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
         }
