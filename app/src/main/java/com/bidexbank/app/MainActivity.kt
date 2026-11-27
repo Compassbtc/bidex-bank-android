@@ -666,7 +666,7 @@ private fun NativeVoiceNavigation(
             }
         }
     }
-
+}
 
 private fun resolveNativeVoiceDestination(phrase: String): String? {
     val spoken = phrase.lowercase(Locale.ROOT)
