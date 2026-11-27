@@ -95,16 +95,27 @@ data class BidexDashboard(
 )
 
 object SupabaseRepository {
-    private val client = createSupabaseClient(
-        supabaseUrl = BuildConfig.SUPABASE_URL,
-        supabaseKey = BuildConfig.SUPABASE_PUBLISHABLE_KEY
-    ) {
-        install(Auth)
+    // Initialize Supabase only when an auth operation is requested. This keeps
+    // a missing or malformed build-time configuration from crashing MainActivity
+    // during its first session-recovery check.
+    private val client by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
+        require(BuildConfig.SUPABASE_URL.isNotBlank() && BuildConfig.SUPABASE_PUBLISHABLE_KEY.isNotBlank()) {
+            "Supabase is not configured in this Android build. Add SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY to the build environment."
+        }
+        createSupabaseClient(
+            supabaseUrl = BuildConfig.SUPABASE_URL,
+            supabaseKey = BuildConfig.SUPABASE_PUBLISHABLE_KEY
+        ) {
+            install(Auth)
+        }
     }
 
     private val json = Json { ignoreUnknownKeys = true }
 
-    fun currentUserId(): String? = client.auth.currentSessionOrNull()?.user?.id
+    fun currentUserId(): String? {
+        if (BuildConfig.SUPABASE_URL.isBlank() || BuildConfig.SUPABASE_PUBLISHABLE_KEY.isBlank()) return null
+        return runCatching { client.auth.currentSessionOrNull()?.user?.id }.getOrNull()
+    }
 
     fun webAuthSessionJson(): String {
         val session = client.auth.currentSessionOrNull()
