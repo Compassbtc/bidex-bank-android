@@ -772,6 +772,7 @@ private fun resolveNativeVoiceDestination(phrase: String): String? {
         "History" to listOf("history", "transactions"),
         "Home" to listOf("homepage", "home", "dashboard"),
         "Investment" to listOf("investment", "investments", "invest", "fixed deposit"),
+        "Exchange" to listOf("swap", "swap balances", "stablecoin swap", "exchange balances", "stablecoin exchange"),
         "Marketplace" to listOf("marketplace"),
         "Utility" to listOf("utility", "utilities"),
         "Sports" to listOf("sports", "football", "scores"),
@@ -1940,11 +1941,11 @@ private fun ColumnScope.SecondaryScreen(
     ) {
         Spacer(Modifier.height(if (title == "Account") 20.dp else 6.dp))
         if (title != "Account") {
-            Text(title.uppercase(), color = BrandGreen, fontSize = 24.sp,
+            Text((if (title == "Exchange") "SWAP" else title.uppercase()), color = BrandGreen, fontSize = 24.sp,
                 fontWeight = FontWeight.Black, letterSpacing = (-0.6).sp)
     when (title) {
                 "Deposit" -> Text("Fund your USD balance, with fiat and crypto.", color = Muted, fontSize = 14.sp, modifier = Modifier.padding(top = 4.dp))
-                "Exchange" -> Text("Convert between your BIDEX account balances.", color = Muted, fontSize = 14.sp, modifier = Modifier.padding(top = 4.dp))
+                "Exchange" -> Text("Swap between your USD, USDT and BIDEX balances.", color = Muted, fontSize = 14.sp, modifier = Modifier.padding(top = 4.dp))
                 "History" -> Text("Every credit and debit on your USD balance.", color = Muted, fontSize = 14.sp, modifier = Modifier.padding(top = 4.dp))
                 "Socials" -> Text("Follow us for updates, market news and announcements — contact support directly.", color = Muted, fontSize = 14.sp, modifier = Modifier.padding(top = 4.dp))
                 "Security" -> Text("Toggle biometrics, change password and email.", color = Muted, fontSize = 14.sp, modifier = Modifier.padding(top = 4.dp))
