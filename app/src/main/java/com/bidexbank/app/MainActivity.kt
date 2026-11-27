@@ -187,7 +187,7 @@ class MainActivity : FragmentActivity() {
                     if (showFullSplash) {
                         Image(
                             painter = painterResource(id = R.drawable.bidex_splash),
-                            contentDescription = "BIDEX BANK",
+                            contentDescription = "BIDEX APP",
                             modifier = Modifier.fillMaxSize(),
                             contentScale = ContentScale.Fit
                         )
@@ -960,7 +960,7 @@ private fun LoginScreen(
             contentAlignment = Alignment.Center
         ) {
             Text(
-                "BIDEX BANK",
+                "BIDEX APP",
                 color = Ink,
                 fontSize = 27.sp,
                 fontWeight = FontWeight.Black,
@@ -968,7 +968,7 @@ private fun LoginScreen(
             )
             AsyncImage(
                 model = "https://app.bidexbank.com/login-logo.webp",
-                contentDescription = "Bidex Bank",
+                contentDescription = "Bidex App",
                 modifier = Modifier.size(220.dp),
                 contentScale = ContentScale.Fit
             )
