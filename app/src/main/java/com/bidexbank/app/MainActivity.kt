@@ -70,8 +70,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -81,7 +81,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -142,6 +141,25 @@ private val JetBrainsMonoFont = FontFamily(
     Font(R.font.jetbrains_mono_variable, weight = FontWeight.Bold),
     Font(R.font.jetbrains_mono_variable, weight = FontWeight.ExtraBold)
 )
+private val BidexTypography = Typography().let { base ->
+    base.copy(
+        displayLarge = base.displayLarge.copy(fontFamily = InterFont),
+        displayMedium = base.displayMedium.copy(fontFamily = InterFont),
+        displaySmall = base.displaySmall.copy(fontFamily = InterFont),
+        headlineLarge = base.headlineLarge.copy(fontFamily = InterFont),
+        headlineMedium = base.headlineMedium.copy(fontFamily = InterFont),
+        headlineSmall = base.headlineSmall.copy(fontFamily = InterFont),
+        titleLarge = base.titleLarge.copy(fontFamily = InterFont),
+        titleMedium = base.titleMedium.copy(fontFamily = InterFont),
+        titleSmall = base.titleSmall.copy(fontFamily = InterFont),
+        bodyLarge = base.bodyLarge.copy(fontFamily = InterFont),
+        bodyMedium = base.bodyMedium.copy(fontFamily = InterFont),
+        bodySmall = base.bodySmall.copy(fontFamily = InterFont),
+        labelLarge = base.labelLarge.copy(fontFamily = InterFont),
+        labelMedium = base.labelMedium.copy(fontFamily = InterFont),
+        labelSmall = base.labelSmall.copy(fontFamily = InterFont)
+    )
+}
 
 private enum class AppTab(val label: String, val glyph: String) {
     Home("Home", "⌂"),
@@ -179,10 +197,7 @@ class MainActivity : FragmentActivity() {
                 delay(800)
                 showFullSplash = false
             }
-            MaterialTheme {
-                CompositionLocalProvider(
-                    LocalTextStyle provides LocalTextStyle.current.copy(fontFamily = InterFont)
-                ) {
+            MaterialTheme(typography = BidexTypography) {
                 Surface(modifier = Modifier.fillMaxSize(), color = Paper) {
                     if (showFullSplash) {
                         Image(
@@ -194,7 +209,6 @@ class MainActivity : FragmentActivity() {
                     } else {
                         BidexApp()
                     }
-                }
                 }
             }
         }
