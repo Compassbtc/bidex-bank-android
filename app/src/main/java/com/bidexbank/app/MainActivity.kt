@@ -666,7 +666,6 @@ private fun NativeVoiceNavigation(
             }
         }
     }
-}
 
 
 private fun resolveNativeVoiceDestination(phrase: String): String? {
@@ -2522,7 +2521,7 @@ private fun NativeBettingScreen(profile: BidexProfile, onRefresh: (BidexDashboar
             .onSuccess(onRefresh)
             .onFailure {
                 message = it.message ?: "Marketplace account/order refresh failed."
-                success = false
+                succeeded = false
             }
         loadBettingOrders()
     }
@@ -2920,7 +2919,7 @@ private fun NativeSportsScreen(profile: BidexProfile, onRefresh: (BidexDashboard
                         } }.awaitAll()
                     }
                 }
-                dateResults.forEach { rows -> rows.entries.forEach { entry -> collected[entry.key] = entry.value } }
+                dateResults.forEach { mapRows: Map<String, NativeSportMatch> -> mapRows.forEach { entry -> collected[entry.key] = entry.value } }
                 if (collected.isEmpty()) {
                     val connection = (java.net.URL("https://sportscore.com/api/widget/matches/?sport=football&limit=50").openConnection() as java.net.HttpURLConnection).apply {
                         requestMethod = "GET"
