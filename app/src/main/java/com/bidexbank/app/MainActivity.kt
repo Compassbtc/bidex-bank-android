@@ -430,11 +430,16 @@ private fun BidexApp() {
                         }
                     }
                 },
-                onRegistered = { dashboard ->
+                onRegistered = { dashboard, registeredEmail, registeredPassword ->
                     applyDashboard(dashboard)
+                    email = registeredEmail
+                    password = registeredPassword
                     BidexPushNotifications.identify(dashboard.profile.id)
-                    if (hostActivity != null) scope.launch {
-                        runCatching { BidexPushNotifications.requestPermissionIfNeeded(hostActivity) }
+                    if (hostActivity != null) {
+                        if (!BiometricCredentialVault.hasCredentials(hostActivity)) showBiometricEnrollment = true
+                        scope.launch {
+                            runCatching { BidexPushNotifications.requestPermissionIfNeeded(hostActivity) }
+                        }
                     }
                     scope.launch { adminData = runCatching { SupabaseRepository.loadAdminData() }.getOrDefault("") }
                 }
@@ -965,7 +970,7 @@ private fun LoginScreen(
     onPasswordChange: (String) -> Unit,
     onLogin: () -> Unit,
     onBiometricLogin: () -> Unit,
-    onRegistered: (BidexDashboard) -> Unit
+    onRegistered: (BidexDashboard, String, String) -> Unit
 ) {
     val context = LocalContext.current
     val preferences = remember { context.getSharedPreferences("bidex_auth", android.content.Context.MODE_PRIVATE) }
@@ -1292,7 +1297,7 @@ private fun LoginScreen(
                                             pin = transactionPin
                                         )
                                     }.onSuccess { dashboard ->
-                                        onRegistered(dashboard)
+                                        onRegistered(dashboard, registerEmail.trim(), registerPassword)
                                     }.onFailure {
                                         registerError = it.message ?: "Could not complete registration."
                                     }
