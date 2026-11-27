@@ -98,6 +98,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.delay
@@ -476,7 +478,13 @@ private fun BidexApp() {
 
     LaunchedEffect(isSignedIn, hasMicrophonePermission) {
         if (!hasMicrophonePermission) {
-            permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                TextButton(onClick = { showBiometricEnrollment = false }) { Text("NOT NOW") }
+            }
+        )
+    }
+}
+
+@Composable
         }
     }
 
@@ -659,10 +667,6 @@ private fun BidexApp() {
 }
 
               }
-            }
-        }
-    }
-}
 
 private fun resolveNativeVoiceDestination(phrase: String): String? {
     val spoken = phrase.lowercase(Locale.ROOT)
