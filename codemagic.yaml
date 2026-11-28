@@ -17,7 +17,7 @@ workflows:
           SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
           test -x "$SDKMANAGER" || { echo "Android sdkmanager not found at $SDKMANAGER"; exit 1; }
           yes | "$SDKMANAGER" --licenses >/dev/null || true
-          "$SDKMANAGER" "platform-tools" "platforms;android-35" "build-tools;35.0.0" "system-images;android-35;google_apis;arm64-v8a"
+          "$SDKMANAGER" "emulator" "platform-tools" "platforms;android-35" "build-tools;35.0.0" "system-images;android-35;google_apis;arm64-v8a"
 
       - name: Validate Supabase and API build configuration
         script: |
