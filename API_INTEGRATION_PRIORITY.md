@@ -146,3 +146,40 @@ The commit objects were fetched and their diffs inspected. These commits establi
 | eSIM server functions | `src/lib/esim.functions.ts` exposes regions, packages, owned orders, refresh, buy and top-up actions. | All seven actions are wired to `NativeEsimScreen.kt`, Home navigation and `SecondaryScreen`. PIN purchase/top-up, owned-order refresh and top-up ICCID ownership checks are present in the server functions. Static-only; build/device/sandbox verification remains pending. |
 
 This is a static comparison of route/function source, not a functional parity or security certification. Delegated server-function validation, database/RPC policies and provider sandbox behavior still require separate verification.
+
+
+## 2026-11-28 API-contract and redirect audit delta
+
+**Sources read (read-only):** Android `main` at `1cec7ad611a2d4cda1451f8946a75d2700bbba33`; website `main` tree at `864fc96af7cbc594154024cd085ff98bba9cfe3f`; `docs/native-api.md`; unified `src/routes/api/native.ts`; legacy `dashboard.ts`, `admin.ts`, `deposit.ts`, and `signup.ts`; native repository and screen call sites. No web-repository write was made.
+
+### Unified-action coverage re-count
+
+- The server contract exposes 44 actions. The Android source has **41 feature call paths**. The three missing feature integrations remain `payout.submit` (its name appears only in the safe-incomplete-payload preflight, not a payout-dispatch/recovery caller), `marketplace.social.quote`, and `marketplace.social.refresh`.
+- The dispatcher verifies the bearer token via `supabase.auth.getUser(token)`, derives the user, and its `reply()` function sets `Cache-Control: no-store`. Unsupported actions return 404. Its catch-all maps thrown errors to HTTP 400, so client retry logic must not interpret 400 as proof of validation failure or automatically repeat provider/debit operations.
+- Server-function context propagation when the dispatcher invokes wrapped functions through `call(fn, data)` has not been demonstrated by a native authenticated session test. Treat context-dependent actions as static-only until read-only endpoint tests establish that the verified bearer request context reaches each wrapped function.
+
+### Legacy route response-cache and auth findings
+
+- The legacy dashboard, admin, deposit, and signup handlers inspected on website main do **not** set explicit `Cache-Control: no-store` on their JSON responses. Android sets request-side no-store, which is not equivalent. This remains a web-server gap; no web change was made.
+- Dashboard server handler derives the user from verified token claims and scopes profile, transactions, investments, beneficiaries, wallet, and social-order reads to that user. History is limited to 50 transactions, without pagination/cursor. Server response no-store is outstanding.
+- Admin GET/POST re-checks `has_role(..., 'admin')`; action payloads have local validation. Admin reads are capped (500 profiles / 300 transaction and investment rows) but response no-store and RPC-level audit/authorization evidence remain unverified.
+- Deposit handler derives user ID from verified claims and checks pending transaction ownership for checkout, NGN-transfer, and verify/check-payment references. It does not emit response no-store. Provider reconciliation, RPC idempotency, and sandbox tests remain unverified.
+- Signup `send`/ `verify` uses server-side OTP hash, 10-minute expiry, attempt limit (5), and 60-second cooldown lookup. The cooldown is a non-atomic read/upsert sequence; concurrency/rate-limit behavior is not verified. Response no-store and race-safe throttling remain server-side gaps.
+
+### Deposit API parity blocker (priority)
+
+- Android's native deposit screen still calls legacy `start_checkout` for the Flutterwave card/foreign-currency path and attempts to open the returned `link`.
+- The current website legacy deposit API handler explicitly retires `start_checkout` with HTTP 410 and message “Use the BIDEX v4 card checkout to continue this deposit.” The current website deposit screen itself uses `payWithFlutterwave` (Flutterwave Inline V3) and a client-side payment callback/reconciliation flow. This is a contract/implementation mismatch; **native Flutterwave card/Apple Pay deposit is not verified or integrated**. The Android path is expected to fail at this action unless a compatible server contract/provider flow is added. Do not attempt a live charge to test it.
+- No safe native server API for card/Apple Pay initiation was found in the documented 44-action unified contract. Do not add raw card collection, expose provider secrets, or use a BIDEX website/WebView redirect as a workaround. Requires an explicitly approved server-side/native-provider integration and reconciliation design.
+
+### Redirect audit correction and current inventory
+
+- The current `MainActivity.kt` has two BIDEX feature-page redirects to `https://app.bidexbank.com/forgot-password`: voice navigation (around line 300) and the LoginScreen link (around line 1166). The `LoginScreen.openWeb()` helper is used for that password-recovery link. Native Supabase recovery and deep-link completion are not implemented.
+- **Correction to the prior matrix entry:** the generic `pagePath` / unmatched-feature website fallback previously described is not present in the current MainActivity source. The current secondary-screen switch contains native feature screens; no generic pagePath fallback was found in this audit.
+- Other `ACTION_VIEW` usages: hard-coded WhatsApp/support/social/website links; Sportscore attribution/provider link; dynamic Bridge terms/KYC URLs; and the Flutterwave checkout-link code path (currently blocked by the legacy 410 response). These are external hand-offs, not BIDEX feature routes. The shared `openUrl(url)` helper currently parses and launches arbitrary URL strings without HTTPS/host validation; allowlist Bridge/checkout destinations before retaining dynamic links.
+- Connectivity probe and remote login-logo asset are not feature redirects. No WebView was found.
+
+### Test status and next work
+
+- **Static inspection only:** the action inventory, dispatcher contract, legacy route cache/auth behavior, native deposit checkout mismatch, and current redirect inventory above were inspected. No authenticated read-only API call, safe preflight, provider sandbox, Gradle build, emulator/device test, or financial charge was run in this audit. No item is certified runtime-complete.
+- **Next API gap:** native deposit/card checkout contract mismatch (`start_checkout` is 410). Follow this with a native password-recovery flow (remove the two forgot-password website redirects), dynamic provider URL allowlisting, and authenticated tests for wrapped unified actions/context propagation. Server response-cache and race-safe OTP throttling require web-server changes, which remain outside this repository and were not performed.
