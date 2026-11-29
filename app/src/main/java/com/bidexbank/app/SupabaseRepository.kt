@@ -449,6 +449,12 @@ object SupabaseRepository {
      * required-field validators must reject these before any RPC debit or
      * provider dispatch. This is a validation preflight, not a provider sandbox.
      */
+    /**
+     * Sends deliberately incomplete payment/purchase requests as a cautious preflight.
+     * The unified route maps both validation and downstream failures to HTTP 400,
+     * so an HTTP status alone cannot certify that processing stopped before a debit
+     * or provider dispatch. These results are therefore never marked as passed.
+     */
     suspend fun testSafePaymentValidation(): List<NativeApiTestResult> {
         val cases = listOf(
             "transfer.internal" to org.json.JSONObject(),
@@ -466,15 +472,22 @@ object SupabaseRepository {
         return cases.map { (action, data) ->
             try {
                 callNativeApi(action, data)
-                NativeApiTestResult(action, false, "Unexpectedly accepted incomplete request. Do not enable live payments until investigated.")
-            } catch (error: Throwable) {
-                val detail = error.message ?: "Unknown failure."
-                val rejectedByValidator = detail.contains("(HTTP 400)") || detail.contains("(HTTP 422)")
                 NativeApiTestResult(
                     action,
-                    rejectedByValidator,
-                    if (rejectedByValidator) "Server rejected incomplete request before payment processing: $detail"
-                    else "Could not confirm a safe validation rejection: $detail"
+                    false,
+                    "Unexpectedly accepted incomplete request. Do not enable live payments until investigated."
+                )
+            } catch (error: Throwable) {
+                val detail = error.message ?: "Unknown failure."
+                val statusRejected = detail.contains("(HTTP 400)") || detail.contains("(HTTP 422)")
+                NativeApiTestResult(
+                    action,
+                    false,
+                    if (statusRejected) {
+                        "Incomplete request returned HTTP 400/422, but the server does not distinguish validation rejection from downstream errors. This is not proof that debit/provider processing was prevented: $detail"
+                    } else {
+                        "Could not confirm a safe validation rejection: $detail"
+                    }
                 )
             }
         }

@@ -183,3 +183,38 @@ This is a static comparison of route/function source, not a functional parity or
 
 - **Static inspection only:** the action inventory, dispatcher contract, legacy route cache/auth behavior, native deposit checkout mismatch, and current redirect inventory above were inspected. No authenticated read-only API call, safe preflight, provider sandbox, Gradle build, emulator/device test, or financial charge was run in this audit. No item is certified runtime-complete.
 - **Next API gap:** native deposit/card checkout contract mismatch (`start_checkout` is 410). Follow this with a native password-recovery flow (remove the two forgot-password website redirects), dynamic provider URL allowlisting, and authenticated tests for wrapped unified actions/context propagation. Server response-cache and race-safe OTP throttling require web-server changes, which remain outside this repository and were not performed.
+
+
+## 2026-11-29 API-service audit and preflight correction
+
+**Sources checked read-only this run:** Android `main` at `5a507ca31bbede49233f1b530c9cacb994b2dd1c`; website `main` at `864fc96af7cbc594154024cd085ff98bba9cfe3f`; `docs/native-api.md`; the unified dispatcher `src/routes/api/native.ts`; legacy deposit handler; website Bridge and Flutterwave helpers; native repository, MainActivity, and eSIM screen. The website repository was not modified.
+
+### Endpoint/action inventory recount
+
+- The documented unified contract and server dispatcher currently expose **44 actions**.
+- Static literal caller inventory across `SupabaseRepository.kt`, `MainActivity.kt`, and `NativeEsimScreen.kt` shows **41 action call paths**; this is source presence, not tested integration.
+- The three action strings without feature callers remain: `payout.submit` (appears in incomplete-request preflight only; native transfer dispatch is through `transfer.bank` and `transfer.bank-biometric`), `marketplace.social.quote` (not used by the current website marketplace route), and `marketplace.social.refresh` (not wired in Android due to the previously documented order-ownership concern).
+- Reads and payment-operation callers continue to use the unified authenticated JSON API where documented. Direct Supabase RPC/REST, legacy `/api/native/v1/{dashboard,admin,deposit,signup}`, and the biometric Edge Function remain separate legacy paths. They are not counted as unified actions.
+
+### Preflight reporting correction committed to Android source
+
+- `testSafePaymentValidation()` previously treated any HTTP 400/422 as a passed preflight and claimed the server rejected the request before payment processing.
+- The website dispatcher catch-all can return HTTP 400 for validation **or downstream/provider errors**. The status alone is not proof that a charge or provider dispatch was prevented.
+- The Android helper now reports such results as **not passed / uncertified**, explicitly warns that HTTP 400/422 is ambiguous, and does not claim processing was prevented. It does not auto-retry and no preflight was executed this run.
+- The helper is not currently called from MainActivity or NativeEsimScreen; no live/sandbox transaction test was performed.
+
+### Redirect / external hand-off recount
+
+- **BIDEX feature redirects:** the voice-navigation forgot-password command and LoginScreen forgot-password link still open the website recovery route. Native recovery/deep-link session handling is not implemented.
+- **Intentional external hand-offs:** WhatsApp support; external social/website links (Telegram, X, Instagram, TikTok); Sportscore attribution; Bridge KYC/terms links; and the legacy Flutterwave checkout-link path. The latter remains blocked by the website deposit handler's HTTP 410 `start_checkout` retirement, so it is not a verified functional hand-off.
+- The shared dynamic `openUrl(url)` helper currently accepts unvalidated URLs. HTTPS/host allowlisting is still a native security gap for provider-returned Bridge/checkout links. No WebView was found and no generic BIDEX feature-page fallback was found.
+- A native Flutterwave card/Apple Pay initiation and payment-status/recovery API is still not documented or implemented in the native app; this remains the primary deposit API gap. No live financial charge was attempted.
+
+### Test evidence and next gap
+
+- **Static source check:** action set and redirect inventory re-counted; preflight semantics inspected and corrected.
+- **Commit verification:** pending for this update.
+- **Gradle/build/device tests:** not run. Repository clone/build access was unavailable because the runtime could not resolve GitHub; no emulator/device was attached.
+- **Authenticated read-only endpoint checks, incomplete-payload checks, and provider sandbox checks:** not run.
+- **Next API gap:** a server-approved native Flutterwave card/Apple Pay checkout and payment-reconciliation contract, followed by native password-recovery/deep-link completion and provider URL validation. Server-side cache headers, OTP race-safe throttling, social-order ownership, and RPC authorization/replay checks remain web/server-side gaps; no web-repository edits were made.
+
