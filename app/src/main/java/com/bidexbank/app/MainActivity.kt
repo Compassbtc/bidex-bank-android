@@ -1924,11 +1924,27 @@ private fun AdminDashboardScreen(data: String, onRefresh: () -> Unit, onBack: ()
                         "betting_markup_percent", "service_ngn_rate")
                     feeKeys.forEach { key ->
                         val current = feeEdits[key] ?: settings.opt(key)?.toString().orEmpty()
+                        val label = when (key) {
+                            "deposit_fee_percent" -> "Deposit fee (%)"
+                            "deposit_fee_flat" -> "Deposit flat fee"
+                            "withdraw_fee_percent" -> "Withdrawal fee (%)"
+                            "withdraw_fee_flat" -> "Withdrawal flat fee"
+                            "investment_roi_percent" -> "Annual ROI (%)"
+                            "store_markup_percent" -> "Virtual number markup (%)"
+                            "vtpass_airtime_markup_percent" -> "Airtime markup (%)"
+                            "vtpass_data_markup_percent" -> "Data markup (%)"
+                            "vtpass_pin_markup_percent" -> "Mobile PIN / Voucher markup (%)"
+                            "esim_markup_percent" -> "eSIM markup (%)"
+                            "activestore_markup_percent" -> "Social Media markup (%)"
+                            "betting_markup_percent" -> "Betting markup (%)"
+                            "service_ngn_rate" -> "NGN per $1"
+                            else -> key.replace("_", " ").uppercase()
+                        }
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             OutlinedTextField(
                                 value = current,
                                 onValueChange = { feeEdits = feeEdits + (key to it) },
-                                label = { Text(key.replace("_", " ").uppercase()) },
+                                label = { Text(label) },
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth()
@@ -1938,7 +1954,8 @@ private fun AdminDashboardScreen(data: String, onRefresh: () -> Unit, onBack: ()
                                 val maximum = when (key) {
                                     "investment_roi_percent" -> 1000.0
                                     "service_ngn_rate" -> 100000.0
-                                    else -> if (key.contains("percent")) 200.0 else 100000.0
+                                    "store_markup_percent" -> 100000.0
+                                    else -> if (key.contains("percent")) 200.0 else 10000.0
                                 }
                                 if (value == null || !value.isFinite() || value < 0 || value > maximum) message = "Enter a valid value for ${key.replace("_", " ")}."
                                 else runAction(org.json.JSONObject().put("action", "update_settings")
