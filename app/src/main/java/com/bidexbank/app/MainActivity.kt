@@ -70,6 +70,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material3.Typography
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -1009,7 +1012,7 @@ private fun LoginScreen(
             contentAlignment = Alignment.Center
         ) {
             AsyncImage(
-                model = "https://app.bidexbank.com/login-logo.webp",
+                model = "https://bidexmobileapp.com/login-logo.webp",
                 contentDescription = "Bidex App",
                 modifier = Modifier.offset(y = (-16).dp).size(220.dp),
                 contentScale = ContentScale.Fit
@@ -1033,15 +1036,15 @@ private fun LoginScreen(
                         .weight(1f)
                         .fillMaxHeight()
                         .clip(RoundedCornerShape(5.dp))
-                        .background(if (activeTab == tab) Paper else Color.Transparent)
+                        .background(if (activeTab == tab) BrandGreen else Color.Transparent)
                         .clickable { activeTab = tab },
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         tab,
-                        color = Ink,
-                        fontSize = 13.sp,
-                        fontWeight = if (activeTab == tab) FontWeight.Bold else FontWeight.Medium
+                        color = if (activeTab == tab) Paper else Ink,
+                        fontSize = 15.5.sp,
+                        fontWeight = if (activeTab == tab) FontWeight.SemiBold else FontWeight.Medium
                     )
                 }
             }
@@ -1057,8 +1060,9 @@ private fun LoginScreen(
                     OutlinedTextField(
                         value = email,
                         onValueChange = onEmailChange,
-                        modifier = Modifier.fillMaxWidth().height(41.dp),
-                        placeholder = { Text("you@example.com", color = Muted) },
+                        modifier = Modifier.fillMaxWidth().height(48.dp),
+                        textStyle = androidx.compose.ui.text.TextStyle(fontSize = 18.sp, color = Ink),
+                        placeholder = { Text("you@example.com", color = Muted, fontSize = 18.sp) },
                         singleLine = true,
                         shape = RoundedCornerShape(5.dp),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
@@ -1076,19 +1080,32 @@ private fun LoginScreen(
                     OutlinedTextField(
                         value = password,
                         onValueChange = onPasswordChange,
-                        modifier = Modifier.fillMaxWidth().height(41.dp),
-                        placeholder = { Text("••••••••", color = Muted) },
+                        modifier = Modifier.fillMaxWidth().height(48.dp),
+                        textStyle = androidx.compose.ui.text.TextStyle(fontSize = 18.sp, color = Ink),
+                        placeholder = { Text("••••••••", color = Muted, fontSize = 18.sp) },
                         singleLine = true,
                         shape = RoundedCornerShape(5.dp),
                         visualTransformation = if (showPassword) androidx.compose.ui.text.input.VisualTransformation.None else PasswordVisualTransformation(),
                         trailingIcon = {
-                            Text(
-                                if (showPassword) "HIDE" else "SHOW",
-                                modifier = Modifier.clickable { showPassword = !showPassword }.padding(horizontal = 8.dp),
-                                color = Muted,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold
-                            )
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(
+                                    if (showPassword) "HIDE" else "SHOW",
+                                    modifier = Modifier.clickable { showPassword = !showPassword },
+                                    color = Muted,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Box(
+                                    modifier = Modifier.size(34.dp).clip(RoundedCornerShape(10.dp))
+                                        .background(Color(0xFFEAF3EC))
+                                        .border(1.dp, BrandGreen.copy(alpha = 0.30f), RoundedCornerShape(10.dp))
+                                        .clickable(enabled = !loading) { onBiometricLogin() },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(Icons.Filled.Fingerprint, contentDescription = "Sign in with biometrics",
+                                        tint = BrandGreen, modifier = Modifier.size(23.dp))
+                                }
+                            }
                         },
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = Ink,
@@ -1107,7 +1124,7 @@ private fun LoginScreen(
                         checked = rememberMe,
                         onCheckedChange = { rememberMe = it },
                         colors = androidx.compose.material3.CheckboxDefaults.colors(
-                            checkedColor = Ink,
+                            checkedColor = BrandGreen,
                             uncheckedColor = Muted,
                             checkmarkColor = Paper
                         )
@@ -1132,9 +1149,9 @@ private fun LoginScreen(
                     modifier = Modifier.fillMaxWidth().height(44.dp),
                     shape = RoundedCornerShape(5.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = Ink,
+                        containerColor = BrandGreen,
                         contentColor = Paper,
-                        disabledContainerColor = Muted,
+                        disabledContainerColor = BrandGreen,
                         disabledContentColor = Paper
                     )
                 ) {
@@ -1157,9 +1174,9 @@ private fun LoginScreen(
 
                 Text(
                     "Forgot PIN or Password?",
-                    modifier = Modifier.fillMaxWidth().clickable { openWeb("/forgot-password") }.padding(top = 3.dp),
+                    modifier = Modifier.fillMaxWidth().clickable { openWeb("/forgot-password") }.padding(top = 30.dp),
                     color = Ink,
-                    fontSize = 15.sp,
+                    fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center
                 )
