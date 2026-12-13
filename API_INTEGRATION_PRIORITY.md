@@ -259,8 +259,8 @@ This addendum supersedes older findings above where the source has since changed
 
 ### Known remaining Web-to-native gaps
 
-- The Web Admin settings include `AdminServiceRefresh` and Removed Services management. Those provider-refresh and remove/restore-service workflows are not yet implemented in the native Admin screen.
-- The Web Admin settings page has additional presentation and controls; the native Admin screen still needs a complete control-by-control comparison, including the provider refresh/removal flows and user-detail nested views.
+- The Web Admin provider refresh and Removed Services workflows have now been added to the native Admin Settings screen and the authenticated `/api/native/v1/admin` endpoint. Their server/provider operations still require runtime verification.
+- The native Admin layout now mirrors the Web top-level Users/Txs/Rates/Settings tabs, with Transactions and Fixed deposits nested under Txs. Remaining admin parity work includes a control-by-control check of user-detail actions and the Web performance/cache controls, which have no direct browser-cache equivalent on Android.
 - Native visual parity still needs a screen-by-screen comparison against current Web layouts for Login/Signup, Home, History, Socials, Security, Account, Deposit, Transfer, Marketplace, Utility, Football/Live Score, Swap, Investment and Admin.
 - The old 41/44 static unified-action count is historical and must not be treated as a current coverage result. Re-count current caller-to-dispatcher coverage before making a completeness claim.
 
@@ -270,3 +270,11 @@ This addendum supersedes older findings above where the source has since changed
 - No Codemagic build of the latest Android commit has been confirmed in this audit. No successful Gradle compile/test result, install of the rebuilt APK, or same-device end-to-end acceptance run is recorded here.
 - No live deposits, transfers, marketplace purchases, utility purchases, bets or investment transactions were initiated during source changes.
 - Do not mark the migration complete until the Web backend deployment is confirmed, the latest Android build compiles, and the seven-area same-device acceptance tests pass against the current Web app.
+## 2026-12-13 Admin parity follow-up
+
+- Web `/api/native/v1/admin` now returns the removed-services list and supports `refresh_services`, `remove_service`, and `restore_service`. These actions reuse the Web app's provider refresh and service-removal server modules after the route verifies the bearer token and admin role.
+- Native Admin Settings now includes provider refresh results, permanent service removal and restoration. The Web Admin service-refresh availability note is also shown.
+- Native Admin tabs now match the Web layout: Users, Txs, Rates and Settings. Transactions and Fixed deposits are nested tabs within Txs. The Admin screen has a Back to app action matching the Web Admin header.
+- Fixed native Admin response handling to accept the legacy admin route's `{ ok: true }` success envelope. The previous native parser expected `{ success: true }` and could incorrectly report successful admin operations as failures.
+- `performAdminAction()` now allows a longer read timeout for the multi-provider refresh operation.
+- These Admin changes are source-level only. Provider refresh, service removal/restoration, balance changes, and all other admin operations have not been exercised against a signed-in admin account in this audit.
