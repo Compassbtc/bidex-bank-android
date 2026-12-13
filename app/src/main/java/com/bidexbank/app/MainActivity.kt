@@ -5855,7 +5855,7 @@ private fun NativeDepositScreen(profile: BidexProfile, onRefresh: (BidexDashboar
                     else -> Text(bridgeError.ifBlank { "Bank account unavailable." }, color = Muted, fontSize = 12.sp)
                 }
             } else {
-                if (isNgn && ngnProvider == "flutterwave") {
+                if (isNgn && ngnProvider == "flutterwave" && paymentMethod == "bank") {
                     Column(Modifier.fillMaxWidth().border(1.dp, Rule, RoundedCornerShape(8.dp)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                         Text("YOUR NGN BANK ACCOUNT", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                         if (ngnAccount != null) {
