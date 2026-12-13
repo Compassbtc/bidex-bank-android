@@ -144,3 +144,10 @@ Added a native retry action for failed marketplace catalogue/order-history loads
 Commit: `e911303cea64f0059407f44f6d11c853058012d9`.
 
 Provider-backed catalogue and purchase behavior remains unverified without a safe test account and device run.
+
+
+## Authentication form controls — 2026-12-13
+
+Added show/hide controls for the native registration password, confirmation password, transaction PIN and confirmation PIN fields, matching the visibility controls offered by the web registration form.
+
+Commit: `eb2a016117b0ed5f54b9ad2ed37aabc231e53730`.
