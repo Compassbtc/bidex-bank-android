@@ -164,3 +164,10 @@ Commits:
 - Bank payout currency retry: `cfcf933554523b0e569d1a14dd83250090403512`
 
 These controls cover transient catalogue/configuration failures. They do not replace end-to-end testing of bank providers, FX quotes, or deposit confirmations.
+
+
+## Transfer currency ordering — 2026-12-13
+
+The native bank-payout currency selector now prioritizes USD, EUR, GBP and NGN in the same order as the web transfer screen, followed by the other admin-enabled withdrawal currencies.
+
+Commit: `b4ba760c85cfca570944acd997a5f933b823ef2a`.
