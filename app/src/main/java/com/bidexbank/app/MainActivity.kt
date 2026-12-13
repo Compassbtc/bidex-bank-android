@@ -3706,8 +3706,12 @@ private fun NativeTransferScreen(
         currenciesLoading = true
         runCatching { SupabaseRepository.loadPayoutCurrencies() }
             .onSuccess { rows ->
-                currencies = rows
-                if (rows.none { it.optString("code").equals(selectedCurrency, true) }) {
+                val currencyOrder = listOf("USD", "EUR", "GBP", "NGN")
+                currencies = rows.sortedBy { row ->
+                    val index = currencyOrder.indexOf(row.optString("code").uppercase())
+                    if (index < 0) 99 else index
+                }
+                if (currencies.none { it.optString("code").equals(selectedCurrency, true) }) {
                     val firstCode = rows.firstOrNull()?.optString("code")?.uppercase().orEmpty()
                     selectedCurrency = firstCode
                     when (firstCode) {
