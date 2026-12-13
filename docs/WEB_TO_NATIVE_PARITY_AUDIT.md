@@ -18,6 +18,7 @@ Audit basis: current web and native default branches inspected on 2026-12-13.
 | Marketplace | `src/routes/_authenticated/marketplace.tsx` | `NativeMarketplaceScreen` | Social-account catalogue/purchase/history and temporary SMS number rental, polling, cancellation and PIN authorization are present. |
 | Utility | `src/routes/_authenticated/utility.tsx` | `NativeUtilityScreen` | Country/network/service catalogue, airtime/data product selection and PIN-authorized purchase are present. |
 | Football | `src/routes/_authenticated/sports.tsx` | `NativeSportsScreen` + `NativeBettingScreen` | Betting and live-score tabs, match details and refresh/polling are present. The Home quick action labelled Football routes internally to the Sports destination. |
+| Authentication | `src/routes/auth.tsx` | `LoginScreen` + `SupabaseRepository` | Email/password login, remember-email, Android biometric sign-in, signup OTP, transaction PIN setup, password recovery, and optional referral code are present. Native biometric credentials replace browser WebAuthn in the Android app. |
 
 These findings establish that the six native screens/features exist in source. They do **not** establish exact visual parity, provider success, or installed-app correctness.
 
@@ -52,7 +53,7 @@ Keep payment authorization server-side. Do not add a Supabase service-role key t
 
 ## Scope boundary
 
-For the current implementation pass, work only on Deposit, Transfer, Investment, Marketplace, Utility and Football. The web route file `src/routes/_authenticated/flight.tsx` is actually the Swap/Exchange page, not flight booking; do not create a flight-booking screen from that misleading filename. Exchange, login/signup, profile, socials, admin and other routes are outside this six-feature pass unless explicitly requested.
+For the current implementation pass, work only on Deposit, Transfer, Investment, Marketplace, Utility, Football and Authentication. The web route file `src/routes/_authenticated/flight.tsx` is actually the Swap/Exchange page, not flight booking; do not create a flight-booking screen from that misleading filename. Exchange, login/signup, profile, socials, admin and other routes are outside this six-feature pass unless explicitly requested.
 
 
 ## Six-feature implementation pass — 2026-12-13
@@ -80,3 +81,30 @@ Relevant native commits:
 These are source commits only. No GitHub Actions run was associated with the latest commit, and no Codemagic build or installed APK test has been performed in this pass. The six screens still require a compile check, installed-device testing, and detailed comparison of the remaining UI states and provider flows. Do not call the migration complete until those checks pass.
 
 - Football feed Kotlin compile-safety correction (avoid shadowing the `error` state variable): `18b93777dbe8a49a2c6ff493aeab20285e1623f4`.
+
+
+## Authentication parity pass — 2026-12-13
+
+Compared the native `LoginScreen` and `SupabaseRepository.completeSignup` flow with the current web `src/routes/auth.tsx` implementation.
+
+Committed native updates:
+
+- Keep the BIDEX authentication logo visible on both LOGIN and CREATE ACCOUNT tabs, matching the web page's shared logo placement.
+- Load the same `/login-logo-green.svg` asset from `https://web.bidexmobileapp.com`; added Coil SVG decoding support so the native image loader can render the SVG asset.
+- Updated the native authentication web-link helper and offline reachability probe to use the current production web-app domain, `https://web.bidexmobileapp.com`, rather than the older `app.bidexbank.com` host.
+- Added the optional referral-code field to native registration and pass it through signup completion. After PIN setup, the native repository calls the existing authenticated `apply_referral` RPC using the same `_code` argument used by the web registration flow. Referral failure remains non-blocking, matching the web flow's behavior.
+
+Relevant commits:
+
+- Native auth logo/domain/referral UI: `142a3bf9a8da524c64b4aa1da1f2ffe1015bb95f`
+- Native signup referral RPC: `a936a63bc8ba811a05aecc9a20ec751fa5d94dd6`
+- Coil SVG image rendering: `72bfce04d30382a7f0e0b8db4d9517c7a383391f`
+- Coil SVG dependency: `2e408eb908559e0d4270e2c2ee234634b7f90331`
+
+### Authentication verification still required
+
+- Verify the production SVG asset loads in the native app on a real Android device.
+- Verify email/password login, remember-email on/off, biometric login, signup OTP resend/change-details, referral application, and password-recovery deep link with a test account.
+- The native and web authentication implementations are intentionally not identical internally: Android uses the native biometric credential vault and Android biometric prompt, while the web app uses WebAuthn/passkeys. The user-visible flow should remain equivalent.
+
+These are source changes and static comparisons only. No Gradle build, APK installation, or device test has been performed for these latest commits.
