@@ -4271,6 +4271,7 @@ private fun NativeMarketplaceScreen(
     var pin by rememberSaveable { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
+    var catalogueError by remember { mutableStateOf("") }
     var success by remember { mutableStateOf(false) }
     var deliveredCredentials by remember { mutableStateOf<List<String>>(emptyList()) }
 
@@ -4338,7 +4339,8 @@ private fun NativeMarketplaceScreen(
         } catch (cause: Throwable) {
             catalogueErrors += "SMS orders: " + (cause.message ?: "unavailable")
         }
-        message = catalogueErrors.joinToString(" · ")
+        catalogueError = catalogueErrors.joinToString(" · ")
+        message = catalogueError
     }
     LaunchedEffect(Unit) { loadMarketplaceCatalogues() }
 
@@ -4643,6 +4645,14 @@ private fun NativeMarketplaceScreen(
             }
         }
         if (busy) CircularProgressIndicator(modifier = Modifier.size(18.dp), color = Ink, strokeWidth = 2.dp)
+        if (catalogueError.isNotBlank()) {
+            Button(onClick = { scope.launch { loadMarketplaceCatalogues() } },
+                enabled = !busy && !servicesLoading && !catalogueLoading,
+                modifier = Modifier.fillMaxWidth().height(40.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Soft, contentColor = Ink)) {
+                Text("RETRY CATALOGUE", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            }
+        }
         if (message.isNotBlank()) Text(message, color = if (success) BrandGreen else Color(0xFFB00020), fontSize = 12.sp)
     }
 }
