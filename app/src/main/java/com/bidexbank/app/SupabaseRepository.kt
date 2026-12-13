@@ -804,6 +804,24 @@ object SupabaseRepository {
         authenticatedRpc("withdraw_investment", payload)
     }
 
+    suspend fun withdrawInvestmentBiometric(
+        activity: androidx.fragment.app.FragmentActivity,
+        investmentId: String
+    ) {
+        require(investmentId.isNotBlank()) { "Investment reference is missing." }
+        val details = org.json.JSONObject().put("investment_id", investmentId)
+        val authorizationId = authorizeNativePayment(
+            activity, "investment", details, "Authorize investment withdrawal"
+        )
+        authenticatedRpc(
+            "withdraw_investment_passkey",
+            org.json.JSONObject()
+                .put("_investment_id", investmentId)
+                .put("_authorization_id", authorizationId)
+                .toString()
+        )
+    }
+
     private suspend fun authenticatedTableRows(path: String): org.json.JSONArray = withContext(Dispatchers.IO) {
         val accessToken = client.auth.currentSessionOrNull()?.accessToken
             ?: error("Your session has expired. Please sign in again.")
