@@ -300,7 +300,7 @@ private fun BidexApp() {
             }
             "SignIn" -> if (profile == null) biometricSignInRequest++
             "ResetPassword" -> runCatching {
-                hostActivity?.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://app.bidexbank.com/forgot-password")))
+                hostActivity?.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://web.bidexmobileapp.com/forgot-password")))
             }
             else -> {
                 val parts = destination.split("|", limit = 2)
