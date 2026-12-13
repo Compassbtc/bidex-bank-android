@@ -98,3 +98,9 @@ Do not mark migration complete until the web routes and native destinations have
 ## Route correction — 2026-12-13
 
 The web route file named `src/routes/_authenticated/flight.tsx` is **not a flight-booking page**. Its page title, description, data loaders, controls and payment authorization implement the **USD / USDT / BIDEX exchange (Swap)** feature. The route's filename and URL are misleading. The native app already has a `NativeExchangeScreen` and an `Exchange` destination. Therefore, do not create a flight-booking screen based on this route. Compare the native Exchange screen against the actual web Swap page instead. A genuine flight-booking feature has not been established by the current web route tree.
+
+## Native recovery implementation — 2026-12-13
+
+The Android app now has Compose recovery-request and credential-reset screens, a Supabase Auth recovery-email request targeting the `bidex://reset-password` callback, Android manifest deep-link registration, and session handling through the Supabase Kotlin Android deep-link handler. The reset screen allows password, 4-digit PIN, or both to be changed; it uses the existing authenticated `reset_pin` RPC for PIN changes and signs out after successful completion.
+
+**Required project configuration / verification:** add `bidex://reset-password` to the Supabase Auth redirect URL allowlist; ensure the project's Auth email delivery/SMTP is configured; build and test a real recovery email on an installed Android device. The app source commits alone do not prove the end-to-end email/deep-link flow.
