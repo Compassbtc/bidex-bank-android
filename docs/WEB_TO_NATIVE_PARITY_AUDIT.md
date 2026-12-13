@@ -80,3 +80,17 @@ This means the task is a parity migration and correction, not a greenfield rewri
 ## Important
 
 A source-code comparison alone cannot establish pixel-perfect parity. Do not report the migration as complete until the latest APK has been installed and screenshot/functional checks pass. Keep changes incremental and preserve the working native Supabase and Android-specific functionality.
+
+
+## Follow-up audit — 2026-12-13
+
+The latest source comparison found these concrete migration gaps:
+
+- **Password recovery:** the native login screen still launches the web recovery route. The URL was updated to the current `https://web.bidexmobileapp.com/forgot-password` domain, but this is not a native Compose recovery flow. The web flow supports sending a recovery email, validating the recovery session, and updating either/both the password and 4-digit PIN. The Android implementation still needs equivalent native screens and verified Supabase recovery handling.
+- **Flight booking:** the current web route tree includes `/flight`, but the current native `MainActivity.kt` has no `NativeFlightScreen` or corresponding Flight destination in the screen dispatcher. This route is not yet migrated.
+- **Visual/functional verification:** source inspection cannot establish pixel-perfect parity. Each screen still needs side-by-side screenshots and interaction checks on a real/emulated Android device.
+- **Build verification:** a Codemagic workflow exists, but no successful build/test result was available during this audit. Emulator smoke testing is configured as best-effort and can be skipped, so a successful APK build alone is not proof that the app launched correctly.
+
+### Completion gate
+
+Do not mark migration complete until the web routes and native destinations have been mapped, all web-supported states and actions have native equivalents (or an explicitly agreed native limitation), recovery and flight gaps above are resolved, Supabase/payment flows are tested without weakening server-side authorization, and installed-APK screenshot plus functional regression checks pass.
