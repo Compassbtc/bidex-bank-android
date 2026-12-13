@@ -2450,33 +2450,65 @@ private fun ColumnScope.SecondaryScreen(
                                     Text(NumberFormat.getCurrencyInstance(Locale.US).format(item.amount) + " locked · ${item.apy}% APY",
                                         color = Muted, fontSize = 11.sp, fontFamily = JetBrainsMonoFont)
                                     if (matured) {
-                                        Button(
-                                            onClick = {
-                                                if (!investmentPin.matches(Regex("[0-9]{4}"))) {
-                                                    transactionMessage = "Enter your 4-digit transaction PIN."
-                                                    transactionSucceeded = false
-                                                } else if (!transactionBusy) {
-                                                    transactionBusy = true
-                                                    transactionMessage = ""
-                                                    transactionSucceeded = false
-                                                    actionScope.launch {
-                                                        runCatching { SupabaseRepository.withdrawInvestment(item.id, investmentPin) }
-                                                            .onSuccess {
-                                                                refreshAccountQuietly()
-                                                                investmentPin = ""
-                                                                transactionMessage = "Paid out " + NumberFormat.getCurrencyInstance(Locale.US).format(item.totalReturn) + " to your balance."
-                                                                transactionSucceeded = true
-                                                            }.onFailure {
-                                                                transactionMessage = it.message ?: "Investment withdrawal failed."
-                                                            }
-                                                        transactionBusy = false
+                                        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            Button(
+                                                onClick = {
+                                                    if (!investmentPin.matches(Regex("[0-9]{4}"))) {
+                                                        transactionMessage = "Enter your 4-digit transaction PIN."
+                                                        transactionSucceeded = false
+                                                    } else if (!transactionBusy) {
+                                                        transactionBusy = true
+                                                        transactionMessage = ""
+                                                        transactionSucceeded = false
+                                                        actionScope.launch {
+                                                            runCatching { SupabaseRepository.withdrawInvestment(item.id, investmentPin) }
+                                                                .onSuccess {
+                                                                    refreshAccountQuietly()
+                                                                    investmentPin = ""
+                                                                    transactionMessage = "Paid out " + NumberFormat.getCurrencyInstance(Locale.US).format(item.totalReturn) + " to your balance."
+                                                                    transactionSucceeded = true
+                                                                }.onFailure {
+                                                                    transactionMessage = it.message ?: "Investment withdrawal failed."
+                                                                }
+                                                            transactionBusy = false
+                                                        }
                                                     }
-                                                }
-                                            },
-                                            enabled = !transactionBusy,
-                                            shape = RoundedCornerShape(5.dp),
-                                            colors = ButtonDefaults.buttonColors(containerColor = Ink, contentColor = Paper)
-                                        ) { Text("WITHDRAW", fontSize = 11.sp, fontWeight = FontWeight.Bold) }
+                                                },
+                                                enabled = !transactionBusy,
+                                                shape = RoundedCornerShape(5.dp),
+                                                colors = ButtonDefaults.buttonColors(containerColor = Ink, contentColor = Paper)
+                                            ) { Text("WITHDRAW WITH PIN", fontSize = 10.sp, fontWeight = FontWeight.Bold) }
+                                            if (profile.biometricsEnabled) {
+                                                OutlinedButton(
+                                                    onClick = {
+                                                        val activity = context.findBidexActivity()
+                                                        if (activity == null) {
+                                                            transactionMessage = "Native biometric prompt is unavailable."
+                                                            transactionSucceeded = false
+                                                        } else if (!transactionBusy) {
+                                                            transactionBusy = true
+                                                            transactionMessage = ""
+                                                            transactionSucceeded = false
+                                                            actionScope.launch {
+                                                                runCatching {
+                                                                    SupabaseRepository.withdrawInvestmentBiometric(activity, item.id)
+                                                                }.onSuccess {
+                                                                    refreshAccountQuietly()
+                                                                    investmentPin = ""
+                                                                    transactionMessage = "Paid out " + NumberFormat.getCurrencyInstance(Locale.US).format(item.totalReturn) + " to your balance."
+                                                                    transactionSucceeded = true
+                                                                }.onFailure {
+                                                                    transactionMessage = it.message ?: "Biometric investment withdrawal failed."
+                                                                }
+                                                                transactionBusy = false
+                                                            }
+                                                        }
+                                                    },
+                                                    enabled = !transactionBusy,
+                                                    shape = RoundedCornerShape(5.dp)
+                                                ) { Text("BIOMETRIC", fontSize = 10.sp, fontWeight = FontWeight.Bold) }
+                                            }
+                                        }
                                     } else {
                                         Text("LOCKED UNTIL MATURITY", color = Muted, fontSize = 10.sp, fontFamily = JetBrainsMonoFont)
                                     }
