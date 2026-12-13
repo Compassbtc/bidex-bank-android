@@ -3640,6 +3640,10 @@ private fun NativeTransferScreen(
     // Global bank payout state.
     var currencies by remember { mutableStateOf<List<org.json.JSONObject>>(emptyList()) }
     var selectedCurrency by rememberSaveable { mutableStateOf("USD") }
+    var paymentMethod by rememberSaveable { mutableStateOf("card") }
+    LaunchedEffect(selectedCurrency) {
+        paymentMethod = if (selectedCurrency == "USD" || selectedCurrency == "ZAR") "card" else "bank"
+    }
     var currencyMenu by remember { mutableStateOf(false) }
     var bankMenu by remember { mutableStateOf(false) }
     var country by rememberSaveable { mutableStateOf("United States") }
@@ -5671,6 +5675,22 @@ private fun NativeDepositScreen(profile: BidexProfile, onRefresh: (BidexDashboar
 
                 if (isNgn || foreignProvider == "flutterwave") {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Payment Method", color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        val paymentMethods = if (selectedCurrency == "USD") listOf("card" to "CARD") else listOf("bank" to "BANK", "card" to "CARD")
+                        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(5.dp)).background(Soft).padding(3.dp),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            paymentMethods.forEach { (value, label) ->
+                                Box(Modifier.weight(1f).clip(RoundedCornerShape(4.dp))
+                                    .background(if (paymentMethod == value) Paper else Color.Transparent)
+                                    .border(if (paymentMethod == value) 1.dp else 0.dp, if (paymentMethod == value) Rule else Color.Transparent, RoundedCornerShape(4.dp))
+                                    .clickable(enabled = !busy) { paymentMethod = value }
+                                    .padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
+                                    Text(label, color = Ink, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(if (isNgn) "Amount (NGN)" else "Amount (USD)", color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                         OutlinedTextField(value = amount, onValueChange = { amount = it.filter { ch -> ch.isDigit() || ch == '.' }.take(16) }, modifier = Modifier.fillMaxWidth(), singleLine = true, placeholder = { Text(if (isNgn) "0" else "0.00", color = Muted) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), shape = RoundedCornerShape(5.dp))
                         if (!isNgn && validAmount && fee > 0) Text("Deposit fee: $" + String.format(Locale.US, "%.2f", fee), color = Muted, fontSize = 12.sp)
@@ -5684,11 +5704,20 @@ private fun NativeDepositScreen(profile: BidexProfile, onRefresh: (BidexDashboar
                                     val txRef = created.optString("txRef")
                                     if (txRef.isBlank()) error("Could not create a deposit reference.")
                                     pendingTxRef = txRef
-                                    if (isNgn) {
+                                    if (isNgn && paymentMethod == "bank") {
                                         transfer = SupabaseRepository.depositAction("start_ngn_transfer", org.json.JSONObject().put("txRef", txRef).put("amount", payAmount))
                                         message = "Bank transfer details are ready."
+                                    } else if ((selectedCurrency == "EUR" || selectedCurrency == "GBP") && paymentMethod == "bank") {
+                                        val checkout = SupabaseRepository.depositAction("start_uk_eu_bank",
+                                            org.json.JSONObject().put("txRef", txRef).put("amount", payAmount).put("currency", selectedCurrency))
+                                        val link = checkout.optString("redirectUrl")
+                                        if (link.isBlank()) error("Flutterwave bank authorization link was not returned.")
+                                        openUrl(link)
+                                        message = "Complete the bank authorization in Flutterwave, then return here to check payment status."
                                     } else {
-                                        val checkout = SupabaseRepository.depositAction("start_checkout", org.json.JSONObject().put("txRef", txRef).put("amount", payAmount).put("currency", selectedCurrency))
+                                        val checkout = SupabaseRepository.depositAction("start_checkout",
+                                            org.json.JSONObject().put("txRef", txRef).put("amount", payAmount)
+                                                .put("currency", selectedCurrency).put("paymentMethod", paymentMethod))
                                         val link = checkout.optString("link")
                                         if (link.isBlank()) error("Flutterwave checkout link was not returned.")
                                         openUrl(link)
