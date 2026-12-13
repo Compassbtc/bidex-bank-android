@@ -78,3 +78,5 @@ Relevant native commits:
 ### Remaining verification
 
 These are source commits only. No GitHub Actions run was associated with the latest commit, and no Codemagic build or installed APK test has been performed in this pass. The six screens still require a compile check, installed-device testing, and detailed comparison of the remaining UI states and provider flows. Do not call the migration complete until those checks pass.
+
+- Football feed Kotlin compile-safety correction (avoid shadowing the `error` state variable): `18b93777dbe8a49a2c6ff493aeab20285e1623f4`.
