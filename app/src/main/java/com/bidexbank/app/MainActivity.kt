@@ -290,8 +290,21 @@ private fun BidexApp(recoveryLinkPending: Boolean = false) {
     var biometricSignInRequest by remember { mutableStateOf(0) }
     var showRecoveryRequest by rememberSaveable { mutableStateOf(false) }
     var recoveryLinkPendingState by rememberSaveable { mutableStateOf(recoveryLinkPending) }
+    var recoverySessionReady by remember { mutableStateOf(SupabaseRepository.currentUserId() != null) }
     var manualNavigationSignal by remember { mutableStateOf(0) }
     val scope = rememberCoroutineScope()
+
+    LaunchedEffect(recoveryLinkPendingState) {
+        if (recoveryLinkPendingState) {
+            repeat(40) {
+                if (SupabaseRepository.currentUserId() != null) {
+                    recoverySessionReady = true
+                    return@LaunchedEffect
+                }
+                delay(250)
+            }
+        }
+    }
 
     NativeVoiceNavigation(isSignedIn = profile != null, manualNavigationSignal = manualNavigationSignal) { destination ->
         when (destination) {
@@ -384,6 +397,11 @@ private fun BidexApp(recoveryLinkPending: Boolean = false) {
                 }
             }
         )
+    } else if (profile == null && recoveryLinkPendingState && !recoverySessionReady) {
+        Column(Modifier.fillMaxSize().background(Paper), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            CircularProgressIndicator(color = BrandGreen)
+            Text("Verifying your recovery link…", modifier = Modifier.padding(top = 16.dp), color = Muted, fontSize = 14.sp)
+        }
     } else if (profile == null && recoveryLinkPendingState) {
         NativeResetCredentialsScreen(
             loading = loading,
