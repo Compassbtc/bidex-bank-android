@@ -3656,7 +3656,7 @@ private fun NativeTransferScreen(
         runCatching { SupabaseRepository.loadDashboard() }
             .onSuccess(onRefresh)
             .onFailure { cause ->
-                message = cause.message ?: "Marketplace account refresh failed."
+                message = cause.message ?: "Your account could not be refreshed."
                 succeeded = false
             }
     }
