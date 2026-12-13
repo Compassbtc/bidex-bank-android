@@ -2074,10 +2074,11 @@ private fun AdminDashboardScreen(data: String, onRefresh: () -> Unit, onBack: ()
                     } else {
                         for (i in 0 until removed.length()) {
                             val item = removed.optJSONObject(i) ?: continue
+                            val providerLabel = providers.firstOrNull { it.first == item.optString("provider") }?.second ?: item.optString("provider")
                             Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
                                     Text(item.optString("service_name").ifBlank { item.optString("service_code") }, color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                                    Text(item.optString("provider") + " · " + item.optString("service_code"), color = Muted, fontSize = 10.sp)
+                                    Text(providerLabel + " · " + item.optString("service_code"), color = Muted, fontSize = 10.sp)
                                 }
                                 TextButton(
                                     onClick = { runAction(org.json.JSONObject().put("action", "restore_service").put("id", item.optString("id")), "Service restored") },
