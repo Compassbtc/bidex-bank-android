@@ -5368,6 +5368,7 @@ private fun NativeDepositScreen(profile: BidexProfile, onRefresh: (BidexDashboar
     var amount by rememberSaveable { mutableStateOf("") }
     var menuExpanded by remember { mutableStateOf(false) }
     var loading by remember { mutableStateOf(true) }
+    var configRetry by remember { mutableStateOf(0) }
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
     var success by remember { mutableStateOf(false) }
@@ -5413,7 +5414,7 @@ private fun NativeDepositScreen(profile: BidexProfile, onRefresh: (BidexDashboar
         }
     }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(configRetry) {
         loading = true
         runCatching { SupabaseRepository.loadDepositConfig() }.onSuccess { data ->
             settings = data.optJSONObject("settings")
@@ -5756,7 +5757,14 @@ private fun NativeDepositScreen(profile: BidexProfile, onRefresh: (BidexDashboar
         }
 
         if (message.isNotBlank()) Text(message, color = if (success) Ink else Color(0xFFB00020), fontSize = 12.sp)
-        if (currencies.isEmpty() && !loading) Text("No deposit currencies are currently available.", color = Muted, fontSize = 12.sp)
+        if (currencies.isEmpty() && !loading) {
+            Text("No deposit currencies are currently available.", color = Muted, fontSize = 12.sp)
+            Button(onClick = { message = ""; loading = true; configRetry++ },
+                enabled = !busy, modifier = Modifier.fillMaxWidth().height(40.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Soft, contentColor = Ink)) {
+                Text("RETRY DEPOSIT OPTIONS", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            }
+        }
     }
 }
 
