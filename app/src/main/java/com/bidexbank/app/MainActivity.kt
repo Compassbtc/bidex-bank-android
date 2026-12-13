@@ -1007,22 +1007,26 @@ private fun LoginScreen(
     ) {
         Spacer(Modifier.height(6.dp))
         Box(Modifier.fillMaxWidth().height(6.dp).background(Paper))
-        Box(
-            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            AsyncImage(
-                model = "https://bidexmobileapp.com/login-logo.webp",
-                contentDescription = "Bidex App",
-                modifier = Modifier.offset(y = (-16).dp).size(220.dp),
-                contentScale = ContentScale.Fit
-            )
+        if (activeTab == "LOGIN") {
+            Box(
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                AsyncImage(
+                    model = "https://bidexmobileapp.com/login-logo.webp",
+                    contentDescription = "Bidex App",
+                    modifier = Modifier.offset(y = (-16).dp).size(220.dp),
+                    contentScale = ContentScale.Fit
+                )
+            }
+        } else {
+            Spacer(Modifier.height(65.dp))
         }
 
         Spacer(Modifier.height(2.dp))
         Row(
             modifier = Modifier
-                .offset(y = (-48).dp)
+                .offset(y = if (activeTab == "LOGIN") (-48).dp else 0.dp)
                 .fillMaxWidth()
                 .height(44.dp)
                 .clip(RoundedCornerShape(6.dp))
@@ -1195,8 +1199,8 @@ private fun LoginScreen(
             val registerScope = rememberCoroutineScope()
 
             Column(
-                modifier = Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 30.dp),
-                verticalArrangement = Arrangement.spacedBy(11.dp)
+                modifier = Modifier.fillMaxWidth().padding(top = 48.dp, bottom = 30.dp),
+                verticalArrangement = Arrangement.spacedBy(18.dp)
             ) {
                 Text(
                     if (registerStep == "DETAILS") "Open your BIDEX account" else "Verify your email",
@@ -1206,46 +1210,52 @@ private fun LoginScreen(
                     if (registerStep == "DETAILS")
                         "Create your account and choose a secure 4-digit transaction PIN."
                     else "Enter the 6-digit code sent to $registerEmail. The code expires in 10 minutes.",
-                    color = Muted, fontSize = 13.sp
+                    color = Muted, fontSize = 15.sp
                 )
 
                 if (registerStep == "DETAILS") {
                     OutlinedTextField(
                         value = fullName, onValueChange = { fullName = it },
-                        modifier = Modifier.fillMaxWidth(), singleLine = true,
-                        label = { Text("Full name") }, shape = RoundedCornerShape(5.dp)
+                        modifier = Modifier.fillMaxWidth().height(56.dp), singleLine = true,
+                        textStyle = androidx.compose.ui.text.TextStyle(fontSize = 18.sp, color = Ink),
+                        placeholder = { Text("Full name", color = Muted, fontSize = 18.sp) }, shape = RoundedCornerShape(5.dp)
                     )
                     OutlinedTextField(
                         value = registerEmail, onValueChange = { registerEmail = it.trim() },
-                        modifier = Modifier.fillMaxWidth(), singleLine = true,
-                        label = { Text("Email address") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-                        shape = RoundedCornerShape(5.dp)
+                        modifier = Modifier.fillMaxWidth().height(56.dp), singleLine = true,
+                        textStyle = androidx.compose.ui.text.TextStyle(fontSize = 18.sp, color = Ink),
+                        placeholder = { Text("Email address", color = Muted, fontSize = 18.sp) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email), shape = RoundedCornerShape(5.dp)
                     )
                     OutlinedTextField(
                         value = registerPassword, onValueChange = { registerPassword = it },
-                        modifier = Modifier.fillMaxWidth(), singleLine = true,
-                        label = { Text("Password (minimum 6 characters)") },
+                        modifier = Modifier.fillMaxWidth().height(56.dp), singleLine = true,
+                        textStyle = androidx.compose.ui.text.TextStyle(fontSize = 18.sp, color = Ink),
+                        placeholder = { Text("Password (minimum 6 characters)", color = Muted, fontSize = 18.sp) },
                         visualTransformation = PasswordVisualTransformation(), shape = RoundedCornerShape(5.dp)
                     )
                     OutlinedTextField(
                         value = confirmPassword, onValueChange = { confirmPassword = it },
-                        modifier = Modifier.fillMaxWidth(), singleLine = true,
-                        label = { Text("Confirm password") },
+                        modifier = Modifier.fillMaxWidth().height(56.dp), singleLine = true,
+                        textStyle = androidx.compose.ui.text.TextStyle(fontSize = 18.sp, color = Ink),
+                        placeholder = { Text("Confirm password", color = Muted, fontSize = 18.sp) },
                         visualTransformation = PasswordVisualTransformation(), shape = RoundedCornerShape(5.dp)
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                         OutlinedTextField(
                             value = transactionPin, onValueChange = { transactionPin = it.filter(Char::isDigit).take(4) },
-                            modifier = Modifier.weight(1f), singleLine = true,
-                            label = { Text("4-digit PIN") },
+                            modifier = Modifier.weight(1f).height(56.dp), singleLine = true,
+                            textStyle = androidx.compose.ui.text.TextStyle(fontSize = 18.sp, color = Ink),
+                            placeholder = { Text("4-digit PIN", color = Muted, fontSize = 18.sp) },
                             visualTransformation = PasswordVisualTransformation(),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                             shape = RoundedCornerShape(5.dp)
                         )
                         OutlinedTextField(
                             value = confirmPin, onValueChange = { confirmPin = it.filter(Char::isDigit).take(4) },
-                            modifier = Modifier.weight(1f), singleLine = true,
-                            label = { Text("Confirm PIN") },
+                            modifier = Modifier.weight(1f).height(56.dp), singleLine = true,
+                            textStyle = androidx.compose.ui.text.TextStyle(fontSize = 18.sp, color = Ink),
+                            placeholder = { Text("Confirm PIN", color = Muted, fontSize = 18.sp) },
                             visualTransformation = PasswordVisualTransformation(),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                             shape = RoundedCornerShape(5.dp)
@@ -1277,12 +1287,12 @@ private fun LoginScreen(
                             }
                         },
                         enabled = !registerBusy,
-                        modifier = Modifier.fillMaxWidth().height(46.dp),
+                        modifier = Modifier.fillMaxWidth().height(44.dp),
                         shape = RoundedCornerShape(5.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Ink, contentColor = Paper)
+                        colors = ButtonDefaults.buttonColors(containerColor = Color.Black, contentColor = Paper)
                     ) {
                         if (registerBusy) CircularProgressIndicator(modifier = Modifier.size(18.dp), color = Paper, strokeWidth = 2.dp)
-                        else Text("SEND VERIFICATION CODE", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        else Text("SEND VERIFICATION CODE", fontSize = 15.sp, fontWeight = FontWeight.Bold)
                     }
                 } else {
                     OutlinedTextField(
@@ -1352,7 +1362,7 @@ private fun LoginScreen(
                 }
                 Text(
                     "Your PIN is securely hashed by BIDEX and is never stored in plain text.",
-                    color = Muted, fontSize = 11.sp
+                    color = Muted, fontSize = 13.sp
                 )
             }
         }
