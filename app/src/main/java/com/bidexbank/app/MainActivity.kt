@@ -1355,9 +1355,7 @@ private fun LoginScreen(
             var fullName by rememberSaveable { mutableStateOf("") }
             var registerEmail by rememberSaveable { mutableStateOf("") }
             var registerPassword by remember { mutableStateOf("") }
-            var confirmPassword by remember { mutableStateOf("") }
             var transactionPin by remember { mutableStateOf("") }
-            var confirmPin by remember { mutableStateOf("") }
             var showRegisterPassword by rememberSaveable { mutableStateOf(false) }
             var showRegisterPin by rememberSaveable { mutableStateOf(false) }
             var referralCode by rememberSaveable { mutableStateOf("") }
@@ -1397,69 +1395,46 @@ private fun LoginScreen(
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email), shape = RoundedCornerShape(5.dp)
                     )
                     OutlinedTextField(
+                        value = transactionPin, onValueChange = { transactionPin = it.filter(Char::isDigit).take(4) },
+                        modifier = Modifier.fillMaxWidth().height(56.dp), singleLine = true,
+                        textStyle = androidx.compose.ui.text.TextStyle(fontSize = 18.sp, color = Ink),
+                        label = { Text("PIN (4 digits)") },
+                        placeholder = { Text("4-digit PIN", color = Muted, fontSize = 18.sp) },
+                        visualTransformation = if (showRegisterPin) androidx.compose.ui.text.input.VisualTransformation.None else PasswordVisualTransformation(),
+                        trailingIcon = { Text(if (showRegisterPin) "HIDE" else "SHOW",
+                            modifier = Modifier.clickable { showRegisterPin = !showRegisterPin },
+                            color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                        shape = RoundedCornerShape(5.dp)
+                    )
+                    OutlinedTextField(
                         value = registerPassword, onValueChange = { registerPassword = it },
                         modifier = Modifier.fillMaxWidth().height(56.dp), singleLine = true,
                         textStyle = androidx.compose.ui.text.TextStyle(fontSize = 18.sp, color = Ink),
+                        label = { Text("Password") },
                         placeholder = { Text("Password (minimum 6 characters)", color = Muted, fontSize = 18.sp) },
                         visualTransformation = if (showRegisterPassword) androidx.compose.ui.text.input.VisualTransformation.None else PasswordVisualTransformation(),
                         trailingIcon = { Text(if (showRegisterPassword) "HIDE" else "SHOW",
                             modifier = Modifier.clickable { showRegisterPassword = !showRegisterPassword },
                             color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold) },
-                        shape = RoundedCornerShape(5.dp)
-                    )
-                    OutlinedTextField(
-                        value = confirmPassword, onValueChange = { confirmPassword = it },
-                        modifier = Modifier.fillMaxWidth().height(56.dp), singleLine = true,
-                        textStyle = androidx.compose.ui.text.TextStyle(fontSize = 18.sp, color = Ink),
-                        placeholder = { Text("Confirm password", color = Muted, fontSize = 18.sp) },
-                        visualTransformation = if (showRegisterPassword) androidx.compose.ui.text.input.VisualTransformation.None else PasswordVisualTransformation(),
-                        trailingIcon = { Text(if (showRegisterPassword) "HIDE" else "SHOW",
-                            modifier = Modifier.clickable { showRegisterPassword = !showRegisterPassword },
-                            color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                         shape = RoundedCornerShape(5.dp)
                     )
                     OutlinedTextField(
                         value = referralCode, onValueChange = { referralCode = it.trim().take(32) },
                         modifier = Modifier.fillMaxWidth().height(56.dp), singleLine = true,
                         textStyle = androidx.compose.ui.text.TextStyle(fontSize = 18.sp, color = Ink),
+                        label = { Text("Referral code (optional)") },
                         placeholder = { Text("Referral code (optional)", color = Muted, fontSize = 18.sp) },
                         shape = RoundedCornerShape(5.dp)
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                        OutlinedTextField(
-                            value = transactionPin, onValueChange = { transactionPin = it.filter(Char::isDigit).take(4) },
-                            modifier = Modifier.weight(1f).height(56.dp), singleLine = true,
-                            textStyle = androidx.compose.ui.text.TextStyle(fontSize = 18.sp, color = Ink),
-                            placeholder = { Text("4-digit PIN", color = Muted, fontSize = 18.sp) },
-                            visualTransformation = if (showRegisterPin) androidx.compose.ui.text.input.VisualTransformation.None else PasswordVisualTransformation(),
-                            trailingIcon = { Text(if (showRegisterPin) "HIDE" else "SHOW",
-                                modifier = Modifier.clickable { showRegisterPin = !showRegisterPin },
-                                color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold) },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                            shape = RoundedCornerShape(5.dp)
-                        )
-                        OutlinedTextField(
-                            value = confirmPin, onValueChange = { confirmPin = it.filter(Char::isDigit).take(4) },
-                            modifier = Modifier.weight(1f).height(56.dp), singleLine = true,
-                            textStyle = androidx.compose.ui.text.TextStyle(fontSize = 18.sp, color = Ink),
-                            placeholder = { Text("Confirm PIN", color = Muted, fontSize = 18.sp) },
-                            visualTransformation = if (showRegisterPin) androidx.compose.ui.text.input.VisualTransformation.None else PasswordVisualTransformation(),
-                            trailingIcon = { Text(if (showRegisterPin) "HIDE" else "SHOW",
-                                modifier = Modifier.clickable { showRegisterPin = !showRegisterPin },
-                                color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold) },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                            shape = RoundedCornerShape(5.dp)
-                        )
-                    }
                     Button(
                         onClick = {
                             registerError = when {
                                 fullName.isBlank() -> "Enter your full name."
                                 !registerEmail.contains("@") -> "Enter a valid email address."
                                 registerPassword.length < 6 -> "Password must be at least 6 characters."
-                                registerPassword != confirmPassword -> "Passwords do not match."
                                 !transactionPin.matches(Regex("[0-9]{4}")) -> "PIN must be exactly 4 digits."
-                                transactionPin != confirmPin -> "PINs do not match."
                                 else -> ""
                             }
                             if (registerError.isBlank() && !registerBusy) {
