@@ -1886,9 +1886,10 @@ private fun AdminDashboardScreen(data: String, onRefresh: () -> Unit) {
                 val settings = root.optJSONObject("settings")
                 if (settings == null) Text("Settings are unavailable.", color = Muted)
                 else {
-                    val switches = listOf("deposit_enabled" to "Deposits", "withdraw_enabled" to "Withdrawals",
+                    val switches = listOf("deposit_enabled" to "Deposits",
                         "transfer_enabled" to "Transfers", "invest_enabled" to "Investments",
-                        "store_enabled" to "Marketplace", "utility_enabled" to "Utility")
+                        "store_enabled" to "Marketplace", "utility_enabled" to "Utility",
+                        "esim_enabled" to "E-SIM")
                     switches.forEach { (key, label) ->
                         val enabled = settings.optBoolean(key)
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
@@ -1903,8 +1904,8 @@ private fun AdminDashboardScreen(data: String, onRefresh: () -> Unit) {
                         Box(Modifier.fillMaxWidth().height(1.dp).background(Rule))
                     }
                     val feeKeys = listOf("deposit_fee_percent", "deposit_fee_flat", "withdraw_fee_percent", "withdraw_fee_flat",
-                        "store_markup_percent", "vtpass_airtime_markup_percent", "vtpass_data_markup_percent",
-                        "vtpass_pin_markup_percent", "activestore_markup_percent",
+                        "investment_roi_percent", "store_markup_percent", "vtpass_airtime_markup_percent", "vtpass_data_markup_percent",
+                        "vtpass_pin_markup_percent", "esim_markup_percent", "activestore_markup_percent",
                         "betting_markup_percent", "service_ngn_rate")
                     feeKeys.forEach { key ->
                         val current = feeEdits[key] ?: settings.opt(key)?.toString().orEmpty()
@@ -1919,7 +1920,11 @@ private fun AdminDashboardScreen(data: String, onRefresh: () -> Unit) {
                             )
                             Button(enabled = !busy, modifier = Modifier.fillMaxWidth(), onClick = {
                                 val value = current.toDoubleOrNull()
-                                val maximum = if (key.contains("percent")) 200.0 else 100000.0
+                                val maximum = when (key) {
+                                    "investment_roi_percent" -> 1000.0
+                                    "service_ngn_rate" -> 100000.0
+                                    else -> if (key.contains("percent")) 200.0 else 100000.0
+                                }
                                 if (value == null || !value.isFinite() || value < 0 || value > maximum) message = "Enter a valid value for ${key.replace("_", " ")}."
                                 else runAction(org.json.JSONObject().put("action", "update_settings")
                                     .put("patch", org.json.JSONObject().put(key, value)), "${key.replace("_", " ")} saved")
@@ -5712,7 +5717,7 @@ private fun NativeDepositScreen(profile: BidexProfile, onRefresh: (BidexDashboar
                         Text(if (isNgn) "Amount (NGN)" else "Amount (USD)", color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                         OutlinedTextField(value = amount, onValueChange = { amount = it.filter { ch -> ch.isDigit() || ch == '.' }.take(16) }, modifier = Modifier.fillMaxWidth(), singleLine = true, placeholder = { Text(if (isNgn) "0" else "0.00", color = Muted) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), shape = RoundedCornerShape(5.dp))
                         if (!isNgn && validAmount && fee > 0) Text("Deposit fee: $" + String.format(Locale.US, "%.2f", fee), color = Muted, fontSize = 12.sp)
-                        NativeActionButton(if (busy) "OPENING PAYMENT…" else if (isNgn) "CONTINUE TO BANK TRANSFER" else "CONTINUE TO PAYMENT", true, busy || !validAmount || rate <= 0) {
+                        NativeActionButton(if (busy) "OPENING PAYMENT…" else if (isNgn && paymentMethod == "bank") "CONTINUE TO BANK TRANSFER" else "CONTINUE TO PAYMENT", true, busy || !validAmount || rate <= 0) {
                             scope.launch {
                                 busy = true
                                 message = ""
