@@ -4303,9 +4303,9 @@ private fun NativeMarketplaceScreen(
         try {
             val smsResult = SupabaseRepository.callNativeApi("marketplace.sms.services")
             services = array(smsResult, "services")
-            serviceName = services.firstOrNull { it.optString("name").equals("whatsapp", true) }?.optString("name")
-                ?: services.firstOrNull { it.optString("name").contains("whatsapp", true) }?.optString("name")
-                ?: services.firstOrNull()?.optString("name").orEmpty()
+            if (serviceName.isNotBlank() && services.none { it.optString("name").equals(serviceName, true) }) {
+                serviceName = ""
+            }
         } catch (cause: Throwable) {
             catalogueErrors += "SMS services: " + (cause.message ?: "unavailable")
         } finally {
@@ -4313,11 +4313,19 @@ private fun NativeMarketplaceScreen(
         }
         try {
             val socialResult = SupabaseRepository.callNativeApi("marketplace.social.catalogue")
-            socialLogs = array(socialResult, "logs")
-            if (selectedLogId.isBlank() || socialLogs.none { it.optString("id") == selectedLogId }) {
-                selectedLogId = socialLogs.firstOrNull { it.optString("name").equals("instagram", true) }?.optString("id")
-                    ?: socialLogs.firstOrNull { it.optString("name").contains("instagram", true) }?.optString("id")
-                    ?: socialLogs.firstOrNull()?.optString("id").orEmpty()
+            val removedSocialNames = listOf(
+                "all latest update", "amira update", "sharp celeb update",
+                "new sharp tools for editing", "learn ai hamzzy ai", "truck update",
+                "blackmail", "how to earn in dollars and ngn", "how to make money online",
+                "social media buy account services"
+            )
+            socialLogs = array(socialResult, "logs").filter { row ->
+                val normalized = row.optString("name").lowercase()
+                    .replace(Regex("[^a-z0-9]+"), " ").trim()
+                removedSocialNames.none { normalized.contains(it) }
+            }
+            if (selectedLogId.isNotBlank() && socialLogs.none { it.optString("id") == selectedLogId }) {
+                selectedLogId = ""
             }
             if (socialResult.optString("catalogueError").isNotBlank()) catalogueErrors += socialResult.optString("catalogueError")
         } catch (cause: Throwable) {
