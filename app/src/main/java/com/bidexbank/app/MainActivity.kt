@@ -1946,9 +1946,40 @@ private fun AdminDashboardScreen(data: String, onRefresh: () -> Unit, onBack: ()
                             }) { Text("Save") }
                         }
                     }
-                    val providerKeys = listOf("ngn_deposit_provider", "ngn_withdraw_provider", "foreign_deposit_provider", "foreign_withdraw_provider")
-                    providerKeys.forEach { key ->
-                        DataRow(key.replace("_", " ").uppercase(), "Current provider", settings.optString(key))
+                    Text("Payment services", color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Choose which service handles each deposit and withdrawal route.", color = Muted, fontSize = 11.sp)
+                    val providerKeys = listOf(
+                        "ngn_deposit_provider" to "NGN deposits",
+                        "ngn_withdraw_provider" to "NGN withdrawals",
+                        "foreign_deposit_provider" to "Foreign deposits",
+                        "foreign_withdraw_provider" to "Foreign withdrawals"
+                    )
+                    providerKeys.forEach { (key, label) ->
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween) {
+                            Column(Modifier.weight(1f)) {
+                                Text(label, color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                Text("Current: " + settings.optString(key), color = Muted, fontSize = 11.sp)
+                            }
+                            Button(
+                                enabled = !busy,
+                                onClick = { runAction(org.json.JSONObject().put("action", "update_settings")
+                                    .put("patch", org.json.JSONObject().put(key, "flutterwave")),
+                                    "$label now use flutterwave") },
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = if (settings.optString(key) == "flutterwave") BrandGreen else Soft,
+                                    contentColor = if (settings.optString(key) == "flutterwave") Paper else Ink
+                                )
+                            ) { Text("Flutterwave", fontSize = 11.sp) }
+                        }
+                        Box(Modifier.fillMaxWidth().height(1.dp).background(Rule))
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Text("App performance & speed", color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Android does not use browser Cache Storage. Refresh to reload current account, settings and service data from the server.", color = Muted, fontSize = 11.sp)
+                    Button(onClick = onRefresh, enabled = !busy, modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(containerColor = Soft, contentColor = Ink)) {
+                        Text("REFRESH APP DATA")
                     }
                     Text("Betting provider", color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
