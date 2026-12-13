@@ -2116,12 +2116,30 @@ private fun AdminDashboardScreen(data: String, onRefresh: () -> Unit, onBack: ()
                     Button(enabled = !busy && pin.length == 4, modifier = Modifier.fillMaxWidth(), onClick = {
                         runAction(org.json.JSONObject().put("action", "reset_pin").put("user_id", user.optString("id")).put("pin", pin), "PIN reset")
                     }) { Text("Reset transaction PIN") }
-                    Button(enabled = !busy, modifier = Modifier.fillMaxWidth(), onClick = {
-                        runAction(org.json.JSONObject().put("action", "reset_ngn_account").put("user_id", user.optString("id")), "NGN virtual account reset")
-                    }) { Text("Reset NGN account") }
-                    Button(enabled = !busy, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFB00020)), onClick = {
-                        runAction(org.json.JSONObject().put("action", "delete_user").put("user_id", user.optString("id")), "User account deleted") { selectedUser = null }
-                    }) { Text("Delete user account") }
+                    if (confirmUserNgnReset) {
+                        Text("Reset this user's NGN virtual account? They will need to enter their BVN or NIN again.", color = Muted, fontSize = 12.sp)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(enabled = !busy, modifier = Modifier.weight(1f), onClick = {
+                                runAction(org.json.JSONObject().put("action", "reset_ngn_account").put("user_id", user.optString("id")), "NGN virtual account reset") { confirmUserNgnReset = false }
+                            }) { Text("Confirm reset") }
+                            TextButton(enabled = !busy, onClick = { confirmUserNgnReset = false }) { Text("Cancel") }
+                        }
+                    } else {
+                        Button(enabled = !busy, modifier = Modifier.fillMaxWidth(), onClick = { confirmUserNgnReset = true }) { Text("Reset NGN account") }
+                    }
+                    if (confirmUserDelete) {
+                        Text("Delete this account permanently? This cannot be undone.", color = Color(0xFFB00020), fontSize = 12.sp)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(enabled = !busy, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFB00020)), onClick = {
+                                runAction(org.json.JSONObject().put("action", "delete_user").put("user_id", user.optString("id")), "User account deleted") { selectedUser = null; confirmUserDelete = false }
+                            }) { Text("Confirm delete") }
+                            TextButton(enabled = !busy, onClick = { confirmUserDelete = false }) { Text("Cancel") }
+                        }
+                    } else {
+                        Button(enabled = !busy, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFB00020)), onClick = { confirmUserDelete = true }) {
+                            Text("Delete user account")
+                        }
+                    }
                 }
             },
             confirmButton = { TextButton(onClick = { selectedUser = null }, enabled = !busy) { Text("Close") } }
@@ -2139,9 +2157,19 @@ private fun AdminDashboardScreen(data: String, onRefresh: () -> Unit, onBack: ()
                         runAction(org.json.JSONObject().put("action", "set_transaction_status").put("transaction_id", tx.optString("id")).put("status", status), "Transaction status set to $status") { selectedTransaction = null }
                     }) { Text("Set $status") }
                 }
-                Button(enabled = !busy, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFB00020)), onClick = {
-                    runAction(org.json.JSONObject().put("action", "delete_transaction").put("transaction_id", tx.optString("id")), "Transaction deleted") { selectedTransaction = null }
-                }) { Text("Delete transaction") }
+                if (confirmTransactionDelete) {
+                    Text("The balance change will be reversed and this entry removed from the customer's history. This cannot be undone.", color = Muted, fontSize = 12.sp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(enabled = !busy, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFB00020)), onClick = {
+                            runAction(org.json.JSONObject().put("action", "delete_transaction").put("transaction_id", tx.optString("id")), "Transaction deleted") { selectedTransaction = null; confirmTransactionDelete = false }
+                        }) { Text("Confirm delete") }
+                        TextButton(enabled = !busy, onClick = { confirmTransactionDelete = false }) { Text("Cancel") }
+                    }
+                } else {
+                    Button(enabled = !busy, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFB00020)), onClick = { confirmTransactionDelete = true }) {
+                        Text("Delete transaction")
+                    }
+                }
             } },
             confirmButton = { TextButton(onClick = { selectedTransaction = null }, enabled = !busy) { Text("Close") } }
         )
