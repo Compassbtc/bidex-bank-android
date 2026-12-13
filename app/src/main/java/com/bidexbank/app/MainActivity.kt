@@ -36,6 +36,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.lifecycleScope
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -202,9 +203,13 @@ private enum class AppTab(val label: String, val glyph: String) {
 }
 
 class MainActivity : FragmentActivity() {
+    private var recoveryLinkPending by mutableStateOf(false)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
+        recoveryLinkPending = intent?.data?.scheme == "bidex"
+        lifecycleScope.launch { runCatching { SupabaseRepository.handleDeeplinks(intent) } }
         // Disable Android view click/touch sound effects across the whole app window.
         window.decorView.isSoundEffectsEnabled = false
         // Native equivalent of the wrapper's Android input-window patch: prevent
@@ -239,11 +244,18 @@ class MainActivity : FragmentActivity() {
                             contentScale = ContentScale.Fit
                         )
                     } else {
-                        BidexApp()
+                        BidexApp(recoveryLinkPending = recoveryLinkPending)
                     }
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        recoveryLinkPending = intent.data?.scheme == "bidex"
+        lifecycleScope.launch { runCatching { SupabaseRepository.handleDeeplinks(intent) } }
     }
 }
 
@@ -341,7 +353,7 @@ private fun BidexApp(recoveryLinkPending: Boolean = false) {
                 BidexPushNotifications.requestPermissionIfNeeded(hostActivity)
             }
         }
-        if (SupabaseRepository.currentUserId() != null) {
+        if (!recoveryLinkPendingState && SupabaseRepository.currentUserId() != null) {
             loading = true
             runCatching { refreshDashboard() }
                 .onFailure {
