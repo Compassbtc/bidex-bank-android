@@ -2862,7 +2862,8 @@ private data class NativeSportMatch(
     val status: String,
     val time: String,
     val group: String,
-    val slug: String
+    val slug: String,
+    val league: String = ""
 )
 
 
@@ -3259,6 +3260,8 @@ private fun NativeSportsScreen(profile: BidexProfile, onRefresh: (BidexDashboard
     var matches by remember { mutableStateOf<List<NativeSportMatch>>(emptyList()) }
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
+    var scoreTab by rememberSaveable { mutableStateOf("LIVE") }
+    var scoreSearch by rememberSaveable { mutableStateOf("") }
     val scope = rememberCoroutineScope()
 
     suspend fun refresh() {
@@ -3320,7 +3323,10 @@ private fun NativeSportsScreen(profile: BidexProfile, onRefresh: (BidexDashboard
                                         status = statusText.ifBlank { if (group == "LIVE") "Live" else "Finished" },
                                         time = item.optString("time"),
                                         group = detectedGroup,
-                                        slug = slug
+                                        slug = slug,
+                                        league = item.optJSONObject("league")?.optString("name")
+                                            ?.takeIf { it.isNotBlank() }
+                                            ?: item.optString("league_name").ifBlank { "Other competitions" }
                                     )
                                 }
                             }
@@ -3487,28 +3493,62 @@ private fun NativeSportsScreen(profile: BidexProfile, onRefresh: (BidexDashboard
                 Text("TRY AGAIN", color = Ink, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clickable { scope.launch { refresh() } }.padding(vertical = 12.dp))
             } else {
                 if (error.isNotBlank() && matches.isNotEmpty()) Text(error, color = Color(0xFFB00020), fontSize = 11.sp, modifier = Modifier.padding(vertical = 4.dp))
-                val visible = matches.filter { it.group == "LIVE" }
-                if (visible.isEmpty()) {
-                    Text("No live matches available right now.", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(vertical = 14.dp))
-                }
-                visible.forEach { match ->
-                    Column(Modifier.fillMaxWidth().offset(y = (-4).dp).clickable { selectedMatch = match }.padding(vertical = 12.dp)) {
-                        Text(match.status, color = Muted, fontSize = 11.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
-                        Spacer(Modifier.height(10.dp))
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                                if (match.homeLogo.isNotBlank()) AsyncImage(model = match.homeLogo, contentDescription = null, modifier = Modifier.size(34.dp))
-                                Text(match.home, color = Ink, fontSize = 12.sp, fontWeight = FontWeight.Medium, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                            }
-                            Text("${match.homeScore} : ${match.awayScore}", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold, fontFamily = JetBrainsMonoFont)
-                            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                                if (match.awayLogo.isNotBlank()) AsyncImage(model = match.awayLogo, contentDescription = null, modifier = Modifier.size(34.dp))
-                                Text(match.away, color = Ink, fontSize = 12.sp, fontWeight = FontWeight.Medium, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                            }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("LIVE", "RESULTS").forEach { item ->
+                        Box(
+                            Modifier.weight(1f).clip(RoundedCornerShape(5.dp))
+                                .background(if (scoreTab == item) BrandGreen else Soft)
+                                .clickable { scoreTab = item }
+                                .padding(vertical = 10.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(item, color = if (scoreTab == item) Paper else Ink, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         }
                     }
-                    Box(Modifier.fillMaxWidth().height(1.dp).background(Rule))
                 }
+                OutlinedTextField(
+                    value = scoreSearch,
+                    onValueChange = { scoreSearch = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    label = { Text("Search team or competition") },
+                    shape = RoundedCornerShape(6.dp)
+                )
+                val visible = matches.filter { match ->
+                    match.group == if (scoreTab == "LIVE") "LIVE" else "FINISHED"
+                }.filter { match ->
+                    val query = scoreSearch.trim()
+                    query.isBlank() || match.home.contains(query, true) ||
+                        match.away.contains(query, true) || match.league.contains(query, true)
+                }
+                if (visible.isEmpty()) {
+                    Text(if (scoreTab == "LIVE") "No live matches available right now." else "No finished matches available for today or yesterday.",
+                        color = Muted, fontSize = 13.sp, modifier = Modifier.padding(vertical = 14.dp))
+                }
+                visible.groupBy { it.league.ifBlank { "Other competitions" } }
+                    .toSortedMap()
+                    .forEach { (league, leagueMatches) ->
+                        Text(league.uppercase(), color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold,
+                            letterSpacing = 1.sp, modifier = Modifier.padding(top = 10.dp, bottom = 4.dp))
+                        leagueMatches.forEach { match ->
+                            Column(Modifier.fillMaxWidth().offset(y = (-4).dp).clickable { selectedMatch = match }.padding(vertical = 12.dp)) {
+                                Text(match.status, color = Muted, fontSize = 11.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
+                                Spacer(Modifier.height(10.dp))
+                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                                        if (match.homeLogo.isNotBlank()) AsyncImage(model = match.homeLogo, contentDescription = null, modifier = Modifier.size(34.dp))
+                                        Text(match.home, color = Ink, fontSize = 12.sp, fontWeight = FontWeight.Medium, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                                    }
+                                    Text("${match.homeScore} : ${match.awayScore}", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold, fontFamily = JetBrainsMonoFont)
+                                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                                        if (match.awayLogo.isNotBlank()) AsyncImage(model = match.awayLogo, contentDescription = null, modifier = Modifier.size(34.dp))
+                                        Text(match.away, color = Ink, fontSize = 12.sp, fontWeight = FontWeight.Medium, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                                    }
+                                }
+                            }
+                            Box(Modifier.fillMaxWidth().height(1.dp).background(Rule))
+                        }
+                    }
                 if (loading) Text("Updating scores…", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 8.dp))
                 Text("SPORTS DATA BY SPORTscore.com", color = BrandGreen, fontSize = 10.sp,
                     modifier = Modifier.clickable { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://sportscore.com"))) }.padding(top = 10.dp))
