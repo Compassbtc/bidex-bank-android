@@ -1925,7 +1925,7 @@ private fun AdminDashboardScreen(data: String, onRefresh: () -> Unit, onBack: ()
                 val rates = root.optJSONArray("rates")
                 Text("CURRENCY AVAILABILITY & RATES", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                 Button(onClick = {
-                    selectedRate = null; showRateDialog = true; rateCode = ""; rateName = ""; rateSymbol = ""
+                    selectedRate = null; showRateDialog = true; confirmCurrencyDelete = false; rateCode = ""; rateName = ""; rateSymbol = ""
                     depositRate = ""; withdrawRate = ""; depositEnabled = true; withdrawEnabled = true
                 }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("Add currency") }
                 if (rates != null) for (i in 0 until rates.length()) {
@@ -1933,6 +1933,7 @@ private fun AdminDashboardScreen(data: String, onRefresh: () -> Unit, onBack: ()
                     Column(Modifier.fillMaxWidth().clickable {
                         selectedRate = rate
                         showRateDialog = true
+                        confirmCurrencyDelete = false
                         rateCode = rate.optString("code"); rateName = rate.optString("name"); rateSymbol = rate.optString("symbol")
                         depositRate = rate.optString("deposit_rate"); withdrawRate = rate.optString("withdraw_rate")
                         depositEnabled = rate.optBoolean("deposit_enabled"); withdrawEnabled = rate.optBoolean("withdraw_enabled")
@@ -2188,7 +2189,7 @@ private fun AdminDashboardScreen(data: String, onRefresh: () -> Unit, onBack: ()
     }
     if (showRateDialog) {
         AlertDialog(
-            onDismissRequest = { if (!busy) { selectedRate = null; showRateDialog = false } },
+            onDismissRequest = { if (!busy) { selectedRate = null; showRateDialog = false; confirmCurrencyDelete = false } },
             title = { Text(if (selectedRate == null) "Add currency" else "Edit ${rateCode}") },
             text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 OutlinedTextField(value = rateCode, onValueChange = { rateCode = it.uppercase().take(8) }, label = { Text("Currency code") }, enabled = selectedRate == null, singleLine = true)
