@@ -106,7 +106,10 @@ object SupabaseRepository {
             supabaseUrl = BuildConfig.SUPABASE_URL,
             supabaseKey = BuildConfig.SUPABASE_PUBLISHABLE_KEY
         ) {
-            install(Auth)
+            install(Auth) {
+                host = "reset-password"
+                scheme = "bidex"
+            }
         }
     }
 
@@ -1055,6 +1058,29 @@ object SupabaseRepository {
             connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
             if (connection.responseCode !in 200..299) error("Profile update failed (HTTP ${connection.responseCode}).")
         } finally { connection.disconnect() }
+    }
+
+    suspend fun sendPasswordRecovery(email: String) {
+        require(email.matches(Regex("^[^@\\\\s]+@[^@\\\\s]+\\\\.[^@\\\\s]+$"))) { "Enter a valid email address." }
+        client.auth.resetPasswordForEmail(email.trim().lowercase(), redirectUrl = "bidex://reset-password")
+    }
+
+    suspend fun completePasswordRecovery(newPassword: String, newPin: String) {
+        require(currentUserId() != null) { "This recovery link is invalid or has expired. Request a new one." }
+        require(newPassword.isNotBlank() || newPin.isNotBlank()) { "Set a new password, a new PIN, or both." }
+        if (newPassword.isNotBlank()) {
+            require(newPassword.length >= 6) { "Password must be at least 6 characters." }
+            updateAuthUser(org.json.JSONObject().put("password", newPassword))
+        }
+        if (newPin.isNotBlank()) {
+            require(newPin.matches(Regex("[0-9]{4}"))) { "PIN must be exactly 4 digits." }
+            authenticatedRpc("reset_pin", org.json.JSONObject().put("_new_pin", newPin).toString())
+        }
+        client.auth.signOut()
+    }
+
+    suspend fun handleDeeplinks(intent: android.content.Intent) {
+        client.handleDeeplinks(intent)
     }
 
     suspend fun signOut() {
