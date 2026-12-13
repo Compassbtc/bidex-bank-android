@@ -3341,7 +3341,7 @@ private fun NativeSportsScreen(profile: BidexProfile, onRefresh: (BidexDashboard
                 val collected = linkedMapOf<String, NativeSportMatch>()
                 dateResults.forEach { rows -> rows.forEach { (key, match) -> collected[key] = match } }
                 if (collected.isEmpty() && failedDates.get() == requests.size) {
-                    error("SportScore fixtures could not be reached. Please try again.")
+                    throw IllegalStateException("SportScore fixtures could not be reached. Please try again.")
                 }
                 Pair(collected.values.toList(), failedDates.get())
             }
