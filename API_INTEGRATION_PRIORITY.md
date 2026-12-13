@@ -217,4 +217,22 @@ This is a static comparison of route/function source, not a functional parity or
 - **Gradle/build/device tests:** not run. Repository clone/build access was unavailable because the runtime could not resolve GitHub; no emulator/device was attached.
 - **Authenticated read-only endpoint checks, incomplete-payload checks, and provider sandbox checks:** not run.
 - **Next API gap:** a server-approved native Flutterwave card/Apple Pay checkout and payment-reconciliation contract, followed by native password-recovery/deep-link completion and provider URL validation. Server-side cache headers, OTP race-safe throttling, social-order ownership, and RPC authorization/replay checks remain web/server-side gaps; no web-repository edits were made.
+## 2026-12-13 native migration recheck
 
+This section supersedes older status statements above where the current source has since changed.
+
+### Current source findings
+
+- **Authentication recovery is present in native Compose:** `NativeForgotPasswordScreen` calls `SupabaseRepository.sendPasswordRecovery()`, which requests a Supabase recovery email with the `bidex://reset-password` redirect. The deep-link handler and `NativeResetCredentialsScreen` are wired to complete password/PIN changes. The voice-navigation reset command previously opened the website recovery page; it now opens the native recovery screen when signed out and the native Security screen when signed in. The unused website-navigation helper was removed.
+- **Investment biometric withdrawal is present in current native source:** matured investments expose PIN withdrawal and, when biometrics are enabled, an `OutlinedButton` that calls `withdrawInvestmentBiometric()`. That method requests a server-issued authorization and calls the passkey withdrawal RPC. This is source presence only; runtime authorization and maturity tests remain outstanding.
+- **The Web route named `/flight` currently renders the USD/USDT/BIDEX exchange (Swap) experience, not an airline flight-booking form.** Android has a corresponding native `NativeExchangeScreen` under the “Exchange” action. Do not invent an airline-booking screen from the route filename; re-check the current Web route before adding one.
+- **Deposit remains a material parity blocker:** the current Web deposit route uses Flutterwave Inline V3 and payment verification, while the legacy native `start_checkout` path is retired by the Web API with HTTP 410. Do not collect card details in the Android app or attempt a live charge through the retired endpoint. A supported native server-side checkout and reconciliation contract is required before card/Apple Pay can be considered migrated.
+- The earlier **41/44 unified action count** is a static inventory from the previous audit, not a current runtime result. The remaining action names need to be re-counted against the current dispatcher and route usage before making any completeness claim. In particular, do not add social-order refresh until ownership is explicitly enforced server-side, and do not add payout dispatch retries without idempotency/reconciliation safeguards.
+
+### APK and verification status
+
+- The uploaded `app-debug (2).apk` is a packaged native Android artifact (23,732,454 bytes; six DEX files and an Android manifest). APK packaging alone does not prove route parity, successful backend operations, or a successful current-source build.
+- The two source commits for native password-recovery navigation are:
+  - `b9a98a4ec583c6bb72c8945ee3ff5f6ddb7c7c3f` — route voice reset-password command to native recovery/Security screens.
+  - `2f954678622615f0fc9f3f87b43e88a2b361a1df` — remove the now-unused website-navigation helper.
+- **Not verified:** no Codemagic build of these commits, no successful Gradle compile/test result, no install of the rebuilt APK, and no same-device seven-area acceptance run has been performed in this check. Keep the migration status open until the new build and end-to-end tests pass.
