@@ -3659,6 +3659,7 @@ private fun NativeTransferScreen(
     var banks by remember { mutableStateOf<List<org.json.JSONObject>>(emptyList()) }
     var banksLoading by remember { mutableStateOf(false) }
     var currenciesLoading by remember { mutableStateOf(true) }
+    var currencyRetry by remember { mutableStateOf(0) }
     var verifiedAccountName by remember { mutableStateOf("") }
     var verifyingAccount by remember { mutableStateOf(false) }
 
@@ -3701,7 +3702,8 @@ private fun NativeTransferScreen(
         refreshSavedRecipients()
     }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(currencyRetry) {
+        currenciesLoading = true
         runCatching { SupabaseRepository.loadPayoutCurrencies() }
             .onSuccess { rows ->
                 currencies = rows
@@ -3986,6 +3988,14 @@ private fun NativeTransferScreen(
             Text("GLOBAL BANK PAYOUT", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
             Text("Available USD balance: " + NumberFormat.getCurrencyInstance(Locale.US).format(profile.balance),
                 color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            if (currencies.isEmpty() && !currenciesLoading) {
+                Text("Withdrawal currencies could not be loaded.", color = Color(0xFFB00020), fontSize = 12.sp)
+                Button(onClick = { message = ""; currenciesLoading = true; currencyRetry++ },
+                    enabled = !busy, modifier = Modifier.fillMaxWidth().height(40.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Soft, contentColor = Ink)) {
+                    Text("RETRY WITHDRAWAL CURRENCIES", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                }
+            }
 
             Box {
                 OutlinedTextField(
