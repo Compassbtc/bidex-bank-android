@@ -1332,16 +1332,6 @@ private fun LoginScreen(
                     }
                 }
 
-                if (BiometricCredentialVault.hasCredentials(context)) {
-                    Button(
-                        onClick = onBiometricLogin,
-                        enabled = !loading,
-                        modifier = Modifier.fillMaxWidth().height(44.dp),
-                        shape = RoundedCornerShape(5.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Paper, contentColor = Ink)
-                    ) { Text("SIGN IN WITH BIOMETRICS", fontSize = 13.sp, fontWeight = FontWeight.Bold) }
-                }
-
                 Text(
                     "Forgot PIN or Password?",
                     modifier = Modifier.fillMaxWidth().clickable { onForgotPassword() }.padding(top = 30.dp),
@@ -1366,20 +1356,21 @@ private fun LoginScreen(
             val registerScope = rememberCoroutineScope()
 
             Column(
-                modifier = Modifier.fillMaxWidth().padding(top = 48.dp, bottom = 30.dp),
-                verticalArrangement = Arrangement.spacedBy(18.dp)
+                modifier = Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 30.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                Text(
-                    if (registerStep == "DETAILS") "Open your BIDEX account" else "Verify your email",
-                    color = Ink, fontSize = 23.sp, fontWeight = FontWeight.Bold
-                )
-                Text(
-                    if (registerStep == "DETAILS")
-                        "Create your account and choose a secure 4-digit transaction PIN."
-                    else "Enter the 6-digit code sent to $registerEmail. The code expires in 10 minutes.",
-                    color = Muted, fontSize = 15.sp
-                )
-
+                if (registerStep == "CODE") {
+                    Column(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                            .background(Color(0xFFEAF3EC)).border(1.dp, BrandGreen.copy(alpha = 0.25f), RoundedCornerShape(12.dp))
+                            .padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text("Check your email", color = BrandGreen, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                        Text("We sent a 6-digit code to ${registerEmail.trim()}. Enter it below to finish creating your account.",
+                            color = Muted, fontSize = 12.sp)
+                    }
+                }
                 if (registerStep == "DETAILS") {
                     OutlinedTextField(
                         value = fullName, onValueChange = { fullName = it },
@@ -1454,10 +1445,10 @@ private fun LoginScreen(
                         enabled = !registerBusy,
                         modifier = Modifier.fillMaxWidth().height(44.dp),
                         shape = RoundedCornerShape(5.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color.Black, contentColor = Paper)
+                        colors = ButtonDefaults.buttonColors(containerColor = BrandGreen, contentColor = Paper)
                     ) {
                         if (registerBusy) CircularProgressIndicator(modifier = Modifier.size(18.dp), color = Paper, strokeWidth = 2.dp)
-                        else Text("SEND VERIFICATION CODE", fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                        else Text("REGISTER", fontSize = 15.sp, fontWeight = FontWeight.Bold)
                     }
                 } else {
                     OutlinedTextField(
@@ -1495,10 +1486,10 @@ private fun LoginScreen(
                         enabled = !registerBusy,
                         modifier = Modifier.fillMaxWidth().height(46.dp),
                         shape = RoundedCornerShape(5.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Ink, contentColor = Paper)
+                        colors = ButtonDefaults.buttonColors(containerColor = BrandGreen, contentColor = Paper)
                     ) {
                         if (registerBusy) CircularProgressIndicator(modifier = Modifier.size(18.dp), color = Paper, strokeWidth = 2.dp)
-                        else Text("VERIFY EMAIL AND CREATE ACCOUNT", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        else Text("Verify and continue", fontSize = 14.sp, fontWeight = FontWeight.Bold)
                     }
                     Text(
                         "Resend code",
@@ -1514,7 +1505,7 @@ private fun LoginScreen(
                         color = Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold
                     )
                     Text(
-                        "Change account details",
+                        "Change details",
                         modifier = Modifier.fillMaxWidth().clickable { registerStep = "DETAILS"; registerError = "" },
                         color = Muted, fontSize = 12.sp
                     )
@@ -1526,10 +1517,6 @@ private fun LoginScreen(
                 if (errorMessage.isNotBlank() && activeTab == "CREATE ACCOUNT") {
                     Text(errorMessage, color = Color(0xFFB00020), fontSize = 12.sp)
                 }
-                Text(
-                    "Your PIN is securely hashed by BIDEX and is never stored in plain text.",
-                    color = Muted, fontSize = 13.sp
-                )
             }
         }
 
