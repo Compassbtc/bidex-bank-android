@@ -7,6 +7,8 @@ workflows:
     environment:
       vars:
         API_BASE_URL: https://bidex-bank.offurum12.workers.dev
+        SUPABASE_URL: https://oazghlxerfvghbtpdine.supabase.co
+        SUPABASE_PUBLISHABLE_KEY: sb_publishable_zjp4Sbxi6nbBfBfwWyazcw_lxiV_-i1
         ONESIGNAL_DISABLE_LOCATION: "true"
 
     scripts:
@@ -23,8 +25,8 @@ workflows:
         script: |
           set -euo pipefail
           set +x
-          : "${SUPABASE_URL:?Set SUPABASE_URL in Codemagic environment variables}"
-          : "${SUPABASE_PUBLISHABLE_KEY:?Set SUPABASE_PUBLISHABLE_KEY in Codemagic environment variables}"
+          : "${SUPABASE_URL:?SUPABASE_URL is missing from codemagic.yaml}"
+          : "${SUPABASE_PUBLISHABLE_KEY:?SUPABASE_PUBLISHABLE_KEY is missing from codemagic.yaml}"
           case "$SUPABASE_URL" in
             https://*) ;;
             *) echo "SUPABASE_URL must use HTTPS."; exit 1 ;;
