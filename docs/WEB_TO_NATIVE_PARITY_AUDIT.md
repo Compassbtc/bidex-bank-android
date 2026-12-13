@@ -1,106 +1,55 @@
-# BIDEX Web → Native Android parity audit
+# BIDEX native Android parity — six requested features
 
-Audit basis: current default branches inspected on 2026-12-13.
+Audit basis: current web and native default branches inspected on 2026-12-13.
 
-- Web repository: `Compassbtc/bidex-bank`
-- Native repository: `Compassbtc/bidex-bank-android.`
-- Target: native Kotlin + Jetpack Compose. Do not replace the native UI with a WebView.
-- Backend: preserve the existing Supabase client, API calls, OTP registration, transaction PIN validation, biometric vault, and native integrations.
+- Web source: `Compassbtc/bidex-bank`
+- Native source: `Compassbtc/bidex-bank-android.`
+- Native implementation: Kotlin + Jetpack Compose (not WebView).
+- Scope requested: **Deposit, Transfer, Investment, Marketplace, Utility, Football**.
+- Do not spend this migration pass implementing unrelated tabs or admin features.
 
-## Current web routes
+## Source mapping and implementation found
 
-The generated web route tree currently lists these authenticated routes:
+| Requested feature | Web source | Native implementation | Current source-level coverage |
+|---|---|---|---|
+| Deposit | `src/routes/_authenticated/deposit.tsx` | `NativeDepositScreen` | Fiat/NGN bank-account flow, crypto wallet flow, deposit config/rates and refresh handling are present. |
+| Transfer | `src/routes/_authenticated/transfer.tsx` | `NativeTransferScreen` | BIDEX internal transfer, international/local bank payout, currency/rate/bank lookup, beneficiary save/remove and PIN/biometric authorization are present. |
+| Investment | `src/routes/_authenticated/investment.tsx` | Investment branch in `SecondaryScreen` | 90/180/365-day fixed deposits, configured annual ROI, minimum amount, PIN/biometric subscription and maturity/withdrawal flow are present. |
+| Marketplace | `src/routes/_authenticated/marketplace.tsx` | `NativeMarketplaceScreen` | Social-account catalogue/purchase/history and temporary SMS number rental, polling, cancellation and PIN authorization are present. |
+| Utility | `src/routes/_authenticated/utility.tsx` | `NativeUtilityScreen` | Country/network/service catalogue, airtime/data product selection and PIN-authorized purchase are present. |
+| Football | `src/routes/_authenticated/sports.tsx` | `NativeSportsScreen` + `NativeBettingScreen` | Betting and live-score tabs, match details and refresh/polling are present. The Home quick action labelled Football routes internally to the Sports destination. |
 
-- `/home`
-- `/history`
-- `/socials`
-- `/security`
-- `/account`
-- `/deposit`
-- `/transfer`
-- `/investment`
-- `/marketplace`
-- `/utility`
-- `/flight`
-- `/admin`
+These findings establish that the six native screens/features exist in source. They do **not** establish exact visual parity, provider success, or installed-app correctness.
 
-Additional feature destinations are exposed by the web dashboard and route navigation, including sports and exchange/swap. Confirm these against the current route tree before considering coverage complete.
+## Backend integration to preserve
 
-## Native implementation found
+The native `SupabaseRepository.kt` already exposes the corresponding operations, including:
 
-The Android app already has a native Compose shell and substantial feature screens in `MainActivity.kt`, plus a Supabase repository in `SupabaseRepository.kt`.
+- `loadDepositConfig`, `depositAction`, `depositHttp`
+- `loadPayoutCurrencies`, `loadNativePayoutBanks`, `loadNativePayoutRate`, `submitBankPayout`, `internalTransfer`
+- `listNativeInvestments`, `loadInvestmentRoi`, `subscribeInvestment`, `subscribeInvestmentBiometric`, `withdrawInvestment`
+- `listNativeSmsServices`, `listNativeSocialCatalogue`, `loadSmsOrders`
+- `listNativeUtilityCountries`, `callNativeApi`
+- Football live-score retrieval is currently performed by the native screen against the SportScore public widget/API endpoints; match detail is fetched when a match is selected.
 
-Observed native screens/components include:
+Keep payment authorization server-side. Do not add a Supabase service-role key to the Android app. Preserve transaction PIN and biometric/passkey authorization paths.
 
-- Login and create-account with email OTP
-- Home dashboard and recent transactions
-- History with grouped transactions and transaction detail receipt
-- Deposit, transfer, investment and exchange
-- Security, account and account rates
-- Socials, marketplace, utility, sports and admin
-- Native biometric credential vault and push-notification integration
+## Parity work still required for these six features
 
-This means the task is a parity migration and correction, not a greenfield rewrite.
+1. Compare each current web screen and native screen side-by-side at the same viewport and device density.
+2. Match every field, selector, tab, label, helper text, button, fee/rate preview, spacing, typography, colors, loading/empty/error/success state.
+3. Verify every provider action and return path using a safe test account; do not make live financial purchases merely to test UI.
+4. Verify balances, transactions, investments, saved beneficiaries, orders and utility purchases refresh correctly after success or pending results.
+5. Verify PIN and enabled biometric authorization paths, including incorrect PIN and cancellation.
+6. Run Android compile/lint checks, install the resulting APK, and exercise all six features on a device.
 
-## Confirmed parity work in this audit
+## Build and completion status
 
-- Web home uses a dark-green USD balance panel, visibility toggle, Add Money CTA, six quick actions, and recent activity. Native home already implements these core elements.
-- Web shell uses five bottom destinations with 11px semibold labels. Native bottom labels were 10px; updated to 11px to match the current web source.
-- Web history groups transactions by date and shows a description, time/status and amount. Native history has date grouping, time/status, amount and a transaction detail dialog/receipt.
-- Signup/auth must preserve email OTP, password checks, matching four-digit transaction PIN and Supabase completion flow.
+- Source-level implementations for all six requested features are present in the current native `main` branch.
+- Native password recovery is also present in source, but its email/deep-link flow still requires the Supabase redirect allowlist entry `bidex://reset-password`, configured Auth email delivery/SMTP, and installed-device testing.
+- No successful latest Codemagic build or installed-APK test result is available in this audit. A source commit is not a build result.
+- Do not mark the six-feature migration complete until the above parity checks and device tests pass.
 
-## Remaining verification required before calling this an exact replica
+## Scope boundary
 
-1. Capture current web and installed Android screenshots at the same viewport/device density for every route.
-2. Compare typography, exact spacing, card dimensions, colors, icons, scrolling, keyboard behavior, and bottom navigation.
-3. Exercise every action and state (loading, empty, error, success) against the same test account.
-4. Compare every backend request and data field, including payment-provider return paths and Supabase RPC calls.
-5. Build the latest Android main branch with Codemagic, install the APK on a physical Android device, and run the route-by-route acceptance checklist.
-
-## Acceptance checklist
-
-- [ ] Login and create account
-- [ ] OTP resend, verification, invalid code, and successful registration
-- [ ] Home balance visibility, Add Money, six action tiles, recent activity
-- [ ] History grouping, empty state, transaction detail/receipt
-- [ ] Socials
-- [ ] Security (change email/password, transaction PIN, biometrics)
-- [ ] Account profile, referral, support, rates, sign out
-- [ ] Deposit fiat and crypto, provider/account details, copy actions, return handling
-- [ ] Transfer and beneficiary flows
-- [ ] Investment create/maturity flows
-- [ ] Marketplace
-- [ ] Utility
-- [ ] Flight
-- [ ] Sports
-- [ ] Exchange/swap
-- [ ] Admin (authorized account only)
-- [ ] Android system back, keyboard resizing, offline/retry, push notifications
-
-## Important
-
-A source-code comparison alone cannot establish pixel-perfect parity. Do not report the migration as complete until the latest APK has been installed and screenshot/functional checks pass. Keep changes incremental and preserve the working native Supabase and Android-specific functionality.
-
-
-## Follow-up audit — 2026-12-13
-
-The latest source comparison found these concrete migration gaps:
-
-- **Password recovery:** the native login screen still launches the web recovery route. The URL was updated to the current `https://web.bidexmobileapp.com/forgot-password` domain, but this is not a native Compose recovery flow. The web flow supports sending a recovery email, validating the recovery session, and updating either/both the password and 4-digit PIN. The Android implementation still needs equivalent native screens and verified Supabase recovery handling.
-- **Flight booking:** the current web route tree includes `/flight`, but the current native `MainActivity.kt` has no `NativeFlightScreen` or corresponding Flight destination in the screen dispatcher. This route is not yet migrated.
-- **Visual/functional verification:** source inspection cannot establish pixel-perfect parity. Each screen still needs side-by-side screenshots and interaction checks on a real/emulated Android device.
-- **Build verification:** a Codemagic workflow exists, but no successful build/test result was available during this audit. Emulator smoke testing is configured as best-effort and can be skipped, so a successful APK build alone is not proof that the app launched correctly.
-
-### Completion gate
-
-Do not mark migration complete until the web routes and native destinations have been mapped, all web-supported states and actions have native equivalents (or an explicitly agreed native limitation), recovery and flight gaps above are resolved, Supabase/payment flows are tested without weakening server-side authorization, and installed-APK screenshot plus functional regression checks pass.
-
-## Route correction — 2026-12-13
-
-The web route file named `src/routes/_authenticated/flight.tsx` is **not a flight-booking page**. Its page title, description, data loaders, controls and payment authorization implement the **USD / USDT / BIDEX exchange (Swap)** feature. The route's filename and URL are misleading. The native app already has a `NativeExchangeScreen` and an `Exchange` destination. Therefore, do not create a flight-booking screen based on this route. Compare the native Exchange screen against the actual web Swap page instead. A genuine flight-booking feature has not been established by the current web route tree.
-
-## Native recovery implementation — 2026-12-13
-
-The Android app now has Compose recovery-request and credential-reset screens, a Supabase Auth recovery-email request targeting the `bidex://reset-password` callback, Android manifest deep-link registration, and session handling through the Supabase Kotlin Android deep-link handler. The reset screen allows password, 4-digit PIN, or both to be changed; it uses the existing authenticated `reset_pin` RPC for PIN changes and signs out after successful completion.
-
-**Required project configuration / verification:** add `bidex://reset-password` to the Supabase Auth redirect URL allowlist; ensure the project's Auth email delivery/SMTP is configured; build and test a real recovery email on an installed Android device. The app source commits alone do not prove the end-to-end email/deep-link flow.
+For the current implementation pass, work only on Deposit, Transfer, Investment, Marketplace, Utility and Football. The web route file `src/routes/_authenticated/flight.tsx` is actually the Swap/Exchange page, not flight booking; do not create a flight-booking screen from that misleading filename. Exchange, login/signup, profile, socials, admin and other routes are outside this six-feature pass unless explicitly requested.
