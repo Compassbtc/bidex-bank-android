@@ -1750,7 +1750,12 @@ private fun AdminDashboardScreen(data: String, onRefresh: () -> Unit) {
     var withdrawEnabled by remember { mutableStateOf(true) }
     var confirmDelete by remember { mutableStateOf(false) }
     var feeEdits by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
-    val tabs = listOf("Users", "Txs", "Fixed deposits", "Rates", "Settings")
+    var serviceProvider by rememberSaveable { mutableStateOf("vtpass") }
+    var serviceProviderMenu by remember { mutableStateOf(false) }
+    var serviceCode by rememberSaveable { mutableStateOf("") }
+    var serviceName by rememberSaveable { mutableStateOf("") }
+    var serviceRefreshResults by remember { mutableStateOf<List<org.json.JSONObject>>(emptyList()) }
+    val tabs = listOf("Users", "Txs", "Fixed deposits", "Rates", "Settings", "Services")
     fun runAction(payload: org.json.JSONObject, success: String, close: (() -> Unit)? = null) {
         if (busy) return
         val action = payload.optString("action")
@@ -1787,8 +1792,13 @@ private fun AdminDashboardScreen(data: String, onRefresh: () -> Unit) {
             try {
                 val response = SupabaseRepository.performAdminAction(payload)
                 val result = runCatching { org.json.JSONObject(response) }.getOrNull()
-                if (result != null && (result.optBoolean("success") == false || result.optString("error").isNotBlank())) {
+                if (result != null && !(result.optBoolean("ok") || result.optBoolean("success"))) {
                     error(result.optString("error").ifBlank { result.optString("message").ifBlank { "Admin operation was not confirmed." } })
+                }
+                if (action == "refresh_services") {
+                    val rows = result?.optJSONArray("results")
+                    serviceRefreshResults = if (rows == null) emptyList() else
+                        (0 until rows.length()).mapNotNull { rows.optJSONObject(it) }
                 }
                 message = success
                 close?.invoke()
@@ -1879,6 +1889,83 @@ private fun AdminDashboardScreen(data: String, onRefresh: () -> Unit) {
                         DataRow(rate.optString("code") + " · " + rate.optString("name"),
                             "Deposit ${rate.optDouble("deposit_rate")} · Withdrawal ${rate.optDouble("withdraw_rate")}",
                             "EDIT")
+                    }
+                }
+            }
+            "Services" -> {
+                Text("API SERVICE LISTS", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                Button(
+                    onClick = { runAction(org.json.JSONObject().put("action", "refresh_services"), "Service catalogue refresh finished") },
+                    enabled = !busy,
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text(if (busy) "REFRESHING SERVICES…" else "REFRESH ALL API SERVICE LISTS") }
+                serviceRefreshResults.forEach { result ->
+                    DataRow(result.optString("name"), result.optString("message"), if (result.optBoolean("ok")) "OK" else "FAILED")
+                }
+                Spacer(Modifier.height(8.dp))
+                Text("REMOVE A SERVICE", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                val providers = listOf(
+                    "vtpass" to "VTpass · Airtime & Data",
+                    "textverified" to "TextVerified · Virtual numbers",
+                    "activestore" to "Active Store · Social Media",
+                    "payvessel-esim" to "PayVessel · eSIM",
+                    "bigisub" to "Bigisub · Betting",
+                    "payvessel-betting" to "PayVessel · Betting",
+                    "flutterwave" to "Flutterwave · Banks"
+                )
+                Box {
+                    OutlinedTextField(
+                        value = providers.firstOrNull { it.first == serviceProvider }?.second.orEmpty(),
+                        onValueChange = {}, readOnly = true, modifier = Modifier.fillMaxWidth().clickable { serviceProviderMenu = true },
+                        label = { Text("Provider") }, trailingIcon = { Text("⌄", modifier = Modifier.clickable { serviceProviderMenu = true }.padding(8.dp)) },
+                        shape = RoundedCornerShape(5.dp)
+                    )
+                    DropdownMenu(expanded = serviceProviderMenu, onDismissRequest = { serviceProviderMenu = false }) {
+                        providers.forEach { (value, label) ->
+                            DropdownMenuItem(text = { Text(label) }, onClick = { serviceProvider = value; serviceProviderMenu = false })
+                        }
+                    }
+                }
+                OutlinedTextField(
+                    value = serviceCode, onValueChange = { serviceCode = it.take(200) },
+                    modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("Service code or ID") },
+                    placeholder = { Text("e.g. variation code, service name, bank code") }, shape = RoundedCornerShape(5.dp)
+                )
+                OutlinedTextField(
+                    value = serviceName, onValueChange = { serviceName = it.take(300) },
+                    modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("Display name (optional)") },
+                    shape = RoundedCornerShape(5.dp)
+                )
+                Button(
+                    onClick = {
+                        if (serviceCode.isBlank()) message = "Enter the service code to remove."
+                        else runAction(
+                            org.json.JSONObject().put("action", "remove_service").put("provider", serviceProvider)
+                                .put("service_code", serviceCode.trim()).put("service_name", serviceName.trim()),
+                            "Service removed. It will stay hidden after catalogue refreshes."
+                        ) { serviceCode = ""; serviceName = "" }
+                    },
+                    enabled = !busy && serviceCode.isNotBlank(), modifier = Modifier.fillMaxWidth()
+                ) { Text("REMOVE SERVICE PERMANENTLY") }
+                Spacer(Modifier.height(8.dp))
+                Text("REMOVED SERVICES", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                val removed = root.optJSONArray("removedServices")
+                if (removed == null || removed.length() == 0) {
+                    EmptyState("No services removed", "Removed services stay hidden from customer catalogues until restored.")
+                } else {
+                    for (i in 0 until removed.length()) {
+                        val item = removed.optJSONObject(i) ?: continue
+                        Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(item.optString("service_name").ifBlank { item.optString("service_code") }, color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                Text(item.optString("provider") + " · " + item.optString("service_code"), color = Muted, fontSize = 10.sp)
+                            }
+                            TextButton(
+                                onClick = { runAction(org.json.JSONObject().put("action", "restore_service").put("id", item.optString("id")), "Service restored") },
+                                enabled = !busy
+                            ) { Text("RESTORE", color = Ink) }
+                        }
+                        Box(Modifier.fillMaxWidth().height(1.dp).background(Rule))
                     }
                 }
             }
