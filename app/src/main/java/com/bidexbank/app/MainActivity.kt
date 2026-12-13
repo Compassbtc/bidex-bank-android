@@ -1739,6 +1739,7 @@ private fun AdminDashboardScreen(data: String, onRefresh: () -> Unit, onBack: ()
     var selectedInvestment by remember { mutableStateOf<org.json.JSONObject?>(null) }
     var selectedRate by remember { mutableStateOf<org.json.JSONObject?>(null) }
     var showRateDialog by remember { mutableStateOf(false) }
+    var confirmCurrencyDelete by remember { mutableStateOf(false) }
     var amount by remember { mutableStateOf("") }
     var note by remember { mutableStateOf("") }
     var pin by remember { mutableStateOf("") }
@@ -2203,9 +2204,23 @@ private fun AdminDashboardScreen(data: String, onRefresh: () -> Unit, onBack: ()
                     Checkbox(checked = withdrawEnabled, onCheckedChange = { withdrawEnabled = it }, enabled = !busy)
                     Text("Available for transfers", color = Ink, fontSize = 12.sp)
                 }
-                if (selectedRate != null) TextButton(enabled = !busy, onClick = {
-                    runAction(org.json.JSONObject().put("action", "delete_currency").put("code", rateCode), "Currency deleted") { selectedRate = null; showRateDialog = false }
-                }) { Text("Delete currency", color = Color(0xFFB00020)) }
+                if (selectedRate != null) {
+                    if (confirmCurrencyDelete) {
+                        Text("Delete $rateCode from all deposit and withdrawal lists? You can add it again later.", color = Muted, fontSize = 12.sp)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(enabled = !busy, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFB00020)), onClick = {
+                                runAction(org.json.JSONObject().put("action", "delete_currency").put("code", rateCode), "Currency deleted") {
+                                    selectedRate = null; showRateDialog = false; confirmCurrencyDelete = false
+                                }
+                            }) { Text("Confirm delete") }
+                            TextButton(enabled = !busy, onClick = { confirmCurrencyDelete = false }) { Text("Cancel") }
+                        }
+                    } else {
+                        TextButton(enabled = !busy, onClick = { confirmCurrencyDelete = true }) {
+                            Text("Delete currency", color = Color(0xFFB00020))
+                        }
+                    }
+                }
             } },
             confirmButton = { TextButton(enabled = !busy, onClick = {
                 val d = depositRate.toDoubleOrNull(); val w = withdrawRate.toDoubleOrNull()
