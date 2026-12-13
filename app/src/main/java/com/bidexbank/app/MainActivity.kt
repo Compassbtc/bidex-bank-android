@@ -5560,7 +5560,7 @@ private fun BottomNavigation(selected: AppTab, onSelect: (AppTab) -> Unit) {
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(tab.glyph, color = BrandGreen, fontSize = 20.sp, fontWeight = if (tab == selected) FontWeight.Bold else FontWeight.Normal)
-                    Text(tab.label, color = BrandGreen, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                    Text(tab.label, color = BrandGreen, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
         }
