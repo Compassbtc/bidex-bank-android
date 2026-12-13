@@ -335,8 +335,15 @@ private fun BidexApp(recoveryLinkPending: Boolean = false) {
                 }
             }
             "SignIn" -> if (profile == null) biometricSignInRequest++
-            "ResetPassword" -> runCatching {
-                hostActivity?.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://web.bidexmobileapp.com/forgot-password")))
+            "ResetPassword" -> {
+                if (profile == null) {
+                    showRecoveryRequest = true
+                    errorMessage = ""
+                } else {
+                    selectedTab = AppTab.Security.name
+                    selectedAction = AppTab.Security.label
+                    voiceSubTab = "SECURITY"
+                }
             }
             else -> {
                 val parts = destination.split("|", limit = 2)
