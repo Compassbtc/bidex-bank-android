@@ -94,3 +94,7 @@ The latest source comparison found these concrete migration gaps:
 ### Completion gate
 
 Do not mark migration complete until the web routes and native destinations have been mapped, all web-supported states and actions have native equivalents (or an explicitly agreed native limitation), recovery and flight gaps above are resolved, Supabase/payment flows are tested without weakening server-side authorization, and installed-APK screenshot plus functional regression checks pass.
+
+## Route correction — 2026-12-13
+
+The web route file named `src/routes/_authenticated/flight.tsx` is **not a flight-booking page**. Its page title, description, data loaders, controls and payment authorization implement the **USD / USDT / BIDEX exchange (Swap)** feature. The route's filename and URL are misleading. The native app already has a `NativeExchangeScreen` and an `Exchange` destination. Therefore, do not create a flight-booking screen based on this route. Compare the native Exchange screen against the actual web Swap page instead. A genuine flight-booking feature has not been established by the current web route tree.
