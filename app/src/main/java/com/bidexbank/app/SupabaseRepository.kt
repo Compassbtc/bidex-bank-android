@@ -304,7 +304,8 @@ object SupabaseRepository {
         code: String,
         password: String,
         fullName: String,
-        pin: String
+        pin: String,
+        referralCode: String = ""
     ): BidexDashboard {
         require(code.matches(Regex("[0-9]{6}"))) { "Enter the 6-digit verification code." }
         require(pin.matches(Regex("[0-9]{4}"))) { "PIN must be exactly 4 digits." }
@@ -329,7 +330,39 @@ object SupabaseRepository {
         // If PIN setup was interrupted after account creation, retry only the
         // authenticated PIN RPC instead of consuming the email code a second time.
         setSignupPin(pin)
+        if (referralCode.isNotBlank()) {
+            runCatching { applyReferralCode(referralCode.trim()) }
+        }
         return loadDashboard()
+    }
+
+    private suspend fun applyReferralCode(code: String) = withContext(Dispatchers.IO) {
+        val accessToken = client.auth.currentSessionOrNull()?.accessToken
+            ?: error("Your session has expired. Sign in again to apply the referral code.")
+        val connection = (URL("${BuildConfig.SUPABASE_URL}/rest/v1/rpc/apply_referral")
+            .openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"
+            connectTimeout = 15_000
+            readTimeout = 15_000
+            doOutput = true
+            setRequestProperty("Accept", "application/json")
+            setRequestProperty("Content-Type", "application/json")
+            setRequestProperty("apikey", BuildConfig.SUPABASE_PUBLISHABLE_KEY)
+            setRequestProperty("Authorization", "Bearer $accessToken")
+            setRequestProperty("Cache-Control", "no-store")
+        }
+        try {
+            connection.outputStream.use {
+                it.write(org.json.JSONObject().put("_code", code).toString().toByteArray(Charsets.UTF_8))
+            }
+            val status = connection.responseCode
+            if (status !in 200..299) {
+                val responseText = connection.errorStream?.bufferedReader()?.use { it.readText() }.orEmpty()
+                error("Referral code could not be applied: ${responseText.take(300)}")
+            }
+        } finally {
+            connection.disconnect()
+        }
     }
 
     private suspend fun setSignupPin(pin: String) = withContext(Dispatchers.IO) {
