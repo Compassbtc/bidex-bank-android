@@ -278,3 +278,12 @@ This addendum supersedes older findings above where the source has since changed
 - Fixed native Admin response handling to accept the legacy admin route's `{ ok: true }` success envelope. The previous native parser expected `{ success: true }` and could incorrectly report successful admin operations as failures.
 - `performAdminAction()` now allows a longer read timeout for the multi-provider refresh operation.
 - These Admin changes are source-level only. Provider refresh, service removal/restoration, balance changes, and all other admin operations have not been exercised against a signed-in admin account in this audit.
+## 2026-12-13 authentication and Admin UI parity follow-up
+
+- Native signup now follows the Web field order: Full name, Email address, 4-digit PIN, Password, Referral code. The native-only confirmation password/PIN fields, extra signup heading/security copy, and duplicate text biometric-login button were removed. The OTP step now uses the Web app's “Check your email” content and “Verify and continue” action.
+- Native Admin now includes name/email user search and email/type/status transaction search. User NGN-account reset and account deletion now require confirmation; transaction deletion and currency deletion also require confirmation.
+- Native Admin payment-service settings now expose the Web app's Flutterwave provider selection for each deposit/withdrawal route, the betting provider selector, and a native refresh-data equivalent for the Web browser-cache performance action.
+- The current Codemagic workflow is `bidex-android-apk`. Its configured build command is `./gradlew --no-daemon --stacktrace clean testDebugUnitTest assembleDebug`, followed by a time-limited Android emulator startup smoke test. This configuration was inspected; it has **not** been run or verified for the latest commit in this audit.
+- Current Android `main` HEAD at this audit is `27b8e682b6d08bf559362e4403d080a812289b7f`. Current Web `main` HEAD is `79ad968bbf2b893259b7541ad68d956e9d381daa`.
+- The Android workflow's `API_BASE_URL` is `https://bidex-bank.offurum12.workers.dev`. The new deposit hosted-checkout and UK/EU bank actions are implemented in the Web repository and must be deployed to the Worker serving this URL before native deposit checkout can be considered operational.
+- No APK from the current Android `main` HEAD has been built, installed, or accepted on a physical Android device in this audit.
