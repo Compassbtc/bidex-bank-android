@@ -53,3 +53,28 @@ Keep payment authorization server-side. Do not add a Supabase service-role key t
 ## Scope boundary
 
 For the current implementation pass, work only on Deposit, Transfer, Investment, Marketplace, Utility and Football. The web route file `src/routes/_authenticated/flight.tsx` is actually the Swap/Exchange page, not flight booking; do not create a flight-booking screen from that misleading filename. Exchange, login/signup, profile, socials, admin and other routes are outside this six-feature pass unless explicitly requested.
+
+
+## Six-feature implementation pass — 2026-12-13
+
+The following source changes were committed to the native Android repository:
+
+- Football fixture retrieval now follows the web app's SportScore query strategy: three status/date feeds (today's live matches, today's finished matches, and yesterday's finished matches) using the Africa/Lagos calendar date. This replaces the prior 91-date sweep.
+- Football fixture refresh now runs every 30 seconds, matching the web app's refresh cadence.
+- Football match detail refresh now repeats every 30 seconds while a match is open.
+- Football screen now exposes Live and Results views, a team/competition search field, and competition grouping.
+- Investment maturity withdrawal now offers native biometric authorization when biometrics are enabled, in addition to the existing transaction-PIN withdrawal. The biometric path creates and signs a payment authorization, then invokes the existing `withdraw_investment_passkey` Supabase RPC with the signed authorization ID.
+- Transfer refresh failure copy corrected to a transfer/account-specific message.
+
+Relevant native commits:
+
+- Football fixtures/feed parity: `accf21d6f622e7dd707fddacc3e347e19910233f`
+- Investment biometric withdrawal repository flow: `d47d33e1523400d5a721275fdb7d5432b551e36e`
+- Investment biometric withdrawal UI: `941aa80f41fa6851fd502457ff52751f478d3acf`
+- Football match detail polling: `bc90a4dd0f9650199880179d6131f5e0815e7482`
+- Football results/search/competition grouping: `7f995c000af98511fe824384f4cda53a182a43cf`
+- Transfer refresh message correction: `d38fea3ddbd1207e12883ce9bd756ea29523fe51`
+
+### Remaining verification
+
+These are source commits only. No GitHub Actions run was associated with the latest commit, and no Codemagic build or installed APK test has been performed in this pass. The six screens still require a compile check, installed-device testing, and detailed comparison of the remaining UI states and provider flows. Do not call the migration complete until those checks pass.
