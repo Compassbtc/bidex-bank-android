@@ -1750,6 +1750,11 @@ private fun AdminDashboardScreen(data: String, onRefresh: () -> Unit, onBack: ()
     var depositEnabled by remember { mutableStateOf(true) }
     var withdrawEnabled by remember { mutableStateOf(true) }
     var confirmDelete by remember { mutableStateOf(false) }
+    var confirmUserDelete by remember { mutableStateOf(false) }
+    var confirmUserNgnReset by remember { mutableStateOf(false) }
+    var confirmTransactionDelete by remember { mutableStateOf(false) }
+    var userSearch by rememberSaveable { mutableStateOf("") }
+    var txSearch by rememberSaveable { mutableStateOf("") }
     var feeEdits by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     var serviceProvider by rememberSaveable { mutableStateOf("vtpass") }
     var serviceProviderMenu by remember { mutableStateOf(false) }
@@ -1834,17 +1839,28 @@ private fun AdminDashboardScreen(data: String, onRefresh: () -> Unit, onBack: ()
         } else when (section) {
             "Users" -> {
                 val users = root.optJSONArray("users")
-                Text("${users?.length() ?: 0} ACCOUNTS", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                if (users == null || users.length() == 0) Text("No users found", color = Muted)
-                else for (i in 0 until users.length()) {
-                    val user = users.optJSONObject(i) ?: continue
+                OutlinedTextField(
+                    value = userSearch, onValueChange = { userSearch = it },
+                    modifier = Modifier.fillMaxWidth(), singleLine = true,
+                    label = { Text("Search users by name or email") }, shape = RoundedCornerShape(5.dp)
+                )
+                val query = userSearch.trim().lowercase()
+                val filteredUsers = if (users == null) emptyList() else
+                    (0 until users.length()).mapNotNull { users.optJSONObject(it) }.filter { user ->
+                        query.isBlank() || user.optString("full_name").lowercase().contains(query) ||
+                            user.optString("email").lowercase().contains(query)
+                    }
+                Text("${filteredUsers.size} ACCOUNTS", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                if (filteredUsers.isEmpty()) Text("No users found", color = Muted)
+                else filteredUsers.forEach { user ->
                     val frozen = user.optBoolean("frozen")
                     Column(Modifier.fillMaxWidth().clickable {
                         selectedUser = user
                         amount = ""; note = ""; pin = ""
+                        confirmUserDelete = false; confirmUserNgnReset = false
                     }) {
                         DataRow(user.optString("full_name").ifBlank { user.optString("email") },
-                            user.optString("email") + " · " + if (frozen) "FROZEN" else "ACTIVE",
+                            user.optString("email") + " · Joined " + user.optString("created_at").take(10) + " · " + if (frozen) "FROZEN" else "ACTIVE",
                             NumberFormat.getCurrencyInstance(Locale.US).format(user.optDouble("balance")))
                     }
                 }
@@ -1861,14 +1877,33 @@ private fun AdminDashboardScreen(data: String, onRefresh: () -> Unit, onBack: ()
                 }
                 if (txSubsection == "Transactions") {
                     val txs = root.optJSONArray("transactions")
-                    Text("${txs?.length() ?: 0} TRANSACTIONS", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                    if (txs == null || txs.length() == 0) Text("No transactions found", color = Muted)
-                    else for (i in 0 until txs.length()) {
-                        val tx = txs.optJSONObject(i) ?: continue
-                        Column(Modifier.fillMaxWidth().clickable { selectedTransaction = tx }) {
+                    val profiles = root.optJSONArray("users")
+                    OutlinedTextField(
+                        value = txSearch, onValueChange = { txSearch = it },
+                        modifier = Modifier.fillMaxWidth(), singleLine = true,
+                        label = { Text("Search by email, type or status") }, shape = RoundedCornerShape(5.dp)
+                    )
+                    val query = txSearch.trim().lowercase()
+                    val filteredTxs = if (txs == null) emptyList() else
+                        (0 until txs.length()).mapNotNull { txs.optJSONObject(it) }.filter { tx ->
+                            val owner = if (profiles == null) null else
+                                (0 until profiles.length()).mapNotNull { profiles.optJSONObject(it) }.firstOrNull { it.optString("id") == tx.optString("user_id") }
+                            query.isBlank() || tx.optString("type").lowercase().contains(query) ||
+                                tx.optString("status").lowercase().contains(query) ||
+                                tx.optString("description").lowercase().contains(query) ||
+                                owner?.optString("email").orEmpty().lowercase().contains(query)
+                        }
+                    Text("${filteredTxs.size} TRANSACTIONS", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    if (filteredTxs.isEmpty()) Text("No transactions found", color = Muted)
+                    else filteredTxs.forEach { tx ->
+                        val owner = if (profiles == null) null else
+                            (0 until profiles.length()).mapNotNull { profiles.optJSONObject(it) }.firstOrNull { it.optString("id") == tx.optString("user_id") }
+                        Column(Modifier.fillMaxWidth().clickable { selectedTransaction = tx; confirmTransactionDelete = false }) {
                             DataRow(tx.optString("description").ifBlank { tx.optString("type") },
-                                tx.optString("status").uppercase() + " · " + tx.optString("created_at").take(10),
-                                NumberFormat.getCurrencyInstance(Locale.US).format(tx.optDouble("amount")))
+                                (owner?.optString("full_name").orEmpty().ifBlank { owner?.optString("email").orEmpty().ifBlank { tx.optString("user_id").take(8) } }) +
+                                    " · " + tx.optString("created_at").take(10) + " · " + tx.optString("status"),
+                                (if (tx.optString("direction").equals("credit", true)) "+" else "−") +
+                                    NumberFormat.getCurrencyInstance(Locale.US).format(tx.optDouble("amount")))
                         }
                     }
                 } else {
