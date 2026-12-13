@@ -77,6 +77,12 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.Icon
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Fingerprint
+import androidx.compose.material.icons.outlined.AlternateEmail
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.PersonOutline
+import androidx.compose.material.icons.outlined.Security
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material3.Typography
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -197,12 +203,12 @@ private val BidexColorScheme = lightColorScheme(
     onError = Paper
 )
 
-private enum class AppTab(val label: String, val glyph: String) {
-    Home("Home", "⌂"),
-    History("History", "↻"),
-    Socials("Socials", "@"),
-    Security("Security", "◇"),
-    Account("Account", "○")
+private enum class AppTab(val label: String, val icon: ImageVector) {
+    Home("Home", Icons.Outlined.Home),
+    History("History", Icons.Outlined.History),
+    Socials("Socials", Icons.Outlined.AlternateEmail),
+    Security("Security", Icons.Outlined.Security),
+    Account("Account", Icons.Outlined.PersonOutline)
 }
 
 class MainActivity : FragmentActivity() {
@@ -5880,7 +5886,12 @@ private fun BottomNavigation(selected: AppTab, onSelect: (AppTab) -> Unit) {
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Text(tab.glyph, color = BrandGreen, fontSize = 20.sp, fontWeight = if (tab == selected) FontWeight.Bold else FontWeight.Normal)
+                    Icon(
+                        imageVector = tab.icon,
+                        contentDescription = tab.label,
+                        tint = BrandGreen,
+                        modifier = Modifier.size(20.dp)
+                    )
                     Text(tab.label, color = BrandGreen, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
