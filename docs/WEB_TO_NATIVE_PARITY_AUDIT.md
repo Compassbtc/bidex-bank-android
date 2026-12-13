@@ -122,3 +122,16 @@ Compared the native `NativeUtilityScreen` catalogue-selection logic with the web
 Commit: `058c5e6a7892ff261ba55196fc499fc483b58131`.
 
 This is a source-level parity correction. Provider catalogue responses and purchase flows still require test-account verification, and no Gradle build or installed-device test has been completed.
+
+
+## Marketplace catalogue parity correction — 2026-12-13
+
+Compared native marketplace catalogue initialization with the web marketplace route.
+
+- Native marketplace now applies the web app's removed-social-package name filter before presenting the social catalogue.
+- Native marketplace no longer silently preselects WhatsApp or the first SMS service; it keeps the service empty until the user chooses one, matching the web form's initial state.
+- Native marketplace no longer silently preselects Instagram or the first social package; it preserves a still-valid explicit selection and clears a selection that is no longer present.
+
+Commit: `5ea8206be1c993889df490c848e7d4fc68a2190b`.
+
+The catalogue data, order refresh/polling, cancellation, purchase, and biometric authorization paths still need provider-backed verification with a safe test account.
