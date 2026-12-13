@@ -135,3 +135,12 @@ Compared native marketplace catalogue initialization with the web marketplace ro
 Commit: `5ea8206be1c993889df490c848e7d4fc68a2190b`.
 
 The catalogue data, order refresh/polling, cancellation, purchase, and biometric authorization paths still need provider-backed verification with a safe test account.
+
+
+## Marketplace retry handling — 2026-12-13
+
+Added a native retry action for failed marketplace catalogue/order-history loads. This gives the user a recovery path when the SMS catalogue, social catalogue or SMS order list cannot be retrieved on the first attempt.
+
+Commit: `e911303cea64f0059407f44f6d11c853058012d9`.
+
+Provider-backed catalogue and purchase behavior remains unverified without a safe test account and device run.
