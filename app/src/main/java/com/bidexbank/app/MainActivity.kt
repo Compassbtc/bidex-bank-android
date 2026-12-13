@@ -1008,17 +1008,10 @@ private fun LoginScreen(
             modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
             contentAlignment = Alignment.Center
         ) {
-            Text(
-                "BIDEX APP",
-                color = Ink,
-                fontSize = 27.sp,
-                fontWeight = FontWeight.Black,
-                letterSpacing = (-1.4).sp
-            )
             AsyncImage(
                 model = "https://app.bidexbank.com/login-logo.webp",
                 contentDescription = "Bidex App",
-                modifier = Modifier.size(220.dp),
+                modifier = Modifier.offset(y = (-16).dp).size(220.dp),
                 contentScale = ContentScale.Fit
             )
         }
@@ -1026,6 +1019,7 @@ private fun LoginScreen(
         Spacer(Modifier.height(2.dp))
         Row(
             modifier = Modifier
+                .offset(y = (-48).dp)
                 .fillMaxWidth()
                 .height(44.dp)
                 .clip(RoundedCornerShape(6.dp))
@@ -1055,7 +1049,7 @@ private fun LoginScreen(
 
         if (activeTab == "LOGIN") {
             Column(
-                modifier = Modifier.fillMaxWidth().padding(top = 25.dp, bottom = 28.dp),
+                modifier = Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 28.dp),
                 verticalArrangement = Arrangement.spacedBy(13.dp)
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -1063,7 +1057,7 @@ private fun LoginScreen(
                     OutlinedTextField(
                         value = email,
                         onValueChange = onEmailChange,
-                        modifier = Modifier.fillMaxWidth().height(58.dp),
+                        modifier = Modifier.fillMaxWidth().height(41.dp),
                         placeholder = { Text("you@example.com", color = Muted) },
                         singleLine = true,
                         shape = RoundedCornerShape(5.dp),
