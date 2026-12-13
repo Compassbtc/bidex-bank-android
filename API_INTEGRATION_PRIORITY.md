@@ -236,3 +236,37 @@ This section supersedes older status statements above where the current source h
   - `b9a98a4ec583c6bb72c8945ee3ff5f6ddb7c7c3f` — route voice reset-password command to native recovery/Security screens.
   - `2f954678622615f0fc9f3f87b43e88a2b361a1df` — remove the now-unused website-navigation helper.
 - **Not verified:** no Codemagic build of these commits, no successful Gradle compile/test result, no install of the rebuilt APK, and no same-device seven-area acceptance run has been performed in this check. Keep the migration status open until the new build and end-to-end tests pass.
+## 2026-12-13 full Web-to-native parity recheck
+
+This addendum supersedes older findings above where the source has since changed. The current Web source checked was `Compassbtc/bidex-bank` main at `408ca3ac399a3f9d8d75d493c69447be56a6d3a3`; the Android source has subsequent commits on `main`.
+
+### Changes now committed
+
+- Native password recovery and reset screens are present. The voice reset command now routes to native recovery/Security instead of the Web URL; the unused Web navigation helper was removed.
+- Native Socials now renders the Web app's official link list. The duplicate Socials branch that displayed Marketplace social-order history was removed; social-order history remains under Marketplace. The TikTok link now matches the Web app's `@bidexmobileapp` address.
+- Removed an extra hardcoded native Marketplace catalogue filter. The native client now displays the server-filtered catalogue, matching the Web app's server-side service-removal rules.
+- Removed the standalone native eSIM customer screen because the current Web route tree has no customer-facing eSIM page. eSIM administrative settings remain because the Web Admin page exposes the eSIM feature switch and markup setting.
+- Native Socials now includes the conditional Admin dashboard entry, and the extra in-page Back link was removed from secondary screens to match Web navigation.
+- Native Admin settings now include the Web app's eSIM switch, eSIM markup and investment annual ROI fields. The native-only Withdrawals feature switch was removed from that switch list.
+- Native Deposit now exposes card/bank choices on supported Flutterwave currencies. NGN bank transfer retains its dedicated transfer flow; EUR/GBP bank uses the existing UK/EU bank authorization flow; card and other bank checkout use a server-created Flutterwave Standard hosted link.
+
+### Required Web-backend deployment
+
+- The Web repository's `src/routes/api/native/v1/deposit.ts` now implements `start_checkout` by creating a Flutterwave Standard hosted payment link server-side. It validates the authenticated owner, pending transaction, saved currency and amount, and keeps the Flutterwave secret on the server.
+- The same Web API route now exposes `start_uk_eu_bank`, delegating to the existing `initiateUkEuBankCharge` function for EUR/GBP bank authorization.
+- The Web repository's `docs/native-api.md` now documents the separate deposit route and the hosted-checkout actions.
+- **These Web-backend commits must be deployed to the production API/Cloudflare Worker before the native app can use the new hosted-checkout actions.** The code change in GitHub alone does not deploy it.
+
+### Known remaining Web-to-native gaps
+
+- The Web Admin settings include `AdminServiceRefresh` and Removed Services management. Those provider-refresh and remove/restore-service workflows are not yet implemented in the native Admin screen.
+- The Web Admin settings page has additional presentation and controls; the native Admin screen still needs a complete control-by-control comparison, including the provider refresh/removal flows and user-detail nested views.
+- Native visual parity still needs a screen-by-screen comparison against current Web layouts for Login/Signup, Home, History, Socials, Security, Account, Deposit, Transfer, Marketplace, Utility, Football/Live Score, Swap, Investment and Admin.
+- The old 41/44 static unified-action count is historical and must not be treated as a current coverage result. Re-count current caller-to-dispatcher coverage before making a completeness claim.
+
+### Build and acceptance status
+
+- The APK previously inspected is an older packaged build and does not include these latest commits.
+- No Codemagic build of the latest Android commit has been confirmed in this audit. No successful Gradle compile/test result, install of the rebuilt APK, or same-device end-to-end acceptance run is recorded here.
+- No live deposits, transfers, marketplace purchases, utility purchases, bets or investment transactions were initiated during source changes.
+- Do not mark the migration complete until the Web backend deployment is confirmed, the latest Android build compiles, and the seven-area same-device acceptance tests pass against the current Web app.
