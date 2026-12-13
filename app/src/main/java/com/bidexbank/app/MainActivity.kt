@@ -884,7 +884,7 @@ private fun hasValidatedInternet(context: Context?): Boolean {
 
 private suspend fun probeBidexReachability(): Boolean = withContext(Dispatchers.IO) {
     val connection = runCatching {
-        (java.net.URL("https://app.bidexbank.com/?offline-check=" + System.currentTimeMillis())
+        (java.net.URL("https://web.bidexmobileapp.com/?offline-check=" + System.currentTimeMillis())
             .openConnection() as java.net.HttpURLConnection).apply {
             requestMethod = "GET"
             connectTimeout = 2200
@@ -1142,7 +1142,7 @@ private fun LoginScreen(
 
     fun openWeb(path: String) {
         runCatching {
-            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://app.bidexbank.com$path")))
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://web.bidexmobileapp.com$path")))
         }
     }
 
@@ -1156,20 +1156,16 @@ private fun LoginScreen(
     ) {
         Spacer(Modifier.height(6.dp))
         Box(Modifier.fillMaxWidth().height(6.dp).background(Paper))
-        if (activeTab == "LOGIN") {
-            Box(
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                AsyncImage(
-                    model = "https://bidexmobileapp.com/login-logo.webp",
-                    contentDescription = "Bidex App",
-                    modifier = Modifier.offset(y = (-16).dp).size(220.dp),
-                    contentScale = ContentScale.Fit
-                )
-            }
-        } else {
-            Spacer(Modifier.height(65.dp))
+        Box(
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            AsyncImage(
+                model = "https://web.bidexmobileapp.com/login-logo-green.svg",
+                contentDescription = "Bidex App",
+                modifier = Modifier.offset(y = (-16).dp).size(220.dp),
+                contentScale = ContentScale.Fit
+            )
         }
 
         Spacer(Modifier.height(2.dp))
@@ -1341,6 +1337,7 @@ private fun LoginScreen(
             var confirmPassword by remember { mutableStateOf("") }
             var transactionPin by remember { mutableStateOf("") }
             var confirmPin by remember { mutableStateOf("") }
+            var referralCode by rememberSaveable { mutableStateOf("") }
             var verificationCode by remember { mutableStateOf("") }
             var registerStep by rememberSaveable { mutableStateOf("DETAILS") }
             var registerBusy by rememberSaveable { mutableStateOf(false) }
@@ -1389,6 +1386,13 @@ private fun LoginScreen(
                         textStyle = androidx.compose.ui.text.TextStyle(fontSize = 18.sp, color = Ink),
                         placeholder = { Text("Confirm password", color = Muted, fontSize = 18.sp) },
                         visualTransformation = PasswordVisualTransformation(), shape = RoundedCornerShape(5.dp)
+                    )
+                    OutlinedTextField(
+                        value = referralCode, onValueChange = { referralCode = it.trim().take(32) },
+                        modifier = Modifier.fillMaxWidth().height(56.dp), singleLine = true,
+                        textStyle = androidx.compose.ui.text.TextStyle(fontSize = 18.sp, color = Ink),
+                        placeholder = { Text("Referral code (optional)", color = Muted, fontSize = 18.sp) },
+                        shape = RoundedCornerShape(5.dp)
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                         OutlinedTextField(
@@ -1464,7 +1468,8 @@ private fun LoginScreen(
                                             code = verificationCode,
                                             password = registerPassword,
                                             fullName = fullName.trim(),
-                                            pin = transactionPin
+                                            pin = transactionPin,
+                                            referralCode = referralCode.trim()
                                         )
                                     }.onSuccess { dashboard ->
                                         onRegistered(dashboard, registerEmail.trim(), registerPassword)
