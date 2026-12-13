@@ -1980,6 +1980,7 @@ private fun AdminDashboardScreen(data: String, onRefresh: () -> Unit, onBack: ()
                     serviceRefreshResults.forEach { result ->
                         DataRow(result.optString("name"), result.optString("message"), if (result.optBoolean("ok")) "OK" else "FAILED")
                     }
+                    Text("Gift Cards remain unavailable until the provider supports API access.", color = Muted, fontSize = 11.sp)
                     Spacer(Modifier.height(8.dp))
                     Text("REMOVE A SERVICE", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                     val providers = listOf(
