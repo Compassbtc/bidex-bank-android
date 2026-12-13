@@ -1923,7 +1923,9 @@ private fun AdminDashboardScreen(data: String, onRefresh: () -> Unit, onBack: ()
                         "vtpass_pin_markup_percent", "esim_markup_percent", "activestore_markup_percent",
                         "betting_markup_percent", "service_ngn_rate")
                     feeKeys.forEach { key ->
-                        val current = feeEdits[key] ?: settings.opt(key)?.toString().orEmpty()
+                        val current = feeEdits[key] ?: settings.opt(key)?.toString().orEmpty().ifBlank {
+                            if (key == "investment_roi_percent") "20" else ""
+                        }
                         val label = when (key) {
                             "deposit_fee_percent" -> "Deposit fee (%)"
                             "deposit_fee_flat" -> "Deposit flat fee"
