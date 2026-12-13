@@ -1161,12 +1161,6 @@ private fun LoginScreen(
         }
     }
 
-    fun openWeb(path: String) {
-        runCatching {
-            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://web.bidexmobileapp.com$path")))
-        }
-    }
-
     Column(
         modifier = Modifier
             .fillMaxSize()
