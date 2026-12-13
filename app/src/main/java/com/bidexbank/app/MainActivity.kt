@@ -2571,14 +2571,6 @@ private fun ColumnScope.SecondaryScreen(
                     }
                 }
             }
-            "Socials" -> {
-                Text("SOCIAL ORDER HISTORY", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                if (socialOrders.isEmpty()) EmptyState("No social orders yet", "Your social media orders will appear here.")
-                socialOrders.forEach { item ->
-                    DataRow(item.serviceName, (item.platform ?: "") + " · " + (item.target ?: "") + " · " + item.quantity + " units · " + item.status,
-                        NumberFormat.getCurrencyInstance(Locale.US).format(item.chargedUsd))
-                }
-            }
             "Security" -> NativeSecurityScreen(profile, onRefresh = { refreshAccountQuietly() })
             "Account" -> {
                 Row(Modifier.fillMaxWidth().padding(bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -2679,7 +2671,7 @@ private fun ColumnScope.SecondaryScreen(
                     Triple("Customer service", "Chat with us on WhatsApp", "https://wa.me/6282144261382"),
                     Triple("Email", "support@bidexbank.com", "mailto:support@bidexbank.com"),
                     Triple("Instagram", "@bidexmobileapp", "https://instagram.com/bidexmobileapp"),
-                    Triple("TikTok", "@bidexapps", "https://tiktok.com/@bidexapps")
+                    Triple("TikTok", "@bidexmobileapp", "https://www.tiktok.com/@bidexmobileapp")
                 )
                 Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).border(1.dp, Rule, RoundedCornerShape(16.dp))) {
                     links.forEachIndexed { index, (label, handle, url) ->
@@ -2716,7 +2708,6 @@ private fun ColumnScope.SecondaryScreen(
                 }
             }
             "Utility" -> NativeUtilityScreen(profile, onRefresh, voiceSubTab)
-            "E-SIM" -> NativeEsimScreen(profile, onRefresh)
             "Marketplace" -> NativeMarketplaceScreen(profile, socialOrders, onRefresh, voiceSubTab)
             else -> EmptyState(
                 "Feature unavailable",
@@ -4352,17 +4343,9 @@ private fun NativeMarketplaceScreen(
         }
         try {
             val socialResult = SupabaseRepository.callNativeApi("marketplace.social.catalogue")
-            val removedSocialNames = listOf(
-                "all latest update", "amira update", "sharp celeb update",
-                "new sharp tools for editing", "learn ai hamzzy ai", "truck update",
-                "blackmail", "how to earn in dollars and ngn", "how to make money online",
-                "social media buy account services"
-            )
-            socialLogs = array(socialResult, "logs").filter { row ->
-                val normalized = row.optString("name").lowercase()
-                    .replace(Regex("[^a-z0-9]+"), " ").trim()
-                removedSocialNames.none { normalized.contains(it) }
-            }
+            // The Web app applies catalogue removals on the server.
+            // Do not hide additional entries in the native client.
+            socialLogs = array(socialResult, "logs")
             if (selectedLogId.isNotBlank() && socialLogs.none { it.optString("id") == selectedLogId }) {
                 selectedLogId = ""
             }
