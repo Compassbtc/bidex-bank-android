@@ -248,7 +248,7 @@ class MainActivity : FragmentActivity() {
 }
 
 @Composable
-private fun BidexApp() {
+private fun BidexApp(recoveryLinkPending: Boolean = false) {
     val appRootView = LocalView.current
     SideEffect {
         // Keep Compose and its hosted controls silent on touch. This affects
@@ -276,6 +276,8 @@ private fun BidexApp() {
     var voiceSubTab by rememberSaveable { mutableStateOf("") }
     var voiceTabRequest by remember { mutableStateOf(0) }
     var biometricSignInRequest by remember { mutableStateOf(0) }
+    var showRecoveryRequest by rememberSaveable { mutableStateOf(false) }
+    var recoveryLinkPendingState by rememberSaveable { mutableStateOf(recoveryLinkPending) }
     var manualNavigationSignal by remember { mutableStateOf(0) }
     val scope = rememberCoroutineScope()
 
@@ -370,6 +372,41 @@ private fun BidexApp() {
                 }
             }
         )
+    } else if (profile == null && recoveryLinkPendingState) {
+        NativeResetCredentialsScreen(
+            loading = loading,
+            message = errorMessage,
+            onSave = { newPassword, newPin ->
+                errorMessage = ""
+                scope.launch {
+                    loading = true
+                    runCatching { SupabaseRepository.completePasswordRecovery(newPassword, newPin) }
+                        .onSuccess {
+                            recoveryLinkPendingState = false
+                            showRecoveryRequest = false
+                            errorMessage = "Your credentials were updated. Please sign in again."
+                        }
+                        .onFailure { errorMessage = it.message ?: "Could not update your credentials." }
+                    loading = false
+                }
+            }
+        )
+    } else if (profile == null && showRecoveryRequest) {
+        NativeForgotPasswordScreen(
+            loading = loading,
+            message = errorMessage,
+            onBack = { showRecoveryRequest = false; errorMessage = "" },
+            onSubmit = { recoveryEmail ->
+                errorMessage = ""
+                scope.launch {
+                    loading = true
+                    runCatching { SupabaseRepository.sendPasswordRecovery(recoveryEmail) }
+                        .onSuccess { errorMessage = "Recovery email sent if the address is registered. Check your inbox and spam folder." }
+                        .onFailure { errorMessage = it.message ?: "Could not send the recovery email." }
+                    loading = false
+                }
+            }
+        )
     } else if (profile == null) {
         if (loading) {
             Box(Modifier.fillMaxSize().background(Paper), contentAlignment = Alignment.Center) {
@@ -407,6 +444,7 @@ private fun BidexApp() {
                         loading = false
                     }
                 },
+                onForgotPassword = { showRecoveryRequest = true; errorMessage = "" },
                 onBiometricLogin = {
                     if (hostActivity == null) {
                         errorMessage = "Biometric login is unavailable in this activity."
@@ -962,6 +1000,86 @@ private fun NativeOfflineScreen(onRetry: () -> Unit) {
     }
 }
 
+
+@Composable
+private fun NativeForgotPasswordScreen(
+    loading: Boolean,
+    message: String,
+    onBack: () -> Unit,
+    onSubmit: (String) -> Unit
+) {
+    var email by rememberSaveable { mutableStateOf("") }
+    Column(
+        Modifier.fillMaxSize().background(Paper).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 48.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text("RECOVER ACCESS", modifier = Modifier.fillMaxWidth(), color = Ink, fontSize = 25.sp, fontWeight = FontWeight.Black)
+        Text("We’ll email you a secure link. Open it on this device to set a new password or PIN.", modifier = Modifier.fillMaxWidth().padding(top = 8.dp), color = Muted, fontSize = 15.sp)
+        Spacer(Modifier.height(30.dp))
+        OutlinedTextField(
+            value = email, onValueChange = { email = it.trim() },
+            modifier = Modifier.fillMaxWidth(), singleLine = true,
+            label = { Text("Email address") },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+            shape = RoundedCornerShape(5.dp)
+        )
+        if (message.isNotBlank()) Text(message, modifier = Modifier.fillMaxWidth().padding(top = 14.dp), color = if (message.startsWith("Recovery email")) BrandGreen else Color(0xFFB00020), fontSize = 13.sp)
+        Spacer(Modifier.height(24.dp))
+        Button(
+            onClick = { onSubmit(email.trim()) },
+            enabled = !loading && email.contains("@") && email.contains("."),
+            modifier = Modifier.fillMaxWidth().height(48.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = Ink, contentColor = Paper)
+        ) { Text(if (loading) "SENDING…" else "SEND RECOVERY LINK", fontSize = 14.sp, fontWeight = FontWeight.Bold) }
+        Text("Back to login", modifier = Modifier.fillMaxWidth().clickable { onBack() }.padding(top = 32.dp), color = Ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+    }
+}
+
+@Composable
+private fun NativeResetCredentialsScreen(
+    loading: Boolean,
+    message: String,
+    onSave: (String, String) -> Unit
+) {
+    var password by rememberSaveable { mutableStateOf("") }
+    var confirmPassword by rememberSaveable { mutableStateOf("") }
+    var pin by rememberSaveable { mutableStateOf("") }
+    var confirmPin by rememberSaveable { mutableStateOf("") }
+    var validation by rememberSaveable { mutableStateOf("") }
+    Column(
+        Modifier.fillMaxSize().background(Paper).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 48.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text("NEW CREDENTIALS", modifier = Modifier.fillMaxWidth(), color = Ink, fontSize = 25.sp, fontWeight = FontWeight.Black)
+        Text("Fill in only what you want to change.", modifier = Modifier.fillMaxWidth().padding(top = 8.dp), color = Muted, fontSize = 15.sp)
+        Spacer(Modifier.height(28.dp))
+        OutlinedTextField(value = password, onValueChange = { password = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("New password") }, visualTransformation = PasswordVisualTransformation(), shape = RoundedCornerShape(5.dp))
+        Spacer(Modifier.height(12.dp))
+        OutlinedTextField(value = confirmPassword, onValueChange = { confirmPassword = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("Confirm password") }, visualTransformation = PasswordVisualTransformation(), shape = RoundedCornerShape(5.dp))
+        Spacer(Modifier.height(12.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            OutlinedTextField(value = pin, onValueChange = { pin = it.filter(Char::isDigit).take(4) }, modifier = Modifier.weight(1f), singleLine = true, label = { Text("New PIN") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword), visualTransformation = PasswordVisualTransformation(), shape = RoundedCornerShape(5.dp))
+            OutlinedTextField(value = confirmPin, onValueChange = { confirmPin = it.filter(Char::isDigit).take(4) }, modifier = Modifier.weight(1f), singleLine = true, label = { Text("Confirm PIN") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword), visualTransformation = PasswordVisualTransformation(), shape = RoundedCornerShape(5.dp))
+        }
+        val feedback = validation.ifBlank { message }
+        if (feedback.isNotBlank()) Text(feedback, modifier = Modifier.fillMaxWidth().padding(top = 14.dp), color = Color(0xFFB00020), fontSize = 13.sp)
+        Spacer(Modifier.height(24.dp))
+        Button(onClick = {
+            validation = when {
+                password.isBlank() && pin.isBlank() -> "Set a new password, a new PIN, or both."
+                password.isNotBlank() && password.length < 6 -> "Password must be at least 6 characters."
+                password != confirmPassword -> "Passwords do not match."
+                pin.isNotBlank() && !pin.matches(Regex("[0-9]{4}")) -> "PIN must be exactly 4 digits."
+                pin != confirmPin -> "PINs do not match."
+                else -> ""
+            }
+            if (validation.isBlank()) onSave(password, pin)
+        }, enabled = !loading, modifier = Modifier.fillMaxWidth().height(48.dp), colors = ButtonDefaults.buttonColors(containerColor = Ink, contentColor = Paper)) {
+            Text(if (loading) "SAVING…" else "SAVE CHANGES", fontSize = 14.sp, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
 @Composable
 private fun LoginScreen(
     email: String,
@@ -973,6 +1091,7 @@ private fun LoginScreen(
     onPasswordChange: (String) -> Unit,
     onLogin: () -> Unit,
     onBiometricLogin: () -> Unit,
+    onForgotPassword: () -> Unit,
     onRegistered: (BidexDashboard, String, String) -> Unit
 ) {
     val context = LocalContext.current
@@ -1178,7 +1297,7 @@ private fun LoginScreen(
 
                 Text(
                     "Forgot PIN or Password?",
-                    modifier = Modifier.fillMaxWidth().clickable { openWeb("/forgot-password") }.padding(top = 30.dp),
+                    modifier = Modifier.fillMaxWidth().clickable { onForgotPassword() }.padding(top = 30.dp),
                     color = Ink,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
