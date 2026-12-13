@@ -4667,6 +4667,8 @@ private fun NativeUtilityScreen(profile: BidexProfile, onRefresh: (BidexDashboar
     var planMenu by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
     var success by remember { mutableStateOf(false) }
+    var catalogError by remember { mutableStateOf("") }
+    var catalogRetry by remember { mutableStateOf(0) }
 
     fun rows(result: org.json.JSONObject, key: String = "result"): List<org.json.JSONObject> {
         val array = result.optJSONArray(key) ?: return emptyList()
@@ -4694,41 +4696,53 @@ private fun NativeUtilityScreen(profile: BidexProfile, onRefresh: (BidexDashboar
         runCatching { SupabaseRepository.loadDashboard() }.onSuccess(onRefresh)
     }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(catalogRetry) {
+        loading = true
         runCatching { SupabaseRepository.callNativeApi("utility.countries") }
             .onSuccess { result ->
                 countries = rows(result)
+                catalogError = ""
                 if (countries.none { it.optString("code") == country }) country = countries.firstOrNull()?.optString("code").orEmpty()
             }
-            .onFailure { message = it.message ?: "Utility countries could not be loaded." }
+            .onFailure {
+                catalogError = it.message ?: "Utility countries could not be loaded."
+                message = catalogError
+            }
         loading = false
     }
-    LaunchedEffect(country, tab) {
+    LaunchedEffect(country, tab, catalogRetry) {
         if (country.isBlank()) return@LaunchedEffect
         runCatching {
             SupabaseRepository.callNativeApi("utility.product-types", org.json.JSONObject().put("country", country))
         }.onSuccess { result ->
             types = rows(result)
+            catalogError = ""
             val preferred = types.firstOrNull {
-                if (tab == "DATA") it.optString("name").contains("data", true)
+                if (tab == "DATA") it.optString("name").contains("mobile data", true)
                 else Regex("airtime|top.?up|recharge", RegexOption.IGNORE_CASE).containsMatchIn(it.optString("name"))
-            } ?: types.firstOrNull()
+            }
             typeId = preferred?.optInt("id") ?: 0
         }.onFailure {
-            types = emptyList(); typeId = 0; message = it.message ?: "Utility services could not be loaded."
+            types = emptyList(); typeId = 0
+            catalogError = it.message ?: "Utility services could not be loaded."
+            message = catalogError
         }
     }
-    LaunchedEffect(country, typeId) {
+    LaunchedEffect(country, typeId, catalogRetry) {
         if (country.isBlank() || typeId <= 0) return@LaunchedEffect
         runCatching {
             SupabaseRepository.callNativeApi("utility.operators", org.json.JSONObject().put("country", country).put("productType", typeId))
         }.onSuccess { result ->
             operators = rows(result)
-            operatorId = operators.firstOrNull { it.optString("name").contains("mtn", true) }?.optString("id")
-                ?: operators.firstOrNull()?.optString("id").orEmpty()
-        }.onFailure { operators = emptyList(); operatorId = ""; message = it.message ?: "Networks could not be loaded." }
+            catalogError = ""
+            operatorId = operators.firstOrNull { it.optString("name").contains("mtn", true) }?.optString("id").orEmpty()
+        }.onFailure {
+            operators = emptyList(); operatorId = ""
+            catalogError = it.message ?: "Networks could not be loaded."
+            message = catalogError
+        }
     }
-    LaunchedEffect(country, typeId, operatorId) {
+    LaunchedEffect(country, typeId, operatorId, catalogRetry) {
         if (country.isBlank() || typeId <= 0 || operatorId.isBlank()) return@LaunchedEffect
         runCatching {
             SupabaseRepository.callNativeApi("utility.variations",
@@ -4736,10 +4750,15 @@ private fun NativeUtilityScreen(profile: BidexProfile, onRefresh: (BidexDashboar
         }.onSuccess { result ->
             rate = result.optDouble("rate", 0.0)
             plans = rows(result, "items")
+            catalogError = ""
             val preferred = if (tab == "AIRTIME") plans.firstOrNull { !it.optBoolean("fixed", true) }
-                else plans.firstOrNull { Regex("11gb.*weekly|3500.*11gb", RegexOption.IGNORE_CASE).containsMatchIn(it.optString("name")) }
-            variationCode = preferred?.optString("code") ?: plans.firstOrNull()?.optString("code").orEmpty()
-        }.onFailure { plans = emptyList(); variationCode = ""; message = it.message ?: "Plans could not be loaded." }
+                else plans.firstOrNull { Regex("11gb.*weekly.*data|ngn3500.*11gb.*weekly", RegexOption.IGNORE_CASE).containsMatchIn(it.optString("name")) }
+            variationCode = preferred?.optString("code").orEmpty()
+        }.onFailure {
+            plans = emptyList(); variationCode = ""
+            catalogError = it.message ?: "Plans could not be loaded."
+            message = catalogError
+        }
     }
 
     Column(modifier = Modifier.offset(y = (-20).dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -4754,6 +4773,14 @@ private fun NativeUtilityScreen(profile: BidexProfile, onRefresh: (BidexDashboar
             }
         }
         Column(modifier = Modifier.offset(y = if (tab == "DATA") (-4).dp else (-4).dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (catalogError.isNotBlank()) {
+            Text(catalogError, color = Color(0xFFB00020), fontSize = 12.sp)
+            Button(onClick = { catalogError = ""; message = ""; loading = true; catalogRetry++ },
+                enabled = !busy, modifier = Modifier.fillMaxWidth().height(40.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Soft, contentColor = Ink)) {
+                Text("RETRY SERVICE LIST", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            }
+        }
         Text("BUY MOBILE ${tab}", color = Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
         Text("Available USD balance: " + NumberFormat.getCurrencyInstance(Locale.US).format(profile.balance), color = Muted, fontSize = 12.sp)
         Box {
