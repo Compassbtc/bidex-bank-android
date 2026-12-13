@@ -1076,7 +1076,7 @@ private fun LoginScreen(
                     OutlinedTextField(
                         value = password,
                         onValueChange = onPasswordChange,
-                        modifier = Modifier.fillMaxWidth().height(58.dp),
+                        modifier = Modifier.fillMaxWidth().height(41.dp),
                         placeholder = { Text("••••••••", color = Muted) },
                         singleLine = true,
                         shape = RoundedCornerShape(5.dp),
@@ -1178,7 +1178,7 @@ private fun LoginScreen(
             val registerScope = rememberCoroutineScope()
 
             Column(
-                modifier = Modifier.fillMaxWidth().padding(top = 25.dp, bottom = 30.dp),
+                modifier = Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 30.dp),
                 verticalArrangement = Arrangement.spacedBy(11.dp)
             ) {
                 Text(
