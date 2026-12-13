@@ -151,3 +151,16 @@ Provider-backed catalogue and purchase behavior remains unverified without a saf
 Added show/hide controls for the native registration password, confirmation password, transaction PIN and confirmation PIN fields, matching the visibility controls offered by the web registration form.
 
 Commit: `eb2a016117b0ed5f54b9ad2ed37aabc231e53730`.
+
+
+## Deposit and transfer recovery states — 2026-12-13
+
+- Deposit configuration loading now has a retry action when the configured currency list cannot be loaded.
+- Global bank payout currency loading now has a retry action when the configured withdrawal currencies cannot be loaded.
+
+Commits:
+
+- Deposit configuration retry: `83ce5f93846a4109cc3f436bf31286357c990bb1`
+- Bank payout currency retry: `cfcf933554523b0e569d1a14dd83250090403512`
+
+These controls cover transient catalogue/configuration failures. They do not replace end-to-end testing of bank providers, FX quotes, or deposit confirmations.
