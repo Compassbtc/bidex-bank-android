@@ -171,3 +171,10 @@ These controls cover transient catalogue/configuration failures. They do not rep
 The native bank-payout currency selector now prioritizes USD, EUR, GBP and NGN in the same order as the web transfer screen, followed by the other admin-enabled withdrawal currencies.
 
 Commit: `b4ba760c85cfca570944acd997a5f933b823ef2a`.
+
+
+## Marketplace order refresh cadence — 2026-12-13
+
+The native marketplace now refreshes SMS order history every five seconds and polls an active SMS verification order every three seconds, matching the web app's respective order-history and active-order refresh intervals.
+
+Commit: `ef8c45ba7fa20c8b8c88d0150a9ebba7c4ad9930`.
