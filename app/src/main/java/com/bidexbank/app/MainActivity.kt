@@ -3228,24 +3228,33 @@ private fun NativeSportsScreen(profile: BidexProfile, onRefresh: (BidexDashboard
         detailError = ""
         if (selected?.slug.isNullOrBlank()) return@LaunchedEffect
         detailLoading = true
-        try {
-            matchDetail = withContext(kotlinx.coroutines.Dispatchers.IO) {
-                val url = java.net.URL("https://sportscore.com/api/widget/match/?sport=football&slug=" + java.net.URLEncoder.encode(selected!!.slug, "UTF-8"))
-                val connection = (url.openConnection() as java.net.HttpURLConnection).apply {
-                    requestMethod = "GET"
-                    connectTimeout = 12000
-                    readTimeout = 18000
-                    setRequestProperty("Accept", "application/json")
+        // The web app refreshes open match details every 30 seconds.
+        // Keep the selected match current until the user returns to the fixture list.
+        while (true) {
+            try {
+                val latest = withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    val url = java.net.URL("https://sportscore.com/api/widget/match/?sport=football&slug=" + java.net.URLEncoder.encode(selected!!.slug, "UTF-8"))
+                    val connection = (url.openConnection() as java.net.HttpURLConnection).apply {
+                        requestMethod = "GET"
+                        connectTimeout = 12000
+                        readTimeout = 18000
+                        setRequestProperty("Accept", "application/json")
+                    }
+                    try {
+                        val code = connection.responseCode
+                        if (code !in 200..299) throw IllegalStateException("SportScore returned HTTP $code.")
+                        org.json.JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+                    } finally { connection.disconnect() }
                 }
-                try {
-                    val code = connection.responseCode
-                    if (code !in 200..299) throw IllegalStateException("SportScore returned HTTP $code.")
-                    org.json.JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
-                } finally { connection.disconnect() }
+                matchDetail = latest
+                detailError = ""
+            } catch (cause: Throwable) {
+                detailError = cause.message ?: "Unable to load match statistics."
+            } finally {
+                detailLoading = false
             }
-        } catch (cause: Throwable) {
-            detailError = cause.message ?: "Unable to load match statistics."
-        } finally { detailLoading = false }
+            delay(30_000)
+        }
     }
     var matches by remember { mutableStateOf<List<NativeSportMatch>>(emptyList()) }
     var loading by remember { mutableStateOf(false) }
