@@ -3225,92 +3225,76 @@ private fun NativeSportsScreen(profile: BidexProfile, onRefresh: (BidexDashboard
         error = ""
         try {
             val result = withContext(kotlinx.coroutines.Dispatchers.IO) {
-                val dates = (-30..60).map { offset ->
-                    java.time.LocalDate.now(java.time.ZoneOffset.UTC).plusDays(offset.toLong()).toString()
-                }
-                val collected = linkedMapOf<String, NativeSportMatch>()
+                // Match the web app's SportScore feed: live fixtures for today,
+                // plus finished fixtures for today and yesterday in Nigeria time.
+                val today = java.time.ZonedDateTime.now(java.time.ZoneId.of("Africa/Lagos")).toLocalDate()
+                val requests = listOf(
+                    Triple("LIVE", "live", today),
+                    Triple("FINISHED", "finished", today),
+                    Triple("FINISHED", "finished", today.minusDays(1))
+                )
                 val failedDates = java.util.concurrent.atomic.AtomicInteger(0)
                 val dateResults = kotlinx.coroutines.coroutineScope {
-                    dates.chunked(4).flatMap { batch ->
-                        batch.map { date -> async {
-                            val rows = linkedMapOf<String, NativeSportMatch>()
-                            val connection = (java.net.URL("https://sportscore.com/api/v1/fixtures/?sport=football&date=$date&limit=200").openConnection() as java.net.HttpURLConnection).apply {
-                                requestMethod = "GET"
-                                connectTimeout = 12000
-                                readTimeout = 18000
-                                setRequestProperty("Accept", "application/json")
-                            }
-                            try {
-                                val responseCode = connection.responseCode
-                                if (responseCode in 200..299) {
-                                    val body = connection.inputStream.bufferedReader().use { it.readText() }
-                                    val root = org.json.JSONObject(body)
-                                    val array = root.optJSONArray("matches") ?: root.optJSONArray("fixtures") ?: root.optJSONArray("data")
-                                    if (array == null) {
-                                        failedDates.incrementAndGet()
-                                    } else for (i in 0 until array.length()) {
-                                        val item = array.optJSONObject(i) ?: continue
-                                        val status = item.optString("status_text").ifBlank { item.optString("status") }
-                                        val statusLower = status.lowercase()
-                                        val group = when {
-                                            Regex("live|in.?play|playing|\\b1h\\b|\\b2h\\b|1st half|2nd half|half.?time|extra.?time|penalt|minute|\\bht\\b").containsMatchIn(statusLower) -> "LIVE"
-                                            Regex("finished|full.?time|\\bft\\b|ended|complete|result").containsMatchIn(statusLower) -> "FINISHED"
-                                            else -> "UPCOMING"
-                                        }
-                                        val slug = item.optString("slug").ifBlank { "$date-$i-${item.optString("home")}-${item.optString("away")}" }
-                                        rows[slug] = NativeSportMatch(
-                                            home = item.optString("home", "Home"),
-                                            away = item.optString("away", "Away"),
-                                            homeLogo = item.optString("home_logo"),
-                                            awayLogo = item.optString("away_logo"),
-                                            homeScore = if (item.isNull("home_score")) "–" else item.optString("home_score"),
-                                            awayScore = if (item.isNull("away_score")) "–" else item.optString("away_score"),
-                                            status = status.ifBlank { "Scheduled" },
-                                            time = item.optString("time"),
-                                            group = group,
-                                            slug = slug
-                                        )
-                                    }
-                                } else {
-                                    failedDates.incrementAndGet()
-                                }
-                            } catch (_: Exception) {
-                                failedDates.incrementAndGet()
-                                // One failed date doesn't cancel the batch.
-                            } finally {
-                                connection.disconnect()
-                            }
-                            rows
-                        } }.awaitAll()
-                    }
-                }
-                dateResults.forEach { mapRows: Map<String, NativeSportMatch> -> mapRows.forEach { entry -> collected[entry.key] = entry.value } }
-                if (collected.isEmpty()) {
-                    val connection = (java.net.URL("https://sportscore.com/api/widget/matches/?sport=football&limit=50").openConnection() as java.net.HttpURLConnection).apply {
-                        requestMethod = "GET"
-                        connectTimeout = 12000
-                        readTimeout = 18000
-                        setRequestProperty("Accept", "application/json")
-                    }
-                    try {
-                        if (connection.responseCode !in 200..299) kotlin.error("Live scores are temporarily unavailable.")
-                        val root = org.json.JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
-                        val array = root.optJSONArray("matches") ?: kotlin.error("Unexpected live-score response.")
-                        for (i in 0 until array.length()) {
-                            val item = array.optJSONObject(i) ?: continue
-                            val status = item.optString("status_text").ifBlank { item.optString("status") }
-                            val statusLower = status.lowercase()
-                            val group = when {
-                                Regex("live|in.?play|playing|1st half|2nd half|half.?time|extra.?time|penalt|minute").containsMatchIn(statusLower) -> "LIVE"
-                                Regex("finished|full.?time|\\bft\\b|ended|complete|result").containsMatchIn(statusLower) -> "FINISHED"
-                                else -> "UPCOMING"
-                            }
-                            val slug = item.optString("slug").ifBlank { "widget-$i" }
-                            collected[slug] = NativeSportMatch(item.optString("home", "Home"), item.optString("away", "Away"), item.optString("home_logo"), item.optString("away_logo"), if (item.isNull("home_score")) "–" else item.optString("home_score"), if (item.isNull("away_score")) "–" else item.optString("away_score"), status.ifBlank { "Scheduled" }, item.optString("time"), group, slug)
+                    requests.map { (group, status, date) -> async {
+                        val rows = linkedMapOf<String, NativeSportMatch>()
+                        val encodedDate = java.net.URLEncoder.encode(date.toString(), "UTF-8")
+                        val url = "https://sportscore.com/api/v1/fixtures/?sport=football&date=$encodedDate&status=$status&limit=200&src=app.bidexbank.com"
+                        val connection = (java.net.URL(url).openConnection() as java.net.HttpURLConnection).apply {
+                            requestMethod = "GET"
+                            connectTimeout = 12000
+                            readTimeout = 18000
+                            setRequestProperty("Accept", "application/json")
                         }
-                    } finally {
-                        connection.disconnect()
-                    }
+                        try {
+                            val responseCode = connection.responseCode
+                            if (responseCode !in 200..299) {
+                                failedDates.incrementAndGet()
+                            } else {
+                                val root = org.json.JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+                                val array = root.optJSONArray("matches")
+                                    ?: root.optJSONArray("fixtures")
+                                    ?: root.optJSONArray("data")
+                                if (array == null) {
+                                    failedDates.incrementAndGet()
+                                } else for (i in 0 until array.length()) {
+                                    val item = array.optJSONObject(i) ?: continue
+                                    val statusText = item.optString("status_text").ifBlank { item.optString("status") }
+                                    val statusLower = statusText.lowercase()
+                                    val detectedGroup = when {
+                                        Regex("live|in.?play|playing|\\b1h\\b|\\b2h\\b|1st half|2nd half|half.?time|extra.?time|penalt|minute|\\bht\\b").containsMatchIn(statusLower) -> "LIVE"
+                                        Regex("finished|full.?time|\\bft\\b|ended|complete|result").containsMatchIn(statusLower) -> "FINISHED"
+                                        else -> group
+                                    }
+                                    val home = item.optString("home", item.optString("home_team", "Home"))
+                                    val away = item.optString("away", item.optString("away_team", "Away"))
+                                    val slug = item.optString("slug").ifBlank { "$date-$i-$home-$away" }
+                                    if (home.isBlank() || away.isBlank()) continue
+                                    rows[slug] = NativeSportMatch(
+                                        home = home,
+                                        away = away,
+                                        homeLogo = item.optString("home_logo"),
+                                        awayLogo = item.optString("away_logo"),
+                                        homeScore = if (item.isNull("home_score")) "–" else item.optString("home_score"),
+                                        awayScore = if (item.isNull("away_score")) "–" else item.optString("away_score"),
+                                        status = statusText.ifBlank { if (group == "LIVE") "Live" else "Finished" },
+                                        time = item.optString("time"),
+                                        group = detectedGroup,
+                                        slug = slug
+                                    )
+                                }
+                            }
+                        } catch (_: Exception) {
+                            failedDates.incrementAndGet()
+                        } finally {
+                            connection.disconnect()
+                        }
+                        rows
+                    } }.awaitAll()
+                }
+                val collected = linkedMapOf<String, NativeSportMatch>()
+                dateResults.forEach { rows -> rows.forEach { (key, match) -> collected[key] = match } }
+                if (collected.isEmpty() && failedDates.get() == requests.size) {
+                    error("SportScore fixtures could not be reached. Please try again.")
                 }
                 Pair(collected.values.toList(), failedDates.get())
             }
@@ -3326,7 +3310,7 @@ private fun NativeSportsScreen(profile: BidexProfile, onRefresh: (BidexDashboard
     LaunchedEffect(Unit) {
         while (true) {
             refresh()
-            delay(60_000)
+            delay(30_000)
         }
     }
 
