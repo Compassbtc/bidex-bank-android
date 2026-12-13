@@ -574,8 +574,12 @@ private fun BidexApp(recoveryLinkPending: Boolean = false) {
                             adminData = runCatching { SupabaseRepository.loadAdminData() }.getOrDefault("")
                         }
                     },
+                    onAdminOpen = {
+                        selectedAction = "Admin"
+                        voiceSubTab = ""
+                        scope.launch { adminData = runCatching { SupabaseRepository.loadAdminData() }.getOrDefault("") }
+                    },
                     onRefresh = { dashboard -> applyDashboard(dashboard) },
-                    onBack = { voiceSubTab = ""; selectedAction = "" },
                     onSignOut = {
                         scope.launch {
                             BidexPushNotifications.clearIdentity()
@@ -2079,8 +2083,8 @@ private fun ColumnScope.SecondaryScreen(
     socialOrders: List<BidexSocialOrder>,
     adminData: String,
     onAdminRefresh: () -> Unit,
+    onAdminOpen: () -> Unit,
     onRefresh: (BidexDashboard) -> Unit,
-    onBack: () -> Unit,
     onSignOut: () -> Unit
 ) {
     val context = LocalContext.current
@@ -2706,6 +2710,22 @@ private fun ColumnScope.SecondaryScreen(
                         if (index < links.lastIndex) Box(Modifier.fillMaxWidth().height(1.dp).background(Rule))
                     }
                 }
+                if (adminData.isNotBlank()) {
+                    Spacer(Modifier.height(12.dp))
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                            .border(1.dp, Rule, RoundedCornerShape(12.dp))
+                            .clickable { onAdminOpen() }.padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Text("✓", color = BrandGreen, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                        Column {
+                            Text("Admin dashboard", color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                            Text("Manage accounts, money and rates", color = Muted, fontSize = 12.sp)
+                        }
+                    }
+                }
             }
             "Utility" -> NativeUtilityScreen(profile, onRefresh, voiceSubTab)
             "Marketplace" -> NativeMarketplaceScreen(profile, socialOrders, onRefresh, voiceSubTab)
@@ -2714,8 +2734,6 @@ private fun ColumnScope.SecondaryScreen(
                 "This screen has not been implemented in the native app yet."
             )
         }
-        Spacer(Modifier.height(24.dp))
-        Text("Back", color = Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clickable { onBack() })
     }
 }
 
