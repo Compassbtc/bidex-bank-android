@@ -1376,13 +1376,13 @@ private fun LoginScreen(
                         value = fullName, onValueChange = { fullName = it },
                         modifier = Modifier.fillMaxWidth().height(56.dp), singleLine = true,
                         textStyle = androidx.compose.ui.text.TextStyle(fontSize = 18.sp, color = Ink),
-                        placeholder = { Text("Full name", color = Muted, fontSize = 18.sp) }, shape = RoundedCornerShape(5.dp)
+                        label = { Text("Full name") }, shape = RoundedCornerShape(5.dp)
                     )
                     OutlinedTextField(
                         value = registerEmail, onValueChange = { registerEmail = it.trim() },
                         modifier = Modifier.fillMaxWidth().height(56.dp), singleLine = true,
                         textStyle = androidx.compose.ui.text.TextStyle(fontSize = 18.sp, color = Ink),
-                        placeholder = { Text("Email address", color = Muted, fontSize = 18.sp) },
+                        label = { Text("Email address") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email), shape = RoundedCornerShape(5.dp)
                     )
                     OutlinedTextField(
@@ -1390,7 +1390,6 @@ private fun LoginScreen(
                         modifier = Modifier.fillMaxWidth().height(56.dp), singleLine = true,
                         textStyle = androidx.compose.ui.text.TextStyle(fontSize = 18.sp, color = Ink),
                         label = { Text("PIN (4 digits)") },
-                        placeholder = { Text("4-digit PIN", color = Muted, fontSize = 18.sp) },
                         visualTransformation = if (showRegisterPin) androidx.compose.ui.text.input.VisualTransformation.None else PasswordVisualTransformation(),
                         trailingIcon = { Text(if (showRegisterPin) "HIDE" else "SHOW",
                             modifier = Modifier.clickable { showRegisterPin = !showRegisterPin },
@@ -1403,7 +1402,6 @@ private fun LoginScreen(
                         modifier = Modifier.fillMaxWidth().height(56.dp), singleLine = true,
                         textStyle = androidx.compose.ui.text.TextStyle(fontSize = 18.sp, color = Ink),
                         label = { Text("Password") },
-                        placeholder = { Text("Password (minimum 6 characters)", color = Muted, fontSize = 18.sp) },
                         visualTransformation = if (showRegisterPassword) androidx.compose.ui.text.input.VisualTransformation.None else PasswordVisualTransformation(),
                         trailingIcon = { Text(if (showRegisterPassword) "HIDE" else "SHOW",
                             modifier = Modifier.clickable { showRegisterPassword = !showRegisterPassword },
@@ -1412,11 +1410,10 @@ private fun LoginScreen(
                         shape = RoundedCornerShape(5.dp)
                     )
                     OutlinedTextField(
-                        value = referralCode, onValueChange = { referralCode = it.trim().take(32) },
+                        value = referralCode, onValueChange = { referralCode = it.uppercase().take(32) },
                         modifier = Modifier.fillMaxWidth().height(56.dp), singleLine = true,
                         textStyle = androidx.compose.ui.text.TextStyle(fontSize = 18.sp, color = Ink),
                         label = { Text("Referral code (optional)") },
-                        placeholder = { Text("Referral code (optional)", color = Muted, fontSize = 18.sp) },
                         shape = RoundedCornerShape(5.dp)
                     )
                     Button(
@@ -1455,7 +1452,8 @@ private fun LoginScreen(
                         value = verificationCode,
                         onValueChange = { verificationCode = it.filter(Char::isDigit).take(6) },
                         modifier = Modifier.fillMaxWidth(), singleLine = true,
-                        label = { Text("6-digit verification code") },
+                        label = { Text("Verification code") },
+                        placeholder = { Text("000000") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                         shape = RoundedCornerShape(5.dp)
                     )
@@ -1521,13 +1519,6 @@ private fun LoginScreen(
         }
 
         Spacer(Modifier.weight(1f, fill = false))
-        Text(
-            "🔒Your data is secured with AES-256 encryption",
-            modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp, top = 8.dp),
-            color = Muted,
-            fontSize = 12.sp,
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center
-        )
     }
 }
 @Composable
