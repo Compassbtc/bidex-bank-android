@@ -4374,6 +4374,16 @@ private fun NativeMarketplaceScreen(
     }
     LaunchedEffect(Unit) { loadMarketplaceCatalogues() }
 
+    // The web app refreshes SMS order history every five seconds.
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(5000)
+            runCatching { refreshSmsOrders() }.onFailure {
+                message = it.message ?: "SMS order history could not be refreshed."
+            }
+        }
+    }
+
     LaunchedEffect(serviceName) {
         if (serviceName.isBlank()) { smsPrice = 0.0; return@LaunchedEffect }
         smsPriceLoading = true
@@ -4388,7 +4398,7 @@ private fun NativeMarketplaceScreen(
         val orderId = activeSms?.optString("id").orEmpty()
         if (orderId.isBlank()) return@LaunchedEffect
         while (true) {
-            kotlinx.coroutines.delay(5000)
+            kotlinx.coroutines.delay(3000)
             runCatching {
                 SupabaseRepository.callNativeApi("marketplace.sms.poll", org.json.JSONObject().put("orderId", orderId))
             }.onSuccess {
