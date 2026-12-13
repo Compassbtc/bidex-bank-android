@@ -28,6 +28,8 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.layout.ContentScale
 import coil.compose.AsyncImage
+import coil.ImageLoader
+import coil.decode.SvgDecoder
 import androidx.activity.ComponentActivity
 import androidx.fragment.app.FragmentActivity
 import androidx.biometric.BiometricManager
@@ -1125,6 +1127,11 @@ private fun LoginScreen(
     onRegistered: (BidexDashboard, String, String) -> Unit
 ) {
     val context = LocalContext.current
+    val logoImageLoader = remember(context) {
+        ImageLoader.Builder(context)
+            .components { add(SvgDecoder.Factory()) }
+            .build()
+    }
     val preferences = remember { context.getSharedPreferences("bidex_auth", android.content.Context.MODE_PRIVATE) }
     var activeTab by rememberSaveable { mutableStateOf("LOGIN") }
     var showPassword by rememberSaveable { mutableStateOf(false) }
@@ -1164,7 +1171,8 @@ private fun LoginScreen(
                 model = "https://web.bidexmobileapp.com/login-logo-green.svg",
                 contentDescription = "Bidex App",
                 modifier = Modifier.offset(y = (-16).dp).size(220.dp),
-                contentScale = ContentScale.Fit
+                contentScale = ContentScale.Fit,
+                imageLoader = logoImageLoader
             )
         }
 
