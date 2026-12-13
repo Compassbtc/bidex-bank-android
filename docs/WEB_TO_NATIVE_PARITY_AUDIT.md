@@ -108,3 +108,17 @@ Relevant commits:
 - The native and web authentication implementations are intentionally not identical internally: Android uses the native biometric credential vault and Android biometric prompt, while the web app uses WebAuthn/passkeys. The user-visible flow should remain equivalent.
 
 These are source changes and static comparisons only. No Gradle build, APK installation, or device test has been performed for these latest commits.
+
+
+## Utility catalogue parity correction — 2026-12-13
+
+Compared the native `NativeUtilityScreen` catalogue-selection logic with the web `utility.tsx` query defaults.
+
+- Native service-type selection now prefers Mobile Data on the DATA tab and airtime/top-up/recharge on the AIRTIME tab, without silently falling back to an unrelated first service.
+- Native network selection now defaults to MTN when available and otherwise leaves the selection empty, matching the web behavior.
+- Native data-plan default now uses the web app's 11GB weekly data / NGN 3,500 11GB weekly matching rule. Airtime continues to prefer the flexible-amount variation. If the preferred variation is unavailable, the user selects a plan instead of the app silently choosing a different one.
+- Added a catalogue retry action and retry-state propagation across country, service, network and plan lookups.
+
+Commit: `058c5e6a7892ff261ba55196fc499fc483b58131`.
+
+This is a source-level parity correction. Provider catalogue responses and purchase flows still require test-account verification, and no Gradle build or installed-device test has been completed.
