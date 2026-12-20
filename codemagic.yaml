@@ -1,0 +1,25 @@
+workflows:
+  android-debug-apk:
+    name: Bidex App - Android APK
+    max_build_duration: 120
+    instance_type: mac_mini_m2
+
+    environment:
+      node: 22
+
+    scripts:
+      - name: Install JavaScript dependencies
+        script: npm ci
+
+      - name: Generate native Android project
+        script: npx expo prebuild --platform android --clean --no-install
+
+      - name: Build installable Android APK
+        script: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+    artifacts:
+      - android/app/build/outputs/apk/debug/*.apk
+      - android/app/build/outputs/apk/debug/output-metadata.json
