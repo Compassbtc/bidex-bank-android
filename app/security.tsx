@@ -30,7 +30,7 @@ export default function Security() {
           </View>
           <Switch value={lock} disabled={!support?.enrolled} onValueChange={toggleLock} trackColor={{ true: colors.primary }} />
         </View>
-        <Text style={[s.muted, { fontSize: 12 }]}>Payments are always confirmed with your transaction PIN.</Text>
+        <Text style={[s.muted, { fontSize: 12 }]}>Transaction security is separate: every PIN-authorized payment or transfer also requires a successful fingerprint or face check. The 4-digit transaction PIN is still required.</Text>
       </Card>
       <ChangePin />
       <ChangePassword />
