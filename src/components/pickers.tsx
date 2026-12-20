@@ -67,11 +67,19 @@ export function Select({ label, options, value, onChange, placeholder = "Choose�
 }
 
 /** Four-digit transaction PIN, matching the server's PIN rules. */
-export function PinField({ value, onChange, label = "Transaction PIN" }: { value: string; onChange: (v: string) => void; label?: string }) {
+export function PinField({ value, onChange, label = "Transaction PIN", showToggle = false }: { value: string; onChange: (v: string) => void; label?: string; showToggle?: boolean }) {
+  const [showPin, setShowPin] = useState(false);
   return (
     <View style={{ gap: 6 }}>
       <Text style={s.label}>{label}</Text>
-      <TextInput value={value} onChangeText={(t) => onChange(t.replace(/\D/g, "").slice(0, 4))} keyboardType="number-pad" secureTextEntry maxLength={4} placeholder="••••" placeholderTextColor={colors.muted} style={[s.input, { letterSpacing: 8, textAlign: "center" }]} />
+      <View style={{ position: "relative", justifyContent: "center" }}>
+        <TextInput value={value} onChangeText={(t) => onChange(t.replace(/\D/g, "").slice(0, 4))} keyboardType="number-pad" secureTextEntry={!showPin} maxLength={4} placeholder="••••" placeholderTextColor={colors.muted} style={[s.input, { letterSpacing: 8, textAlign: "center", paddingRight: showToggle ? 48 : undefined }]} />
+        {showToggle ? (
+          <Pressable onPress={() => setShowPin((v) => !v)} accessibilityRole="button" accessibilityLabel={showPin ? "Hide transaction PIN" : "Show transaction PIN"} style={{ position: "absolute", right: 10, padding: 8 }}>
+            <Text style={{ fontSize: 20, color: "#777" }}>{showPin ? "◉" : "◎"}</Text>
+          </Pressable>
+        ) : null}
+      </View>
     </View>
   );
 }
