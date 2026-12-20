@@ -3,7 +3,7 @@ import { ScrollView, Text, View } from "react-native";
 import { Link } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { recoveryAction } from "@/lib/api";
-import { Button, ErrorText, Field, s } from "@/components/ui";
+import { Button, ErrorText, Field } from "@/components/ui";
 import { colors } from "@/lib/theme";
 
 export default function ForgotPassword() {
