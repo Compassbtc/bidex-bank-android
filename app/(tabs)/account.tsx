@@ -103,7 +103,7 @@ export default function Account() {
   ] as const;
   return (
     <ScrollView contentContainerStyle={s.screen}>
-      <View style={{ flexDirection: "row", borderRadius: 12, backgroundColor: colors.card, padding: 4, gap: 4 }}>
+      <View style={{ flexDirection: "row", borderRadius: 12, backgroundColor: colors.surface, padding: 4, gap: 4 }}>
         <Pressable onPress={() => setTab("account")} style={{ flex: 1, paddingVertical: 11, borderRadius: 9, alignItems: "center", backgroundColor: tab === "account" ? colors.primary : "transparent" }}>
           <Text style={{ fontWeight: "800", color: tab === "account" ? "#FFFFFF" : colors.text }}>ACCOUNT</Text>
         </Pressable>
