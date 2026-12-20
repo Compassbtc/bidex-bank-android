@@ -1,37 +1,18 @@
-import { useEffect, useState } from "react";
-import { Alert, Pressable, ScrollView, Switch, Text, View } from "react-native";
+import { useState } from "react";
+import { Alert, Pressable, ScrollView, Text, View } from "react-native";
 import { nativeAction } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
-import { biometricSupport, isLockEnabled, setLockEnabled } from "@/lib/biometric";
 import { useAsync } from "@/lib/useAsync";
 import { Button, Card, ErrorText, Field, s } from "@/components/ui";
 import { Empty, PinField } from "@/components/pickers";
-import { colors } from "@/lib/theme";
 
 type Recipient = { id: string; recipient_email: string; label: string | null };
 type Beneficiary = { id: string; label: string | null; account_name: string; account_number: string; bank_name: string; currency: string };
 
 export default function Security() {
-  const [lock, setLock] = useState(false);
-  const [support, setSupport] = useState<{ hardware: boolean; enrolled: boolean } | null>(null);
-  useEffect(() => { isLockEnabled().then(setLock); biometricSupport().then(setSupport); }, []);
-
-  async function toggleLock(on: boolean) {
-    try { await setLockEnabled(on); setLock(on); } catch (e) { Alert.alert("Fingerprint unlock", (e as Error).message); }
-  }
-
   return (
     <ScrollView contentContainerStyle={s.screen} keyboardShouldPersistTaps="handled">
-      <Card>
-        <View style={s.row}>
-          <View style={{ flex: 1, paddingRight: 12 }}>
-            <Text style={s.h2}>Fingerprint unlock</Text>
-            <Text style={s.muted}>{support && !support.enrolled ? "Add a fingerprint or face in your phone's settings first." : "Ask for your fingerprint or face when you open the app."}</Text>
-          </View>
-          <Switch value={lock} disabled={!support?.enrolled} onValueChange={toggleLock} trackColor={{ true: colors.primary }} />
-        </View>
-        <Text style={[s.muted, { fontSize: 12 }]}>Transaction security is separate: every PIN-authorized payment or transfer also requires a successful fingerprint or face check. The 4-digit transaction PIN is still required.</Text>
-      </Card>
+
       <ChangePin />
       <ChangePassword />
       <SavedRecipients />
