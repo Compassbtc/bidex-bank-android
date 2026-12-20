@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ScrollView, Text } from "react-native";
+import { Pressable, ScrollView, Text, View } from "react-native";
 import { Link } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { signupAction } from "@/lib/api";
@@ -15,6 +15,7 @@ export default function SignUp() {
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [code, setCode] = useState("");
   const [pin, setPin] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -51,7 +52,12 @@ export default function SignUp() {
           <>
             <Field label="Full name" value={fullName} onChangeText={setFullName} autoComplete="name" />
             <Field label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" />
-            <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="new-password" />
+            <View style={{ position: "relative", justifyContent: "center" }}>
+              <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry={!showPassword} autoComplete="new-password" />
+              <Pressable onPress={() => setShowPassword((v) => !v)} accessibilityRole="button" accessibilityLabel={showPassword ? "Hide password" : "Show password"} style={{ position: "absolute", right: 14, top: 35, padding: 8 }}>
+                <Text style={{ fontSize: 20, color: "#777" }}>{showPassword ? "◉" : "◎"}</Text>
+              </Pressable>
+            </View>
             <PinField label="Choose a 4-digit transaction PIN" value={pin} onChange={setPin} />
             <ErrorText>{error}</ErrorText>
             <Button title="Send verification code" onPress={sendCode} loading={busy} disabled={!fullName || !email || !password || pin.length !== 4} />
