@@ -3,7 +3,7 @@ import { Alert, Pressable, ScrollView, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { supabase } from "@/lib/supabase";
-import { Button, ErrorText, Field, s } from "@/components/ui";
+import { Button, ErrorText, Field } from "@/components/ui";
 import { PinField } from "@/components/pickers";
 import { colors } from "@/lib/theme";
 
@@ -15,7 +15,6 @@ export default function ResetPassword() {
   const [pin, setPin] = useState("");
   const [confirmPin, setConfirmPin] = useState("");
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [showConfirmPin, setShowConfirmPin] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
