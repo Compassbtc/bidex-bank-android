@@ -5,6 +5,7 @@ import { supabase } from "@/lib/supabase";
 import { useAsync } from "@/lib/useAsync";
 import { Button, Card, ErrorText, Field, s } from "@/components/ui";
 import { Empty, PinField } from "@/components/pickers";
+import { colors } from "@/lib/theme";
 
 type Recipient = { id: string; recipient_email: string; label: string | null };
 type Beneficiary = { id: string; label: string | null; account_name: string; account_number: string; bank_name: string; currency: string };
@@ -12,7 +13,7 @@ type Beneficiary = { id: string; label: string | null; account_name: string; acc
 export default function Security() {
   return (
     <ScrollView contentContainerStyle={s.screen} keyboardShouldPersistTaps="handled">
-
+      <Card><Text style={s.muted}>You stay signed in when you leave the app. To end your session, use Sign out in Account. Transaction PIN and payment authorization protections remain in place.</Text></Card>
       <ChangePin />
       <ChangePassword />
       <SavedRecipients />
