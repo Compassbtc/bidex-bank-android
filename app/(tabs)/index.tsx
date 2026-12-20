@@ -29,7 +29,7 @@ export default function Home() {
       <ScrollView contentContainerStyle={s.screen} refreshControl={<RefreshControl refreshing={loading} onRefresh={reload} />}>
         <Text style={s.muted}>Welcome back{p?.full_name ? `, ${p.full_name.split(" ")[0]}` : ""}</Text>
         <ErrorText>{error}</ErrorText>
-        <View style={{ backgroundColor: colors.primary, borderRadius: 20, paddingVertical: 22, paddingHorizontal: 20, gap: 6 }}>
+        <View style={{ backgroundColor: colors.primary, borderRadius: 20, paddingVertical: 24, paddingHorizontal: 20, gap: 6 }}>
           <View style={s.row}>
             <Text style={{ color: "#D1FAE5" }}>USD balance</Text>
             <Pressable onPress={() => setHidden((h) => !h)} accessibilityLabel={hidden ? "Show balance" : "Hide balance"} hitSlop={12}>
