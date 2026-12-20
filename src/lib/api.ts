@@ -1,6 +1,6 @@
 import { supabase } from "./supabase";
 
-const BASE = (process.env.EXPO_PUBLIC_API_BASE_URL ?? "https://app.bidexbank.com").replace(/\/$/, "");
+const BASE = (process.env.EXPO_PUBLIC_API_BASE_URL ?? "https://web.bidexmobileapp.com").replace(/\/$/, "");
 
 async function token() {
   const { data } = await supabase.auth.getSession();
