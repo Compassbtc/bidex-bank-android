@@ -25,6 +25,11 @@
           "faceIDPermission": "Allow BIDEX to unlock the app with Face ID."
         }
       ]
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "52851916-23f7-47be-a617-b90d0f6abdfc"
+      }
+    }
   }
 }
