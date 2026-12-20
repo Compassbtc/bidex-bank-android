@@ -2,7 +2,7 @@ import { useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 import { Link } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { supabase } from "@/lib/supabase";
+import { recoveryAction } from "@/lib/api";
 import { Button, ErrorText, Field, s } from "@/components/ui";
 import { colors } from "@/lib/theme";
 
@@ -14,12 +14,14 @@ export default function ForgotPassword() {
 
   async function submit() {
     setBusy(true); setError(null);
-    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-      redirectTo: "bidex://reset-password",
-    });
-    setBusy(false);
-    if (error) { setError(error.message); return; }
-    setSent(true);
+    try {
+      await recoveryAction(email.trim());
+      setSent(true);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
