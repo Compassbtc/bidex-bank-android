@@ -21,8 +21,7 @@ export default function Account() {
   if (loading && !data) return <Loading />;
   const p = data?.profile;
   const links = [
-    { href: "/security", title: "Security", sub: "PIN, password, fingerprint unlock, saved recipients" },
-    { href: "/withdraw", title: "Withdraw to bank", sub: "Send your balance to a bank account" },
+    { href: "/security", title: "Security", sub: "PIN, password and saved recipients" },
     { href: "/socials", title: "Socials & support", sub: "Contact us or follow BIDEX" },
     ...(isAdmin ? [{ href: "/admin", title: "Admin console", sub: "Users, transactions, rates and settings" }] : []),
   ] as const;
