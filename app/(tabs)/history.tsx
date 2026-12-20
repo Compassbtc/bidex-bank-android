@@ -1,0 +1,23 @@
+import { FlatList, RefreshControl, Text, View } from "react-native";
+import { getDashboard } from "@/lib/api";
+import { useAsync } from "@/lib/useAsync";
+import { ErrorText, Loading, s } from "@/components/ui";
+import { TxnRow } from "@/components/TxnRow";
+import { colors } from "@/lib/theme";
+
+export default function History() {
+  const { data, error, loading, reload } = useAsync(getDashboard);
+  if (loading && !data) return <Loading />;
+  return (
+    <FlatList
+      style={{ backgroundColor: colors.background }}
+      contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 24 }}
+      data={data?.transactions ?? []}
+      keyExtractor={(t) => t.id}
+      renderItem={({ item }) => <TxnRow t={item} />}
+      refreshControl={<RefreshControl refreshing={loading} onRefresh={reload} />}
+      ListHeaderComponent={<View style={{ paddingTop: 8 }}><ErrorText>{error}</ErrorText></View>}
+      ListEmptyComponent={<Text style={[s.muted, { paddingTop: 24, textAlign: "center" }]}>No transactions yet.</Text>}
+    />
+  );
+}

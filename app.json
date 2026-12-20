@@ -1,0 +1,30 @@
+{
+  "expo": {
+    "name": "Bidex Bank",
+    "slug": "bidex-bank",
+    "scheme": "bidex",
+    "version": "1.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "android": {
+      "package": "com.bidexbank.app",
+      "versionCode": 2,
+      "permissions": [
+        "USE_BIOMETRIC",
+        "USE_FINGERPRINT"
+      ]
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-status-bar",
+      "expo-web-browser",
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Allow BIDEX to unlock the app with Face ID."
+        }
+      ]
+    ]
+  }
+}

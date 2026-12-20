@@ -1,0 +1,72 @@
+import { useState } from "react";
+import { ScrollView, Text } from "react-native";
+import { Link } from "expo-router";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { signupAction } from "@/lib/api";
+import { supabase } from "@/lib/supabase";
+import { Button, ErrorText, Field, s } from "@/components/ui";
+import { colors } from "@/lib/theme";
+import { PinField } from "@/components/pickers";
+
+// Two steps, matching /api/native/v1/signup: "send" emails a 6-digit code,
+// "verify" checks it and creates the account; then we sign in.
+export default function SignUp() {
+  const [step, setStep] = useState<"details" | "code">("details");
+  const [fullName, setFullName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [code, setCode] = useState("");
+  const [pin, setPin] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [info, setInfo] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function run(fn: () => Promise<void>) {
+    setBusy(true); setError(null);
+    try { await fn(); } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
+    setBusy(false);
+  }
+
+  const sendCode = () => run(async () => {
+    if (password.length < 6) throw new Error("Use at least 6 characters for your password.");
+    if (!/^\d{4}$/.test(pin)) throw new Error("Choose a 4-digit transaction PIN.");
+    const r = await signupAction({ action: "send", email: email.trim() });
+    setInfo(r.message ?? "We sent a code to your email."); setStep("code");
+  });
+
+  const verify = () => run(async () => {
+    await signupAction({ action: "verify", email: email.trim(), code: code.trim(), password, fullName: fullName.trim() });
+    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+    if (error) throw error;
+    // Save the transaction PIN chosen above (only applies while none is set).
+    const { error: pinError } = await supabase.rpc("set_signup_pin", { _pin: pin });
+    if (pinError) throw new Error("Account created, but your PIN wasn't saved. Set it in Security.");
+  });
+
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
+      <ScrollView contentContainerStyle={[s.screen, { justifyContent: "center" }]} keyboardShouldPersistTaps="handled">
+        <Text style={s.h1}>Create your account</Text>
+        {step === "details" ? (
+          <>
+            <Field label="Full name" value={fullName} onChangeText={setFullName} autoComplete="name" />
+            <Field label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" />
+            <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="new-password" />
+            <PinField label="Choose a 4-digit transaction PIN" value={pin} onChange={setPin} />
+            <ErrorText>{error}</ErrorText>
+            <Button title="Send verification code" onPress={sendCode} loading={busy} disabled={!fullName || !email || !password || pin.length !== 4} />
+          </>
+        ) : (
+          <>
+            <Text style={s.muted}>{info} Enter the 6-digit code sent to {email}.</Text>
+            <Field label="Verification code" value={code} onChangeText={setCode} keyboardType="number-pad" maxLength={6} autoComplete="one-time-code" />
+            <ErrorText>{error}</ErrorText>
+            <Button title="Verify and create account" onPress={verify} loading={busy} disabled={code.length !== 6} />
+            <Button title="Resend code" variant="outline" onPress={sendCode} disabled={busy} />
+          </>
+        )}
+        <Link href="/(auth)/sign-in" style={{ color: colors.primary, textAlign: "center", padding: 8 }}>Already have an account? Sign in</Link>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}

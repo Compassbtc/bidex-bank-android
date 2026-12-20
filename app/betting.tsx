@@ -1,0 +1,98 @@
+import { useEffect, useState } from "react";
+import { Alert, Pressable, ScrollView, Text, View } from "react-native";
+import { nativeAction, uuid } from "@/lib/api";
+import { useAsync } from "@/lib/useAsync";
+import { Button, Card, ErrorText, Field, s } from "@/components/ui";
+import { Chips, Empty, PinField, Select } from "@/components/pickers";
+import { colors, usd } from "@/lib/theme";
+
+type Biller = { biller_id: string; biller_name: string; min_amount?: number; max_amount?: number };
+type Item = { item_id: string; item_name: string };
+type Quote = { usd: number; accountName: string; validationRef: string | null; billerName: string };
+type Order = { id: string; biller_name: string; account: string; account_name: string | null; amount_ngn: number; charged_usd: number; status: string; created_at: string };
+
+// Fund betting wallets (betting.* actions). Amounts are in naira, charged in USD.
+export default function Betting() {
+  const [tab, setTab] = useState("fund");
+  const billers = useAsync(() => nativeAction<{ provider: "bigisub" | "payvessel"; billers: Biller[]; error: string | null }>("betting.billers"));
+  const orders = useAsync(() => nativeAction<Order[]>("betting.orders"), [tab]);
+  const [billerId, setBillerId] = useState("");
+  const [itemId, setItemId] = useState("");
+  const [account, setAccount] = useState("");
+  const [amount, setAmount] = useState("");
+  const [quote, setQuote] = useState<Quote | null>(null);
+  const [pin, setPin] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const items = useAsync(async () => (billerId ? (await nativeAction<{ items: Item[] }>("betting.items", { billerId })).items : []), [billerId]);
+  useEffect(() => { if (items.data?.length === 1) setItemId(items.data[0].item_id); }, [items.data]);
+  useEffect(() => setQuote(null), [billerId, itemId, account, amount]);
+
+  const provider = billers.data?.provider;
+  const biller = billers.data?.billers.find((b) => b.biller_id === billerId);
+  const ngn = Math.floor(Number(amount) || 0);
+
+  async function getQuote() {
+    setBusy(true); setError(null);
+    try { setQuote(await nativeAction<Quote>("betting.quote", { provider, billerId, itemId, account: account.trim(), amountNgn: ngn })); }
+    catch (e) { setError(e instanceof Error ? e.message : String(e)); }
+    setBusy(false);
+  }
+
+  async function pay() {
+    if (!quote) return;
+    setBusy(true); setError(null);
+    try {
+      const r = await nativeAction<{ status: string; orderId: string; error?: string }>("betting.purchase", {
+        provider, billerId, itemId, account: account.trim(), amountNgn: ngn, expectedUsd: quote.usd,
+        accountName: quote.accountName, pin, requestId: uuid(), validationRef: quote.validationRef,
+      });
+      if (r.error && r.status === "failed") throw new Error(r.error);
+      Alert.alert(r.status === "completed" ? "Account funded" : "Payment processing", r.error ?? `₦${ngn.toLocaleString()} to ${quote.accountName} (${quote.billerName}) is ${r.status}.`);
+      setQuote(null); setPin(""); setAmount(""); setTab("orders");
+    } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
+    setBusy(false);
+  }
+
+  return (
+    <ScrollView contentContainerStyle={s.screen} keyboardShouldPersistTaps="handled">
+      <Chips options={[{ value: "fund", label: "Fund account" }, { value: "orders", label: "My orders" }]} value={tab} onChange={setTab} />
+      {tab === "fund" ? (
+        <>
+          <ErrorText>{billers.data?.error ?? billers.error}</ErrorText>
+          <Select label="Betting platform" loading={billers.loading} value={billerId} onChange={(v) => { setBillerId(v); setItemId(""); }} options={(billers.data?.billers ?? []).map((b) => ({ value: b.biller_id, label: b.biller_name }))} />
+          {(items.data?.length ?? 0) > 1 && <Select label="Product" loading={items.loading} value={itemId} onChange={setItemId} options={(items.data ?? []).map((i) => ({ value: i.item_id, label: i.item_name }))} />}
+          <Field label="Betting account / user ID" value={account} onChangeText={setAccount} autoCapitalize="none" maxLength={30} />
+          <Field label={`Amount (NGN)${biller?.min_amount ? ` · min ₦${biller.min_amount.toLocaleString()}` : ""}`} value={amount} onChangeText={(t) => setAmount(t.replace(/\D/g, ""))} keyboardType="number-pad" />
+          {quote ? (
+            <>
+              <Card>
+                <View style={s.row}><Text style={s.muted}>Account name</Text><Text style={s.label}>{quote.accountName}</Text></View>
+                <View style={s.row}><Text style={s.muted}>You pay</Text><Text style={s.h2}>{usd(quote.usd)}</Text></View>
+              </Card>
+              <PinField value={pin} onChange={setPin} />
+              <ErrorText>{error}</ErrorText>
+              <Button title="Pay" onPress={pay} loading={busy} disabled={pin.length !== 4} />
+            </>
+          ) : (
+            <>
+              <ErrorText>{error}</ErrorText>
+              <Button title="Verify account & get price" onPress={getQuote} loading={busy} disabled={!provider || !billerId || !itemId || !account.trim() || ngn <= 0} />
+            </>
+          )}
+        </>
+      ) : (
+        <Card>
+          {orders.loading && !orders.data ? <Empty>Loading…</Empty> : (orders.data ?? []).length === 0 ? <Empty>No betting orders yet.</Empty> : orders.data!.map((o) => (
+            <Pressable key={o.id} onPress={async () => { try { const r = await nativeAction<{ status: string }>("betting.refresh", { id: o.id }); Alert.alert("Status", r.status); orders.reload(); } catch (e) { Alert.alert("Couldn't refresh", (e as Error).message); } }} style={{ paddingVertical: 10, borderBottomWidth: 1, borderColor: colors.border }}>
+              <View style={s.row}><Text style={s.label}>{o.biller_name}</Text><Text style={s.label}>₦{Number(o.amount_ngn).toLocaleString()}</Text></View>
+              <View style={s.row}><Text style={s.muted}>{o.account_name ?? o.account} · {new Date(o.created_at).toLocaleDateString()}</Text><Text style={{ color: o.status === "completed" ? colors.success : o.status === "failed" ? colors.danger : colors.muted }}>{o.status}</Text></View>
+            </Pressable>
+          ))}
+          {(orders.data ?? []).length > 0 && <Text style={[s.muted, { fontSize: 12 }]}>Tap an order to refresh its status.</Text>}
+        </Card>
+      )}
+    </ScrollView>
+  );
+}
