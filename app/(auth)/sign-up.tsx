@@ -60,7 +60,9 @@ export default function SignUp() {
             </View>
             <PinField label="Choose a 4-digit transaction PIN" value={pin} onChange={setPin} showToggle />
             <ErrorText>{error}</ErrorText>
-            <Button title="Send verification code" onPress={sendCode} loading={busy} disabled={!fullName || !email || !password || pin.length !== 4} />
+            <View style={{ marginTop: 4 }}>
+              <Button title="Send verification code" onPress={sendCode} loading={busy} disabled={!fullName || !email || !password || pin.length !== 4} />
+            </View>
           </>
         ) : (
           <>
@@ -71,7 +73,7 @@ export default function SignUp() {
             <Button title="Resend code" variant="outline" onPress={sendCode} disabled={busy} />
           </>
         )}
-        <Link href="/(auth)/sign-in" style={{ color: colors.primary, textAlign: "center", padding: 8 }}>Already have an account? Sign in</Link>
+        <Link href="/(auth)/sign-in" style={{ color: colors.primary, textAlign: "center", padding: 8, marginTop: 4 }}>Already have an account? Sign in</Link>
       </ScrollView>
     </SafeAreaView>
   );
