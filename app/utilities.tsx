@@ -35,7 +35,8 @@ export default function Utilities() {
   const ops = useAsync(async () => (type === null ? [] : nativeAction<Operator[]>("utility.operators", { country, productType: type })), [country, type]);
   const vars = useAsync(async () => (type === null || !op ? null : nativeAction<{ rate: number; items: Variation[] }>("utility.variations", { operator: op, productType: type, country })), [country, type, op]);
 
-  useEffect(() => { if (type === null && types.data?.length) setType(types.data[0].id); }, [types.data, type]);
+  const availableTypes = (types.data ?? []).filter((t) => !/mobile\s*pin|voucher/i.test(t.name));
+  useEffect(() => { if (type === null && availableTypes.length) setType(availableTypes[0].id); }, [availableTypes, type]);
   useEffect(() => { if (!op && ops.data?.length) setOp((ops.data.find((o) => /mtn/i.test(o.name)) ?? ops.data[0]).id); }, [ops.data, op]);
 
   const plans = useMemo(() => {
@@ -77,7 +78,7 @@ export default function Utilities() {
       <Select label="Country" loading={countries.loading} value={country} onChange={(c) => { setCountry(c); setType(null); setOp(""); setVariation(""); }}
         options={(countries.data ?? [{ code: "NG", name: "Nigeria" }]).map((c) => ({ value: c.code, label: c.name }))} />
       <Text style={s.label}>Service</Text>
-      {types.loading ? <Text style={s.muted}>Loading services…</Text> : <Chips options={(types.data ?? []).map((t) => ({ value: String(t.id), label: t.name }))} value={String(type)} onChange={(v) => { setType(Number(v)); setOp(""); setVariation(""); }} />}
+      {types.loading ? <Text style={s.muted}>Loading services…</Text> : <Chips options={availableTypes.map((t) => ({ value: String(t.id), label: t.name }))} value={String(type)} onChange={(v) => { setType(Number(v)); setOp(""); setVariation(""); }} />}
       <ErrorText>{types.error ?? ops.error ?? vars.error}</ErrorText>
       <Select label="Network / provider" loading={ops.loading} value={op} onChange={(v) => { setOp(v); setVariation(""); }} options={(ops.data ?? []).map((o) => ({ value: o.id, label: o.name }))} />
       <Select label="Plan" loading={vars.loading} value={variation} onChange={setVariation}
