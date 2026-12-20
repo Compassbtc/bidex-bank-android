@@ -1,5 +1,5 @@
-
-import { Alert, ScrollView, Text } from "react-native";
+import { useState } from "react";
+import { Alert, Pressable, ScrollView, Text, View } from "react-native";
 import { supabase } from "@/lib/supabase";
 import { Button, Card, ErrorText, Field, s } from "@/components/ui";
 import { PinField } from "@/components/pickers";
@@ -42,6 +42,7 @@ function ChangePin() {
 
 function ChangePassword() {
   const [pw, setPw] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   async function save() {
     setBusy(true);
@@ -53,9 +54,18 @@ function ChangePassword() {
   return (
     <Card>
       <Text style={s.h2}>Change password</Text>
-      <Field label="New password" value={pw} onChangeText={setPw} secureTextEntry autoComplete="new-password" />
+      <View style={{ position: "relative", justifyContent: "center" }}>
+        <Field label="New password" value={pw} onChangeText={setPw} secureTextEntry={!showPassword} autoComplete="new-password" />
+        <Pressable
+          onPress={() => setShowPassword((visible) => !visible)}
+          accessibilityRole="button"
+          accessibilityLabel={showPassword ? "Hide password" : "Show password"}
+          style={{ position: "absolute", right: 14, top: 35, padding: 8 }}
+        >
+          <Text style={{ fontSize: 20, color: "#777" }}>{showPassword ? "◉" : "◎"}</Text>
+        </Pressable>
+      </View>
       <Button title="Update password" onPress={save} loading={busy} disabled={pw.length < 6} />
     </Card>
   );
 }
-
