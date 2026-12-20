@@ -122,6 +122,7 @@ export default function Account() {
         <Text style={s.h2}>Bidex Support</Text>
         <Text style={s.muted}>support@bidexbank.com</Text>
         <Text style={s.muted}>+6282144261382</Text>
+        <Text style={s.muted}>Member Since: Sep. 9, 2026</Text>
         {p?.referral_code ? <Text selectable style={s.muted}>Referral code: {p.referral_code}</Text> : null}
       </Card>
       <Card style={{ padding: 0, gap: 0 }}>
