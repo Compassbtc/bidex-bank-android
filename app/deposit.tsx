@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import * as WebBrowser from "expo-web-browser";
 import { router } from "expo-router";
-import { depositAction, getDepositSetup } from "@/lib/api";
+import { authorizeTransaction, depositAction, getDepositSetup } from "@/lib/api";
 import { useAsync } from "@/lib/useAsync";
 import { Button, Card, ErrorText, Field, Loading, s } from "@/components/ui";
 import { colors, usd } from "@/lib/theme";
@@ -25,7 +25,6 @@ export default function Deposit() {
   const rate = Number(selected?.deposit_rate) > 0 ? Number(selected?.deposit_rate) : 1;
   const n = Number(value);
   const valid = Number.isFinite(n) && n > 0;
-
   const quote = useMemo(() => {
     if (!valid) return { creditUsd: 0, fee: 0, pay: 0 };
     if (isNgn) return { creditUsd: +(n / rate).toFixed(2), fee: 0, pay: n };
@@ -37,6 +36,7 @@ export default function Deposit() {
     if (!selected) return;
     setBusy(true); setFormError(null); setStatus(null);
     try {
+      await authorizeTransaction();
       const { txRef } = await depositAction<{ txRef: string }>("create_request", { amount: quote.creditUsd, currency: selected.code, pay_amount: quote.pay });
       if (isNgn) {
         setNgnDetails(await depositAction("start_ngn_transfer", { txRef, amount: quote.pay }));
@@ -44,11 +44,8 @@ export default function Deposit() {
       } else {
         const { link } = await depositAction<{ link: string }>("start_checkout", { txRef, amount: quote.pay, currency: selected.code, paymentMethod: "card" });
         await WebBrowser.openBrowserAsync(link);
-        // Never trust the redirect — always ask the server.
         const result = await depositAction<{ ok: boolean; error?: string }>("check_payment", { txRef });
-        setStatus(result.ok
-          ? "Payment confirmed. Your balance has been updated."
-          : `${result.error ?? "We haven't confirmed this payment yet."} It will show in History once it clears.`);
+        setStatus(result.ok ? "Payment confirmed. Your balance has been updated." : `${result.error ?? "We haven't confirmed this payment yet."} It will show in History once it clears.`);
       }
     } catch (e) { setFormError(e instanceof Error ? e.message : String(e)); }
     setBusy(false);
@@ -56,7 +53,6 @@ export default function Deposit() {
 
   if (loading) return <Loading />;
   if (data?.settings?.deposit_enabled === false) return <View style={s.screen}><Text style={s.muted}>Deposits are currently disabled.</Text></View>;
-
   return (
     <ScrollView contentContainerStyle={s.screen} keyboardShouldPersistTaps="handled">
       <ErrorText>{error}</ErrorText>
@@ -64,39 +60,20 @@ export default function Deposit() {
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
         {currencies.map((c) => {
           const on = c.code === selected?.code;
-          return (
-            <Pressable key={c.code} onPress={() => { setCurrency(c.code); setNgnDetails(null); setStatus(null); }}
-              style={{ paddingVertical: 8, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: colors.primary, backgroundColor: on ? colors.primary : "transparent" }}>
-              <Text style={{ color: on ? "#fff" : colors.primary, fontWeight: "600" }}>{c.code}</Text>
-            </Pressable>
-          );
+          return <Pressable key={c.code} onPress={() => { setCurrency(c.code); setNgnDetails(null); setStatus(null); }} style={{ paddingVertical: 8, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: colors.primary, backgroundColor: on ? colors.primary : "transparent" }}><Text style={{ color: on ? "#fff" : colors.primary, fontWeight: "600" }}>{c.code}</Text></Pressable>;
         })}
       </View>
       <Field label={isNgn ? "Amount (NGN)" : "Amount to receive (USD)"} value={value} onChangeText={setValue} keyboardType="decimal-pad" />
-      {valid && (
-        <Card>
-          <View style={s.row}><Text style={s.muted}>You receive</Text><Text style={s.label}>{usd(quote.creditUsd)}</Text></View>
-          {quote.fee > 0 && <View style={s.row}><Text style={s.muted}>Fee</Text><Text style={s.label}>{usd(quote.fee)}</Text></View>}
-          <View style={s.row}><Text style={s.muted}>You pay</Text><Text style={s.label}>{selected?.symbol ?? ""}{quote.pay.toLocaleString("en-US", { maximumFractionDigits: 2 })} {selected?.code}</Text></View>
-        </Card>
-      )}
+      {valid && <Card>
+        <View style={s.row}><Text style={s.muted}>You receive</Text><Text style={s.label}>{usd(quote.creditUsd)}</Text></View>
+        {quote.fee > 0 && <View style={s.row}><Text style={s.muted}>Fee</Text><Text style={s.label}>{usd(quote.fee)}</Text></View>}
+        <View style={s.row}><Text style={s.muted}>You pay</Text><Text style={s.label}>{selected?.symbol ?? ""}{quote.pay.toLocaleString("en-US", { maximumFractionDigits: 2 })} {selected?.code}</Text></View>
+      </Card>}
       <ErrorText>{formError}</ErrorText>
-      <Button title={isNgn ? "Get bank transfer details" : "Continue to secure checkout"} onPress={start} loading={busy} disabled={!valid || !selected} />
+      <Button title={isNgn ? "Verify fingerprint & get bank details" : "Verify fingerprint & continue to checkout"} onPress={start} loading={busy} disabled={!valid || !selected} />
       {status && <Text style={{ color: colors.text }}>{status}</Text>}
-      {ngnDetails && (
-        <Card>
-          {Object.entries(ngnDetails).filter(([, v]) => typeof v === "string" || typeof v === "number").map(([k, v]) => (
-            <View key={k} style={s.row}><Text style={s.muted}>{k.replace(/_/g, " ")}</Text><Text selectable style={s.label}>{String(v)}</Text></View>
-          ))}
-        </Card>
-      )}
-      {data?.virtualAccount && isNgn && (
-        <Card>
-          <Text style={s.h2}>Your NGN account</Text>
-          <Text selectable style={s.label}>{data.virtualAccount.account_number}</Text>
-          <Text style={s.muted}>{data.virtualAccount.bank_name}{data.virtualAccount.account_name ? ` · ${data.virtualAccount.account_name}` : ""}</Text>
-        </Card>
-      )}
+      {ngnDetails && <Card>{Object.entries(ngnDetails).filter(([, v]) => typeof v === "string" || typeof v === "number").map(([k, v]) => <View key={k} style={s.row}><Text style={s.muted}>{k.replace(/_/g, " ")}</Text><Text selectable style={s.label}>{String(v)}</Text></View>)}</Card>}
+      {data?.virtualAccount && isNgn && <Card><Text style={s.h2}>Your NGN account</Text><Text selectable style={s.label}>{data.virtualAccount.account_number}</Text><Text style={s.muted}>{data.virtualAccount.bank_name}{data.virtualAccount.account_name ? ` · ${data.virtualAccount.account_name}` : ""}</Text></Card>}
       {status && <Button title="Back to home" variant="outline" onPress={() => router.back()} />}
     </ScrollView>
   );
