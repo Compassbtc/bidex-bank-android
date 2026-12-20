@@ -1,6 +1,25 @@
 import { supabase } from "./supabase";
+import * as LocalAuthentication from "expo-local-authentication";
 
 const BASE = (process.env.EXPO_PUBLIC_API_BASE_URL ?? "https://web.bidexmobileapp.com").replace(/\/$/, "");
+
+/** Require a strong enrolled biometric before sending a transaction PIN to the API. */
+async function authorizeWithBiometric() {
+  const [hardware, enrolled] = await Promise.all([
+    LocalAuthentication.hasHardwareAsync(),
+    LocalAuthentication.isEnrolledAsync(),
+  ]);
+  if (!hardware || !enrolled) {
+    throw new Error("A fingerprint or face must be enrolled on this device before you can make a transaction.");
+  }
+  const result = await LocalAuthentication.authenticateAsync({
+    promptMessage: "Confirm this transaction with your fingerprint",
+    cancelLabel: "Cancel transaction",
+    disableDeviceFallback: true,
+    biometricsSecurityLevel: "strong",
+  });
+  if (!result.success) throw new Error("Biometric verification failed or was cancelled. The transaction was not sent.");
+}
 
 async function token() {
   const { data } = await supabase.auth.getSession();
@@ -21,8 +40,9 @@ async function request<T>(path: string, init: RequestInit = {}, auth = true): Pr
   return body as T;
 }
 
-/** POST /api/native — the main action endpoint. Returns `data`. */
+/** PIN-bearing actions require biometrics as well as the server-validated transaction PIN. */
 export async function nativeAction<T = unknown>(action: string, data: Record<string, unknown> = {}): Promise<T> {
+  if (typeof data.pin === "string" && data.pin.length > 0) await authorizeWithBiometric();
   const body = await request<{ success: true; data: T }>("/api/native", { method: "POST", body: JSON.stringify({ action, data }) });
   return body.data;
 }
