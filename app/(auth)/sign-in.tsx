@@ -43,12 +43,12 @@ export default function SignIn() {
             <Pressable onPress={() => setShowPassword((v) => !v)} accessibilityRole="button" accessibilityLabel={showPassword ? "Hide password" : "Show password"} style={{ position: "absolute", right: 14, top: 35, padding: 8 }}>
               <Text style={{ fontSize: 20, color: "#777" }}>{showPassword ? "◉" : "◎"}</Text>
             </Pressable>
+              {fingerprintEnabled ? (
+                <Pressable onPress={async () => { setBusy(true); setError(null); try { await biometricLogin(); } catch (e) { setError(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); } }} disabled={busy} accessibilityRole="button" accessibilityLabel="Sign in with fingerprint" style={{ position: "absolute", right: 48, top: 35, padding: 7 }}>
+                  <Text style={{ fontSize: 20, color: colors.primary }}>🫆</Text>
+                </Pressable>
+              ) : null}
           </View>
-            {fingerprintEnabled ? (
-              <Pressable onPress={async () => { setBusy(true); setError(null); try { await biometricLogin(); } catch (e) { setError(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); } }} disabled={busy} accessibilityRole="button" accessibilityLabel="Sign in with fingerprint" style={{ position: "absolute", right: 48, top: 35, padding: 7 }}>
-                <Text style={{ fontSize: 20, color: colors.primary }}>🫆</Text>
-              </Pressable>
-            ) : null}
           <ErrorText>{error}</ErrorText>
           <Button title="Sign in" onPress={submit} loading={busy} disabled={!email || !password} />
           <Link href="/(auth)/sign-up" style={{ color: colors.primary, textAlign: "center", padding: 8 }}>New to BIDEX? Create an account</Link>
