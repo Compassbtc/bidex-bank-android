@@ -5,7 +5,6 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AuthProvider, useAuth } from "@/lib/auth";
 import { Loading } from "@/components/ui";
 import { colors } from "@/lib/theme";
-import { BiometricGate } from "@/lib/biometric";
 
 function Gate() {
   const { session, loading } = useAuth();
@@ -40,9 +39,7 @@ export default function Root() {
     <SafeAreaProvider>
       <AuthProvider>
         <StatusBar style="dark" />
-        <BiometricGate>
-          <Gate />
-        </BiometricGate>
+        <Gate />
       </AuthProvider>
     </SafeAreaProvider>
   );
