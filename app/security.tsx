@@ -23,17 +23,15 @@ export default function Security() {
 function ChangePin() {
   const [oldPin, setOldPin] = useState("");
   const [newPin, setNewPin] = useState("");
-  const [confirm, setConfirm] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   async function save() {
     setBusy(true); setError(null);
     try {
-      if (newPin !== confirm) throw new Error("The new PINs don't match.");
       const { error } = await supabase.rpc("change_pin", { _old_pin: oldPin, _new_pin: newPin });
       if (error) throw error;
       Alert.alert("PIN changed", "Use your new PIN for payments.");
-      setOldPin(""); setNewPin(""); setConfirm("");
+      setOldPin(""); setNewPin("");
     } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
     setBusy(false);
   }
@@ -42,9 +40,8 @@ function ChangePin() {
       <Text style={s.h2}>Change transaction PIN</Text>
       <PinField label="Current PIN" value={oldPin} onChange={setOldPin} />
       <PinField label="New PIN" value={newPin} onChange={setNewPin} />
-      <PinField label="Confirm new PIN" value={confirm} onChange={setConfirm} />
       <ErrorText>{error}</ErrorText>
-      <Button title="Update PIN" onPress={save} loading={busy} disabled={oldPin.length !== 4 || newPin.length !== 4 || confirm.length !== 4} />
+      <Button title="Update PIN" onPress={save} loading={busy} disabled={oldPin.length !== 4 || newPin.length !== 4} />
       <Text style={[s.muted, { fontSize: 12 }]}>Forgot your PIN? Contact support from Socials to have it reset.</Text>
     </Card>
   );
