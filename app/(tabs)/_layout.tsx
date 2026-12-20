@@ -9,7 +9,7 @@ export default function TabsLayout() {
     <Tabs screenOptions={{ tabBarActiveTintColor: colors.primary, headerShadowVisible: false, headerTintColor: colors.text }}>
       <Tabs.Screen name="index" options={{ title: "Home", headerShown: false, tabBarIcon: icon("⌂") }} />
       <Tabs.Screen name="history" options={{ title: "History", tabBarIcon: icon("☰") }} />
-      <Tabs.Screen name="invest" options={{ title: "Invest", tabBarIcon: icon("↗") }} />
+      <Tabs.Screen name="support" options={{ title: "Support", tabBarIcon: icon("💬") }} />
       <Tabs.Screen name="account" options={{ title: "Account", tabBarIcon: icon("◉") }} />
     </Tabs>
   );
