@@ -2,6 +2,12 @@ import "react-native-url-polyfill/auto";
 import * as SecureStore from "expo-secure-store";
 import { createClient } from "@supabase/supabase-js";
 
+// The BIDEX web and Android apps share this Supabase project. This is a
+// publishable client key (not a service-role/secret key); database access is
+// still restricted by Supabase Auth and Row Level Security.
+const url = process.env.EXPO_PUBLIC_SUPABASE_URL ?? "https://oazghlxerfvghbtpdine.supabase.co";
+const key = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "sb_publishable_zjp4Sbxi6nbBfBfwWyazcw_lxiV_-i1";
+
 // SecureStore keeps the session encrypted on the device. Values over 2 KB are
 // split into chunks because SecureStore has a per-item size limit.
 const CHUNK = 1800;
@@ -24,10 +30,6 @@ const secureStorage = {
     await SecureStore.deleteItemAsync(`${key}.n`);
   },
 };
-
-const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
-const key = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-if (!url || !key) throw new Error("Set EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY in .env");
 
 export const supabase = createClient(url, key, {
   auth: { storage: secureStorage, autoRefreshToken: true, persistSession: true, detectSessionInUrl: false },
