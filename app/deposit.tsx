@@ -72,8 +72,21 @@ export default function Deposit() {
       <ErrorText>{formError}</ErrorText>
       <Button title={isNgn ? "Verify fingerprint & get bank details" : "Verify fingerprint & continue to checkout"} onPress={start} loading={busy} disabled={!valid || !selected} />
       {status && <Text style={{ color: colors.text }}>{status}</Text>}
-      {ngnDetails && <Card>{Object.entries(ngnDetails).filter(([, v]) => typeof v === "string" || typeof v === "number").map(([k, v]) => <View key={k} style={s.row}><Text style={s.muted}>{k.replace(/_/g, " ")}</Text><Text selectable style={s.label}>{String(v)}</Text></View>)}</Card>}
-      {data?.virtualAccount && isNgn && <Card><Text style={s.h2}>Your NGN account</Text><Text selectable style={s.label}>{data.virtualAccount.account_number}</Text><Text style={s.muted}>{data.virtualAccount.bank_name}{data.virtualAccount.account_name ? ` · ${data.virtualAccount.account_name}` : ""}</Text></Card>}
+      {ngnDetails && <Card style={{ padding: 18, gap: 14 }}>
+        {Object.entries(ngnDetails)
+          .filter(([, v]) => typeof v === "string" || typeof v === "number")
+          .map(([k, v]) => (
+            <View key={k} style={{ width: "100%", minWidth: 0, gap: 5 }}>
+              <Text style={s.muted}>{k.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/_/g, " ").replace(/^./, (ch) => ch.toUpperCase())}</Text>
+              <Text selectable style={{ color: colors.text, fontSize: 15, lineHeight: 22, width: "100%", flexShrink: 1 }}>{String(v)}</Text>
+            </View>
+          ))}
+      </Card>}
+      {data?.virtualAccount && isNgn && <Card style={{ padding: 18, gap: 8 }}>
+        <Text style={s.h2}>Your NGN account</Text>
+        <Text selectable style={{ color: colors.text, fontSize: 20, fontWeight: "600", lineHeight: 28 }}>{data.virtualAccount.account_number}</Text>
+        <Text style={[s.muted, { lineHeight: 22 }]}>{data.virtualAccount.bank_name}{data.virtualAccount.account_name ? ` · ${data.virtualAccount.account_name}` : ""}</Text>
+      </Card>}
       {status && <Button title="Back to home" variant="outline" onPress={() => router.back()} />}
     </ScrollView>
   );
