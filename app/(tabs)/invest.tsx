@@ -4,7 +4,7 @@ import { getDashboard, nativeAction, type Investment } from "@/lib/api";
 import { useAsync } from "@/lib/useAsync";
 import { Button, Card, ErrorText, Field, Loading, s } from "@/components/ui";
 import { colors, usd } from "@/lib/theme";
-import { PinField, Chips } from "@/components/pickers";
+import { PinField } from "@/components/pickers";
 
 const TERMS = [
   { days: 90, label: "3 months" },
@@ -194,7 +194,7 @@ function InvestmentCard({ investment, withdrawId, setWithdrawId, withdrawPin, se
           <View style={{ gap: 8 }}>
             <PinField value={withdrawPin} onChange={setWithdrawPin} label="Enter PIN to withdraw" />
             <Button title="Confirm withdrawal" onPress={onWithdraw} loading={busy} disabled={busy || withdrawPin.length !== 4} />
-            <Button title="Cancel" variant="secondary" onPress={() => { setWithdrawId(null); setWithdrawPin(""); }} disabled={busy} />
+            <Button title="Cancel" variant="outline" onPress={() => { setWithdrawId(null); setWithdrawPin(""); }} disabled={busy} />
           </View>
         ) : <Button title="Withdraw to USD balance" onPress={() => setWithdrawId(investment.id)} />
       ) : <Text style={s.muted}>Locked until maturity.</Text>}
