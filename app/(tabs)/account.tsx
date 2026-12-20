@@ -1,10 +1,8 @@
 import { useEffect, useState } from "react";
-import { Alert, Pressable, ScrollView, Text, View } from "react-native";
-import { router } from "expo-router";
-import { getAccountRates, getDashboard, type AccountRates } from "@/lib/api";
-import { supabase } from "@/lib/supabase";
+import { Pressable, ScrollView, Text, View } from "react-native";
+import { getAccountRates, type AccountRates } from "@/lib/api";
 import { useAsync } from "@/lib/useAsync";
-import { Button, Card, Loading, s } from "@/components/ui";
+import { Card, s } from "@/components/ui";
 import { colors } from "@/lib/theme";
 
 const PREFERRED_FIAT = ["USD", "EUR", "GBP", "NGN", "BRL", "MXN", "COP"];
@@ -84,65 +82,10 @@ function RatesTab() {
 }
 
 export default function Account() {
-  const { data, loading } = useAsync(getDashboard);
-  const [isAdmin, setIsAdmin] = useState(false);
-  const [tab, setTab] = useState<"account" | "rates">("account");
-  useEffect(() => {
-    // Only shows the link; the admin API re-checks the role on every request.
-    supabase.auth.getUser().then(async ({ data: u }) => {
-      if (!u.user) return;
-      const { data: ok } = await supabase.rpc("has_role", { _user_id: u.user.id, _role: "admin" });
-      setIsAdmin(Boolean(ok));
-    });
-  }, []);
-  if (loading && !data) return <Loading />;
-  const p = data?.profile;
-  const links = [
-    { href: "/security", title: "Security", sub: "PIN, password and saved recipients" },
-    ...(isAdmin ? [{ href: "/admin", title: "Admin console", sub: "Users, transactions, rates and settings" }] : []),
-  ] as const;
   return (
     <ScrollView contentContainerStyle={s.screen}>
-      <View style={{ flexDirection: "row", borderRadius: 12, backgroundColor: colors.surface, padding: 4, gap: 4 }}>
-        <Pressable onPress={() => setTab("account")} style={{ flex: 1, paddingVertical: 11, borderRadius: 9, alignItems: "center", backgroundColor: tab === "account" ? colors.primary : "transparent" }}>
-          <Text style={{ fontWeight: "800", color: tab === "account" ? "#FFFFFF" : colors.text }}>ACCOUNT</Text>
-        </Pressable>
-        <Pressable onPress={() => setTab("rates")} style={{ flex: 1, paddingVertical: 11, borderRadius: 9, alignItems: "center", backgroundColor: tab === "rates" ? colors.primary : "transparent" }}>
-          <Text style={{ fontWeight: "800", color: tab === "rates" ? "#FFFFFF" : colors.text }}>RATES</Text>
-        </Pressable>
-      </View>
-      {tab === "account" ? (
-        <>
-          <Card>
-            <Text style={s.h2}>{p?.full_name ?? "Your account"}</Text>
-            <Text style={s.muted}>{p?.email}</Text>
-            {p?.phone ? <Text style={s.muted}>{p.phone}</Text> : null}
-            {p?.country ? <Text style={s.muted}>{p.country}</Text> : null}
-            {p?.referral_code ? <Text selectable style={s.muted}>Referral code: {p.referral_code}</Text> : null}
-          </Card>
-          <Card style={{ padding: 0, gap: 0 }}>
-            {links.map((l, i) => (
-              <Pressable key={l.href} onPress={() => router.push(l.href)} style={({ pressed }) => [{ padding: 16, borderTopWidth: i ? 1 : 0, borderColor: colors.border }, pressed && { backgroundColor: colors.accent }]}>
-                <View style={s.row}>
-                  <View style={{ flex: 1 }}><Text style={s.label}>{l.title}</Text><Text style={s.muted}>{l.sub}</Text></View>
-                  <Text style={{ color: colors.primary, fontSize: 18 }}>›</Text>
-                </View>
-              </Pressable>
-            ))}
-          </Card>
-          {data?.wallet?.address ? (
-            <Card>
-              <Text style={s.h2}>Solana wallet</Text>
-              <Text selectable style={s.muted}>{data.wallet.address}</Text>
-            </Card>
-          ) : null}
-          <Button
-            title="Sign out"
-            variant="outline"
-            onPress={() => Alert.alert("Sign out?", "", [{ text: "Cancel", style: "cancel" }, { text: "Sign out", style: "destructive", onPress: () => supabase.auth.signOut() }])}
-          />
-        </>
-      ) : <RatesTab />}
+      <Text style={s.h2}>Rates</Text>
+      <RatesTab />
     </ScrollView>
   );
 }
