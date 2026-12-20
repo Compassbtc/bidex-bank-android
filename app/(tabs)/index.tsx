@@ -12,7 +12,7 @@ const SERVICES = [
   { href: "/utilities", icon: "📱", title: "Airtime & data", sub: "Top up any network, pay bills" },
   { href: "/betting", icon: "⚽", title: "Betting", sub: "Fund your betting wallet" },
   { href: "/marketplace", icon: "🛒", title: "Marketplace", sub: "SMS numbers, social accounts" },
-  { href: "/socials", icon: "💬", title: "Support", sub: "WhatsApp, Telegram & more" },
+  { href: "/(tabs)/invest", icon: "📈", title: "Invest", sub: "Create and manage fixed deposits" },
 ] as const;
 
 export default function Home() {
