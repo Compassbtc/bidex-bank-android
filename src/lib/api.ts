@@ -59,6 +59,7 @@ export type DepositSetup = {
 export const getDepositSetup = () => request<DepositSetup>("/api/native/v1/deposit");
 export const depositAction = <T = any>(action: string, data: Record<string, unknown>) => request<T>("/api/native/v1/deposit", { method: "POST", body: JSON.stringify({ action, ...data }) });
 export const signupAction = (body: Record<string, unknown>) => request<{ ok: true; message?: string; userId?: string }>("/api/native/v1/signup", { method: "POST", body: JSON.stringify(body) }, false);
+export const recoveryAction = (email: string) => request<{ success: true }>("/api/native/v1/recovery", { method: "POST", body: JSON.stringify({ email }) }, false);
 export const adminGet = <T = any>() => request<T>("/api/native/v1/admin");
 export async function adminAction<T = any>(action: string, data: Record<string, unknown> = {}) {
   await authorizeTransaction();
