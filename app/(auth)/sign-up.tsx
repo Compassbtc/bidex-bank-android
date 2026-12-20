@@ -58,7 +58,7 @@ export default function SignUp() {
                 <Text style={{ fontSize: 20, color: "#777" }}>{showPassword ? "◉" : "◎"}</Text>
               </Pressable>
             </View>
-            <PinField label="Choose a 4-digit transaction PIN" value={pin} onChange={setPin} />
+            <PinField label="Choose a 4-digit transaction PIN" value={pin} onChange={setPin} showToggle />
             <ErrorText>{error}</ErrorText>
             <Button title="Send verification code" onPress={sendCode} loading={busy} disabled={!fullName || !email || !password || pin.length !== 4} />
           </>
