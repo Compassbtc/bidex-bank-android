@@ -13,7 +13,6 @@ type Beneficiary = { id: string; label: string | null; account_name: string; acc
 export default function Security() {
   return (
     <ScrollView contentContainerStyle={s.screen} keyboardShouldPersistTaps="handled">
-      <Card><Text style={s.muted}>You stay signed in when you leave the app. To end your session, use Sign out in Account. Transaction PIN and payment authorization protections remain in place.</Text></Card>
       <ChangePin />
       <ChangePassword />
       <SavedRecipients />
