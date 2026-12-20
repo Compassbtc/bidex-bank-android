@@ -3,6 +3,48 @@ import { AppState, Text, View } from "react-native";
 import * as LocalAuthentication from "expo-local-authentication";
 import * as SecureStore from "expo-secure-store";
 import { supabase } from "./supabase";
+import type { Session } from "@supabase/supabase-js";
+
+const LOGIN_ENABLED_KEY = "bidex.biometric-login-enabled";
+const LOGIN_SESSION_KEY = "bidex.biometric-login-session";
+
+export async function isBiometricLoginEnabled() {
+  return (await SecureStore.getItemAsync(LOGIN_ENABLED_KEY)) === "on";
+}
+
+export async function enableBiometricLogin() {
+  const { hardware, enrolled } = await biometricSupport();
+  if (!hardware || !enrolled) throw new Error("Set up fingerprint or face unlock on your phone first.");
+  const result = await LocalAuthentication.authenticateAsync({ promptMessage: "Enable BIDEX fingerprint login", fallbackLabel: "Use device passcode" });
+  if (!result.success) throw new Error("Fingerprint verification was cancelled.");
+  const { data } = await supabase.auth.getSession();
+  if (!data.session) throw new Error("Please sign in first.");
+  await SecureStore.setItemAsync(LOGIN_SESSION_KEY, JSON.stringify({ access_token: data.session.access_token, refresh_token: data.session.refresh_token }));
+  await SecureStore.setItemAsync(LOGIN_ENABLED_KEY, "on");
+}
+
+export async function biometricLogin() {
+  if (!(await isBiometricLoginEnabled())) throw new Error("Fingerprint login is not enabled yet.");
+  const result = await LocalAuthentication.authenticateAsync({ promptMessage: "Sign in to BIDEX", fallbackLabel: "Use device passcode" });
+  if (!result.success) throw new Error("Fingerprint verification was cancelled.");
+  const saved = await SecureStore.getItemAsync(LOGIN_SESSION_KEY);
+  if (!saved) throw new Error("Please sign in with your password to set up fingerprint login again.");
+  const tokens = JSON.parse(saved) as { access_token: string; refresh_token: string };
+  const { data, error } = await supabase.auth.setSession(tokens);
+  if (error || !data.session) throw new Error(error?.message ?? "Fingerprint sign-in failed. Please use your password.");
+  return data.session;
+}
+
+export async function syncBiometricSession(session: Session | null, event: string) {
+  if (event === "SIGNED_OUT") {
+    await SecureStore.deleteItemAsync(LOGIN_SESSION_KEY);
+    await SecureStore.deleteItemAsync(LOGIN_ENABLED_KEY);
+    return;
+  }
+  if (session && await isBiometricLoginEnabled()) {
+    await SecureStore.setItemAsync(LOGIN_SESSION_KEY, JSON.stringify({ access_token: session.access_token, refresh_token: session.refresh_token }));
+  }
+}
 import { colors } from "./theme";
 import { Button, s } from "@/components/ui";
 
