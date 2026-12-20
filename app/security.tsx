@@ -1,21 +1,14 @@
-import { useState } from "react";
-import { Alert, Pressable, ScrollView, Text, View } from "react-native";
-import { nativeAction } from "@/lib/api";
-import { supabase } from "@/lib/supabase";
-import { useAsync } from "@/lib/useAsync";
-import { Button, Card, ErrorText, Field, s } from "@/components/ui";
-import { Empty, PinField } from "@/components/pickers";
-import { colors } from "@/lib/theme";
 
-type Recipient = { id: string; recipient_email: string; label: string | null };
-type Beneficiary = { id: string; label: string | null; account_name: string; account_number: string; bank_name: string; currency: string };
+import { Alert, ScrollView, Text } from "react-native";
+import { supabase } from "@/lib/supabase";
+import { Button, Card, ErrorText, Field, s } from "@/components/ui";
+import { PinField } from "@/components/pickers";
 
 export default function Security() {
   return (
     <ScrollView contentContainerStyle={s.screen} keyboardShouldPersistTaps="handled">
       <ChangePin />
       <ChangePassword />
-      <SavedRecipients />
     </ScrollView>
   );
 }
@@ -66,27 +59,3 @@ function ChangePassword() {
   );
 }
 
-function SavedRecipients() {
-  const people = useAsync(() => nativeAction<Recipient[]>("recipients.list"));
-  const banks = useAsync(() => nativeAction<Beneficiary[]>("beneficiaries.list"));
-  const remove = (label: string, action: string, id: string, reload: () => void) =>
-    Alert.alert("Remove?", label, [{ text: "Cancel", style: "cancel" }, { text: "Remove", style: "destructive", onPress: async () => { try { await nativeAction(action, { id }); reload(); } catch (e) { Alert.alert("Couldn't remove", (e as Error).message); } } }]);
-  return (
-    <Card>
-      <Text style={s.h2}>Saved recipients</Text>
-      {(people.data ?? []).length + (banks.data ?? []).length === 0 ? <Empty>Nothing saved yet.</Empty> : null}
-      {(people.data ?? []).map((r) => (
-        <Row key={r.id} title={r.label || r.recipient_email} sub={`BIDEX · ${r.recipient_email}`} onRemove={() => remove(r.recipient_email, "recipients.delete", r.id, people.reload)} />
-      ))}
-      {(banks.data ?? []).map((b) => (
-        <Row key={b.id} title={b.label || b.account_name} sub={`${b.bank_name} · ${b.account_number} · ${b.currency}`} onRemove={() => remove(b.account_name, "beneficiaries.delete", b.id, banks.reload)} />
-      ))}
-    </Card>
-  );
-}
-const Row = ({ title, sub, onRemove }: { title: string; sub: string; onRemove: () => void }) => (
-  <View style={[s.row, { paddingVertical: 8 }]}>
-    <View style={{ flex: 1 }}><Text style={s.label}>{title}</Text><Text style={s.muted}>{sub}</Text></View>
-    <Pressable onPress={onRemove} hitSlop={10}><Text style={{ color: colors.danger }}>Remove</Text></Pressable>
-  </View>
-);
