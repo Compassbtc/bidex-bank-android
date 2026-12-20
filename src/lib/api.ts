@@ -3,15 +3,10 @@ import * as LocalAuthentication from "expo-local-authentication";
 
 const BASE = (process.env.EXPO_PUBLIC_API_BASE_URL ?? "https://web.bidexmobileapp.com").replace(/\/$/, "");
 
-/** Require a strong enrolled biometric before sending a transaction PIN to the API. */
-async function authorizeWithBiometric() {
-  const [hardware, enrolled] = await Promise.all([
-    LocalAuthentication.hasHardwareAsync(),
-    LocalAuthentication.isEnrolledAsync(),
-  ]);
-  if (!hardware || !enrolled) {
-    throw new Error("A fingerprint or face must be enrolled on this device before you can make a transaction.");
-  }
+/** Require a strong enrolled biometric before a financial operation is sent. */
+export async function authorizeTransaction() {
+  const [hardware, enrolled] = await Promise.all([LocalAuthentication.hasHardwareAsync(), LocalAuthentication.isEnrolledAsync()]);
+  if (!hardware || !enrolled) throw new Error("A fingerprint or face must be enrolled on this device before you can make a transaction.");
   const result = await LocalAuthentication.authenticateAsync({
     promptMessage: "Confirm this transaction with your fingerprint",
     cancelLabel: "Cancel transaction",
@@ -34,15 +29,13 @@ async function request<T>(path: string, init: RequestInit = {}, auth = true): Pr
   const res = await fetch(`${BASE}${path}`, { ...init, headers: { ...headers, ...(init.headers as object) } });
   let body: any = null;
   try { body = await res.json(); } catch { /* empty body */ }
-  if (!res.ok || body?.success === false) {
-    throw new Error(body?.error && typeof body.error === "string" && !body.message ? body.error : body?.message ?? "Something went wrong. Please try again.");
-  }
+  if (!res.ok || body?.success === false) throw new Error(body?.error && typeof body.error === "string" && !body.message ? body.error : body?.message ?? "Something went wrong. Please try again.");
   return body as T;
 }
 
-/** PIN-bearing actions require biometrics as well as the server-validated transaction PIN. */
+/** PIN-bearing transaction actions require biometrics as well as the server-validated PIN. */
 export async function nativeAction<T = unknown>(action: string, data: Record<string, unknown> = {}): Promise<T> {
-  if (typeof data.pin === "string" && data.pin.length > 0) await authorizeWithBiometric();
+  if (typeof data.pin === "string" && data.pin.length > 0) await authorizeTransaction();
   const body = await request<{ success: true; data: T }>("/api/native", { method: "POST", body: JSON.stringify({ action, data }) });
   return body.data;
 }
@@ -51,7 +44,6 @@ export type Profile = { id: string; full_name: string | null; email: string; bal
 export type Txn = { id: string; type: string; direction: "credit" | "debit" | string; amount: number; status: string; description: string | null; created_at: string };
 export type Investment = { id: string; amount: number; term_days: number; apy: number; total_return: number; maturity_at: string; status: string; created_at: string };
 export type Dashboard = { profile: Profile; transactions: Txn[]; investments: Investment[]; beneficiaries: any[]; wallet: { address: string } | null };
-
 export const getDashboard = () => request<Dashboard>("/api/native/v1/dashboard");
 
 export type DepositSetup = {
@@ -61,27 +53,20 @@ export type DepositSetup = {
   wallet: { address: string } | null;
 };
 export const getDepositSetup = () => request<DepositSetup>("/api/native/v1/deposit");
-export const depositAction = <T = any>(action: string, data: Record<string, unknown>) =>
-  request<T>("/api/native/v1/deposit", { method: "POST", body: JSON.stringify({ action, ...data }) });
-
-/** Email OTP sign-up handled by the BIDEX server (no auth header). */
-export const signupAction = (body: Record<string, unknown>) =>
-  request<{ ok: true; message?: string; userId?: string }>("/api/native/v1/signup", { method: "POST", body: JSON.stringify(body) }, false);
-
-/** Admin console (`/api/native/v1/admin`). The server checks the admin role on every call. */
+export const depositAction = <T = any>(action: string, data: Record<string, unknown>) => request<T>("/api/native/v1/deposit", { method: "POST", body: JSON.stringify({ action, ...data }) });
+export const signupAction = (body: Record<string, unknown>) => request<{ ok: true; message?: string; userId?: string }>("/api/native/v1/signup", { method: "POST", body: JSON.stringify(body) }, false);
 export const adminGet = <T = any>() => request<T>("/api/native/v1/admin");
-export const adminAction = <T = any>(action: string, data: Record<string, unknown> = {}) =>
-  request<T>("/api/native/v1/admin", { method: "POST", body: JSON.stringify({ action, ...data }) });
+export async function adminAction<T = any>(action: string, data: Record<string, unknown> = {}) {
+  await authorizeTransaction();
+  return request<T>("/api/native/v1/admin", { method: "POST", body: JSON.stringify({ action, ...data }) });
+}
 
-/** Random v4 UUID for idempotent purchase request IDs. */
 export function uuid(): string {
   const b = Array.from({ length: 16 }, () => Math.floor(Math.random() * 256));
   b[6] = (b[6] & 0x0f) | 0x40; b[8] = (b[8] & 0x3f) | 0x80;
   const h = b.map((x) => x.toString(16).padStart(2, "0")).join("");
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
 }
-
-/** Server functions often return `{ error }` instead of throwing; surface it. */
 export function assertOk<T extends { error?: string | null; ok?: boolean }>(r: T): T {
   if (r && typeof r === "object" && (r.error || r.ok === false)) throw new Error(r.error || "The request could not be completed.");
   return r;
