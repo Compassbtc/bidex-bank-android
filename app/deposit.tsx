@@ -5,6 +5,7 @@ import { router } from "expo-router";
 import { authorizeTransaction, depositAction, getDepositSetup } from "@/lib/api";
 import { useAsync } from "@/lib/useAsync";
 import { Button, Card, ErrorText, Field, Loading, s } from "@/components/ui";
+import { PinField } from "@/components/pickers";
 import { colors, usd } from "@/lib/theme";
 
 // Mirrors the web deposit maths:
@@ -14,6 +15,7 @@ export default function Deposit() {
   const { data, error, loading } = useAsync(getDepositSetup);
   const [currency, setCurrency] = useState<string | null>(null);
   const [value, setValue] = useState("");
+  const [pin, setPin] = useState("");
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [ngnDetails, setNgnDetails] = useState<Record<string, unknown> | null>(null);
@@ -37,7 +39,7 @@ export default function Deposit() {
     setBusy(true); setFormError(null); setStatus(null);
     try {
       await authorizeTransaction();
-      const { txRef } = await depositAction<{ txRef: string }>("create_request", { amount: quote.creditUsd, currency: selected.code, pay_amount: quote.pay });
+      const { txRef } = await depositAction<{ txRef: string }>("create_request", { amount: quote.creditUsd, currency: selected.code, pay_amount: quote.pay, pin });
       if (isNgn) {
         setNgnDetails(await depositAction("start_ngn_transfer", { txRef, amount: quote.pay }));
         setStatus("Transfer the exact amount below. Your balance updates once the payment is confirmed.");
@@ -69,8 +71,9 @@ export default function Deposit() {
         {quote.fee > 0 && <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}><Text style={[s.muted, { flex: 1, flexShrink: 1 }]}>Fee</Text><Text style={[s.label, { flexShrink: 0, textAlign: "right" }]}>{usd(quote.fee)}</Text></View>}
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}><Text style={[s.muted, { flex: 1, flexShrink: 1 }]}>You pay</Text><Text style={[s.label, { flexShrink: 0, textAlign: "right" }]}>{selected?.symbol ?? ""}{quote.pay.toLocaleString("en-US", { maximumFractionDigits: 2 })} {selected?.code}</Text></View>
       </Card>}
+      <PinField value={pin} onChange={setPin} />
       <ErrorText>{formError}</ErrorText>
-      <Button title={isNgn ? "Verify fingerprint & get bank details" : "Verify fingerprint & continue to checkout"} onPress={start} loading={busy} disabled={!valid || !selected} />
+      <Button title={isNgn ? "Verify PIN & fingerprint" : "Verify PIN & fingerprint"} onPress={start} loading={busy} disabled={!valid || !selected || pin.length !== 4} />
       {status && <Text style={{ color: colors.text }}>{status}</Text>}
       {ngnDetails && <Card style={{ padding: 18, gap: 14 }}>
         {Object.entries(ngnDetails)
