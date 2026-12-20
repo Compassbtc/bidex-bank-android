@@ -46,7 +46,7 @@ export default function SignUp() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
-      <ScrollView contentContainerStyle={[s.screen, { justifyContent: "center" }]} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={[s.screen, { justifyContent: "center", transform: [{ translateY: -8 }] }]} keyboardShouldPersistTaps="handled">
         <Text style={s.h1}>Create your account</Text>
         {step === "details" ? (
           <>
