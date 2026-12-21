@@ -3,7 +3,8 @@ import { Alert, Pressable, ScrollView, Text, View } from "react-native";
 import { nativeAction, uuid } from "@/lib/api";
 import { useAsync } from "@/lib/useAsync";
 import { Button, Card, ErrorText, Field, s } from "@/components/ui";
-import { Chips, PinField, Select } from "@/components/pickers";
+import { Chips, Select } from "@/components/pickers";
+import PaymentAuthorizationModal from "@/components/PaymentAuthorizationModal";
 import { usd } from "@/lib/theme";
 import { authorizeNativePayment, isNativePaymentEnabled } from "@/lib/native-payment";
 
@@ -32,6 +33,7 @@ export default function Utilities() {
   const [biometricEnabled, setBiometricEnabled] = useState(false);
   const [biometricReady, setBiometricReady] = useState(false);
   const [usePin, setUsePin] = useState(false);
+  const [authorizationOpen, setAuthorizationOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -97,6 +99,7 @@ export default function Utilities() {
         r = await nativeAction<{ ok: boolean; error?: string; pins?: string; authorizationId?: string }>("utility.purchase", { ...purchase, pin });
       }
       if (!r.ok) throw new Error(r.error ?? "Purchase failed.");
+      setAuthorizationOpen(false);
       Alert.alert("Purchase successful", r.pins ? `Your PIN: ${r.pins}` : `${typeName} for ${phone.trim()} is on its way.`);
       setPin(""); setUsePin(false); setAmount(""); setVariation("");
     } catch (e) { setError(e instanceof Error ? e.message : String(e)); vars.reload(); }
@@ -140,11 +143,9 @@ export default function Utilities() {
       {selected && price > 0 && (
         <Card><View style={s.row}><Text style={s.muted}>You pay</Text><Text style={s.h2}>{usd(price)}</Text></View></Card>
       )}
-      {(!biometricEnabled || usePin) && <PinField value={pin} onChange={setPin} />}
-      {biometricEnabled && !usePin && <Text style={s.muted}>Fingerprint verification will open when you purchase. You can choose Use PIN instead.</Text>}
-      {biometricEnabled && usePin && <Pressable onPress={() => { setUsePin(false); setPin(""); setError(null); }}><Text style={{ color: colors.primary, fontWeight: "700" }}>Use fingerprint instead</Text></Pressable>}
       <ErrorText>{error}</ErrorText>
-      <Button title="Buy now" onPress={buy} loading={busy} disabled={!selected || !(price > 0) || phone.trim().length < 6 || pin.length !== 4} />
+      <Button title="Buy now" onPress={() => { setError(null); setAuthorizationOpen(true); }} disabled={!biometricReady || !selected || !(price > 0) || phone.trim().length < 6} />
+      <PaymentAuthorizationModal visible={authorizationOpen} biometricEnabled={biometricEnabled} usePin={usePin} busy={busy} pin={pin} onPinChange={setPin} onBiometric={buy} onConfirmPin={buy} onUsePin={() => setUsePin(true)} onBackToBiometrics={() => { setUsePin(false); setPin(""); setError(null); }} onClose={() => { setAuthorizationOpen(false); setUsePin(false); setPin(""); setError(null); }} error={error} title="Authorize purchase" />
     </ScrollView>
   );
 }
