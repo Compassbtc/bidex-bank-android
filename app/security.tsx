@@ -44,6 +44,7 @@ function FingerprintSetting() {
           await registerNativePaymentDevice();
         } catch (registrationError) {
           await supabase.from("profiles").update({ biometrics_enabled: false }).eq("id", userData.user.id);
+          await deleteNativePaymentKey().catch(() => undefined);
           throw registrationError;
         }
         setEnabled(true);
