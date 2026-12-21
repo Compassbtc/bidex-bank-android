@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Pressable, ScrollView, Share, Text, View } from "react-native";
+import { useEffect } from "react";
 import * as WebBrowser from "expo-web-browser";
 import { router } from "expo-router";
 import { authorizeTransaction, depositAction, getDepositSetup } from "@/lib/api";
@@ -7,6 +8,8 @@ import { useAsync } from "@/lib/useAsync";
 import { Button, Card, ErrorText, Field, Loading, s } from "@/components/ui";
 import { PinField } from "@/components/pickers";
 import { colors, usd } from "@/lib/theme";
+
+const BIDEX_TOKEN_CONTRACT = "3DZkJb2jCSLkqXBZJvVGohzXg6CNeRq7mMfq2pADzQsZ";
 
 // Mirrors the web deposit maths:
 //  - NGN: user types Naira; USD credited = naira / rate; no fee.
@@ -20,10 +23,50 @@ export default function Deposit() {
   const [formError, setFormError] = useState<string | null>(null);
   const [ngnDetails, setNgnDetails] = useState<Record<string, unknown> | null>(null);
   const [status, setStatus] = useState<string | null>(null);
+  const [walletAddress, setWalletAddress] = useState<string | null>(null);
+  const [walletLoading, setWalletLoading] = useState(false);
+  const [walletError, setWalletError] = useState<string | null>(null);
 
   const currencies = (data?.rates ?? []).filter((r) => r.deposit_enabled);
+  const isCrypto = currency === "BIDEX" || currency === "USDT";
   const selected = currencies.find((c) => c.code === currency) ?? currencies[0];
   const isNgn = selected?.code === "NGN";
+
+  useEffect(() => {
+    if (!isCrypto) return;
+    let active = true;
+    setWalletLoading(true);
+    setWalletError(null);
+    depositAction<{ address: string | null; error?: string }>("wallet", {})
+      .then((result) => {
+        if (!active) return;
+        setWalletAddress(result.address ?? null);
+        if (!result.address) setWalletError(result.error ?? "Wallet address unavailable.");
+      })
+      .catch((e) => {
+        if (active) setWalletError(e instanceof Error ? e.message : String(e));
+      })
+      .finally(() => { if (active) setWalletLoading(false); });
+    return () => { active = false; };
+  }, [isCrypto]);
+
+  useEffect(() => {
+    if (!isCrypto || !walletAddress) return;
+    let active = true;
+    let running = false;
+    const sync = async () => {
+      if (running) return;
+      running = true;
+      try {
+        if (active) await depositAction("sync_crypto", {});
+      } catch {
+        // Retry on the next check; the server verifies deposits before crediting.
+      } finally { running = false; }
+    };
+    void sync();
+    const timer = setInterval(() => { void sync(); }, 5000);
+    return () => { active = false; clearInterval(timer); };
+  }, [isCrypto, walletAddress]);
   const rate = Number(selected?.deposit_rate) > 0 ? Number(selected?.deposit_rate) : 1;
   const n = Number(value);
   const valid = Number.isFinite(n) && n > 0;
