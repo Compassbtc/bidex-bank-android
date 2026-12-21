@@ -5,6 +5,7 @@ import { useAsync } from "@/lib/useAsync";
 import { Button, Card, ErrorText, Field, Loading, s } from "@/components/ui";
 import { colors, usd } from "@/lib/theme";
 import { PinField } from "@/components/pickers";
+import { createNativePaymentAuthorization, isNativePaymentEnabled } from "@/lib/native-payment";
 
 const TERMS = [
   { days: 90, label: "3 months" },
@@ -28,6 +29,10 @@ export default function Invest() {
   const [formError, setFormError] = useState<string | null>(null);
   const [withdrawId, setWithdrawId] = useState<string | null>(null);
   const [withdrawPin, setWithdrawPin] = useState("");
+  const [biometricEnabled, setBiometricEnabled] = useState(false);
+  const [biometricReady, setBiometricReady] = useState(false);
+  const [usePin, setUsePin] = useState(false);
+  const [withdrawUsePin, setWithdrawUsePin] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -70,7 +75,7 @@ export default function Invest() {
     }
     setBusy(true);
     try {
-      await nativeAction("investment.create", { amount: value, term_days: term, pin });
+      if (biometricEnabled && !usePin) {\n        try {\n          const authorizationId = await createNativePaymentAuthorization("investment", { amount: value, term_days: term });\n          await nativeAction("investment.create-biometric", { amount: value, term_days: term, authorizationId });\n        } catch (e) {\n          if (e instanceof Error && e.message === "USE_PIN_INSTEAD") { setUsePin(true); setFormError("Enter your transaction PIN to continue."); return; }\n          throw e;\n        }\n      } else {\n        await nativeAction("investment.create", { amount: value, term_days: term, pin });\n      }
       setAmount("");
       setPin("");
       Alert.alert("Investment created", `${usd(value)} locked for ${term} days.`);
@@ -90,7 +95,7 @@ export default function Invest() {
     setBusy(true);
     setFormError(null);
     try {
-      await nativeAction("investment.withdraw", { investment_id: investment.id, pin: withdrawPin });
+      if (biometricEnabled && !withdrawUsePin) {\n        try {\n          const authorizationId = await createNativePaymentAuthorization("investment", { investment_id: investment.id, action: "withdraw" });\n          await nativeAction("investment.withdraw-biometric", { investment_id: investment.id, authorizationId });\n        } catch (e) {\n          if (e instanceof Error && e.message === "USE_PIN_INSTEAD") { setWithdrawUsePin(true); setFormError("Enter your transaction PIN to continue."); return; }\n          throw e;\n        }\n      } else {\n        await nativeAction("investment.withdraw", { investment_id: investment.id, pin: withdrawPin });\n      }
       setWithdrawId(null);
       setWithdrawPin("");
       Alert.alert("Investment paid", `${usd(investment.total_return)} has been returned to your USD balance.`);
@@ -145,7 +150,7 @@ export default function Invest() {
               <Text style={s.muted}>Estimated maturity value: {usd(estimatedReturn)}</Text>
             </View>
           ) : <Text style={s.muted}>Minimum investment: $100.</Text>}
-          <PinField value={pin} onChange={setPin} />
+          {(!biometricEnabled || usePin) && <PinField value={pin} onChange={setPin} />}\n          {biometricEnabled && !usePin && <Text style={s.muted}>Fingerprint verification will open when you invest. You can choose Use PIN instead.</Text>}\n          {biometricEnabled && usePin && <Pressable onPress={() => { setUsePin(false); setPin(""); setFormError(null); }}><Text style={{ color: colors.primary, fontWeight: "700" }}>Use fingerprint instead</Text></Pressable>}
           <ErrorText>{formError}</ErrorText>
           <Button title={busy ? "Processing..." : "Lock investment"} onPress={submit} loading={busy} disabled={busy || !validAmount || pin.length !== 4} />
           <Text style={s.muted}>Your PIN is checked by BIDEX. Fingerprint/face verification is also requested before the transaction is sent.</Text>
@@ -172,7 +177,7 @@ export default function Invest() {
   );
 }
 
-function InvestmentCard({ investment, withdrawId, setWithdrawId, withdrawPin, setWithdrawPin, busy, onWithdraw }: {
+function InvestmentCard({ investment, withdrawId, setWithdrawId, withdrawPin, setWithdrawPin, busy, biometricEnabled, usePin, setUsePin, onWithdraw }: {
   investment: Investment;
   withdrawId: string | null;
   setWithdrawId: (id: string | null) => void;
