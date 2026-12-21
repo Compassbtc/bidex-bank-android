@@ -4,10 +4,8 @@ import { useEffect } from "react";
 import * as WebBrowser from "expo-web-browser";
 import { router } from "expo-router";
 import { depositAction, getDepositSetup } from "@/lib/api";
-import { createNativePaymentAuthorization, isNativePaymentEnabled } from "@/lib/native-payment";
 import { useAsync } from "@/lib/useAsync";
 import { Button, Card, ErrorText, Field, Loading, s } from "@/components/ui";
-import { PinField } from "@/components/pickers";
 import { colors, usd } from "@/lib/theme";
 
 const BIDEX_TOKEN_CONTRACT = "3DZkJb2jCSLkqXBZJvVGohzXg6CNeRq7mMfq2pADzQsZ";
@@ -19,10 +17,6 @@ export default function Deposit() {
   const { data, error, loading } = useAsync(getDepositSetup);
   const [currency, setCurrency] = useState<string | null>(null);
   const [value, setValue] = useState("");
-  const [pin, setPin] = useState("");
-  const [biometricEnabled, setBiometricEnabled] = useState(false);
-  const [biometricReady, setBiometricReady] = useState(false);
-  const [usePin, setUsePin] = useState(false);
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [ngnDetails, setNgnDetails] = useState<Record<string, unknown> | null>(null);
@@ -31,7 +25,6 @@ export default function Deposit() {
   const [walletLoading, setWalletLoading] = useState(false);
   const [walletError, setWalletError] = useState<string | null>(null);
 
-  useEffect(() => { isNativePaymentEnabled().then(setBiometricEnabled).catch(() => setBiometricEnabled(false)).finally(() => setBiometricReady(true)); }, []);
 
   const currencies = (data?.rates ?? []).filter((r) => r.deposit_enabled);
   const isCrypto = currency === "BIDEX" || currency === "USDT";
@@ -87,25 +80,8 @@ export default function Deposit() {
     if (!selected) return;
     setBusy(true); setFormError(null); setStatus(null);
     try {
-      let txRef: string;
-      if (biometricEnabled && !usePin) {
-        try {
-          const meta = { channel: "all", pay_currency: selected.code, pay_amount: quote.pay, payment_usd: quote.creditUsd };
-          const authorizationId = await createNativePaymentAuthorization("deposit_request", { amount: quote.creditUsd, method: "Bidex App", meta });
-          const result = await depositAction<{ txRef: string }>("create_request", { amount: quote.creditUsd, currency: selected.code, pay_amount: quote.pay, authorizationId });
-          txRef = result.txRef;
-        } catch (e) {
-          if (e instanceof Error && e.message === "USE_PIN_INSTEAD") {
-            setUsePin(true);
-            setFormError("Enter your transaction PIN to continue.");
-            return;
-          }
-          throw e;
-        }
-      } else {
-        const result = await depositAction<{ txRef: string }>("create_request", { amount: quote.creditUsd, currency: selected.code, pay_amount: quote.pay, pin });
-        txRef = result.txRef;
-      }
+      const result = await depositAction<{ txRef: string }>("create_request", { amount: quote.creditUsd, currency: selected.code, pay_amount: quote.pay });
+      const txRef = result.txRef;
       if (isNgn) {
         setNgnDetails(await depositAction("start_ngn_transfer", { txRef, amount: quote.pay }));
         setStatus("Transfer the exact amount below. Your balance updates once the payment is confirmed.");
@@ -175,11 +151,8 @@ export default function Deposit() {
         {quote.fee > 0 && <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}><Text style={[s.muted, { flex: 1, flexShrink: 1 }]}>Fee</Text><Text style={[s.label, { flexShrink: 0, textAlign: "right" }]}>{usd(quote.fee)}</Text></View>}
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}><Text style={[s.muted, { flex: 1, flexShrink: 1 }]}>You pay</Text><Text style={[s.label, { flexShrink: 0, textAlign: "right" }]}>{selected?.symbol ?? ""}{quote.pay.toLocaleString("en-US", { maximumFractionDigits: 2 })} {selected?.code}</Text></View>
       </Card>}
-      {(!biometricEnabled || usePin) && <PinField value={pin} onChange={setPin} />}
-      {biometricEnabled && !usePin && <Text style={s.muted}>Fingerprint verification will open when you proceed. You can choose Use PIN instead.</Text>}
-      {biometricEnabled && usePin && <Pressable onPress={() => { setUsePin(false); setPin(""); setFormError(null); }}><Text style={{ color: colors.primary, fontWeight: "700" }}>Use fingerprint instead</Text></Pressable>}
       <ErrorText>{formError}</ErrorText>
-      <Button title="Proceed to payment" onPress={start} loading={busy} disabled={!biometricReady || !valid || !selected || ((!biometricEnabled || usePin) && pin.length !== 4)} />
+      <Button title="Proceed to payment" onPress={start} loading={busy} disabled={!valid || !selected} />
       {status && <Text style={{ color: colors.text }}>{status}</Text>}
       {ngnDetails && <Card style={{ padding: 18, gap: 14 }}>
         {Object.entries(ngnDetails)
