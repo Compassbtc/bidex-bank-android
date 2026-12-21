@@ -25,7 +25,7 @@ export default function SignIn() {
     else if (!fingerprintEnabled) {
       Alert.alert("Enable fingerprint login?", "Use your fingerprint or face to sign in faster next time.", [
         { text: "Not now", style: "cancel" },
-        { text: "Enable", onPress: async () => { try { await enableBiometricLogin(); setFingerprintEnabled(true); } catch (e) { Alert.alert("Fingerprint setup", e instanceof Error ? e.message : String(e)); } } },
+        { text: "Enable", onPress: async () => { try { await enableBiometricLogin(email.trim(), password); setFingerprintEnabled(true); } catch (e) { Alert.alert("Fingerprint setup", e instanceof Error ? e.message : String(e)); } } },
       ]);
     }
     setBusy(false);
