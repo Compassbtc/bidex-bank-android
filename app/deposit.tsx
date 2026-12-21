@@ -31,7 +31,7 @@ export default function Deposit() {
   const [checkingCheckout, setCheckingCheckout] = useState(false);
 
 
-  const currencies = (data?.rates ?? []).filter((r) => r.deposit_enabled);
+  const currencies = (data?.rates ?? []).filter((r) => r.deposit_enabled && r.code !== "USDT");
   const isCrypto = activeTab === "crypto";
   const selected = currencies.find((c) => c.code === currency) ?? currencies[0];
   const isNgn = selected?.code === "NGN";
