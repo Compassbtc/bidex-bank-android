@@ -89,7 +89,7 @@ export default function Betting() {
     return (
       <View style={[s.screen, { flex: 1 }]}
       >
-        <Chips options={[{ value: "fund", label: "Fund account" }, { value: "livescore", label: "Livescore" }]} value={tab} onChange={setTab} />
+        <View style={{ flexDirection: "row", height: 40, borderRadius: 9, backgroundColor: colors.accent, padding: 4, gap: 4 }}><Pressable onPress={() => setTab("fund")} style={{ flex: 1, borderRadius: 7, backgroundColor: tab === "fund" ? "#14532D" : "transparent", alignItems: "center", justifyContent: "center" }}><Text style={{ color: tab === "fund" ? "#fff" : colors.primary, fontSize: 14, fontWeight: "700" }}>BETTING</Text></Pressable><Pressable onPress={() => setTab("livescore")} style={{ flex: 1, borderRadius: 7, backgroundColor: tab === "livescore" ? "#14532D" : "transparent", alignItems: "center", justifyContent: "center" }}><Text style={{ color: tab === "livescore" ? "#fff" : colors.primary, fontSize: 14, fontWeight: "700" }}>LIVESCORE</Text></Pressable></View>
         <FootballLivescore />
       </View>
     );
@@ -97,7 +97,7 @@ export default function Betting() {
 
   return (
     <ScrollView contentContainerStyle={s.screen} keyboardShouldPersistTaps="handled">
-      <Chips options={[{ value: "fund", label: "Fund account" }, { value: "livescore", label: "Livescore" }]} value={tab} onChange={setTab} />
+      <View style={{ flexDirection: "row", height: 40, borderRadius: 9, backgroundColor: colors.accent, padding: 4, gap: 4 }}><Pressable onPress={() => setTab("fund")} style={{ flex: 1, borderRadius: 7, backgroundColor: tab === "fund" ? "#14532D" : "transparent", alignItems: "center", justifyContent: "center" }}><Text style={{ color: tab === "fund" ? "#fff" : colors.primary, fontSize: 14, fontWeight: "700" }}>BETTING</Text></Pressable><Pressable onPress={() => setTab("livescore")} style={{ flex: 1, borderRadius: 7, backgroundColor: tab === "livescore" ? "#14532D" : "transparent", alignItems: "center", justifyContent: "center" }}><Text style={{ color: tab === "livescore" ? "#fff" : colors.primary, fontSize: 14, fontWeight: "700" }}>LIVESCORE</Text></Pressable></View>
       {tab === "fund" ? (
         <>
           <ErrorText>{billers.data?.error ?? billers.error}</ErrorText>
