@@ -73,7 +73,7 @@ function FingerprintSetting() {
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
         <View style={{ flex: 1, gap: 4 }}>
           <Text style={s.h2}>Fingerprint payments</Text>
-          <Text style={s.muted}>Use your fingerprint to unlock BIDEX and approve payments. You can choose Use PIN instead when paying.</Text>
+          <Text style={s.muted}>Use your fingerprint to login and approve payments. Pin is an alternative when paying.</Text>
           <Text style={{ color: enabled ? "#16A34A" : "#777", fontSize: 12, fontWeight: "600" }}>{ready ? (enabled ? "ON" : "OFF") : "Loading..."}</Text>
         </View>
         <Switch value={enabled} onValueChange={toggle} disabled={!ready || busy} accessibilityLabel="Fingerprint payments" />
