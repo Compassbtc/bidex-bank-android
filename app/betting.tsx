@@ -3,7 +3,8 @@ import { Alert, Pressable, ScrollView, Text, View } from "react-native";
 import { nativeAction, uuid } from "@/lib/api";
 import { useAsync } from "@/lib/useAsync";
 import { Button, Card, ErrorText, Field, s } from "@/components/ui";
-import { Empty, PinField, Select } from "@/components/pickers";
+import { Empty, Select } from "@/components/pickers";
+import PaymentAuthorizationModal from "@/components/PaymentAuthorizationModal";
 import { colors, usd } from "@/lib/theme";
 import { createNativePaymentAuthorization, isNativePaymentEnabled } from "@/lib/native-payment";
 import FootballLivescore from "@/components/FootballLivescore";
@@ -25,6 +26,7 @@ export default function Betting() {
   const [biometricEnabled, setBiometricEnabled] = useState(false);
   const [biometricReady, setBiometricReady] = useState(false);
   const [usePin, setUsePin] = useState(false);
+  const [authorizationOpen, setAuthorizationOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -79,6 +81,7 @@ export default function Betting() {
         });
       }
       if (r.error && r.status === "failed") throw new Error(r.error);
+      setAuthorizationOpen(false);
       Alert.alert(r.status === "completed" ? "Account funded" : "Payment processing", r.error ?? `₦${ngn.toLocaleString()} to ${quote.accountName} (${quote.billerName}) is ${r.status}.`);
       setQuote(null); setPin(""); setUsePin(false); setAmount(""); setTab("fund");
     } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
@@ -111,11 +114,9 @@ export default function Betting() {
                 <View style={s.row}><Text style={s.muted}>Account name</Text><Text style={s.label}>{quote.accountName}</Text></View>
                 <View style={s.row}><Text style={s.muted}>You pay</Text><Text style={s.h2}>{usd(quote.usd)}</Text></View>
               </Card>
-              {(!biometricEnabled || usePin) && <PinField value={pin} onChange={setPin} />}
-              {biometricEnabled && !usePin && <Text style={s.muted}>Fingerprint verification will open when you pay. You can choose Use PIN instead.</Text>}
-              {biometricEnabled && usePin && <Pressable onPress={() => { setUsePin(false); setPin(""); setError(null); }}><Text style={{ color: colors.primary, fontWeight: "700" }}>Use fingerprint instead</Text></Pressable>}
               <ErrorText>{error}</ErrorText>
-              <Button title="Pay" onPress={pay} loading={busy} disabled={!biometricReady || ((!biometricEnabled || usePin) && pin.length !== 4)} />
+              <Button title="Pay" onPress={() => { setError(null); setAuthorizationOpen(true); }} disabled={!biometricReady} />
+              <PaymentAuthorizationModal visible={authorizationOpen} biometricEnabled={biometricEnabled} usePin={usePin} busy={busy} pin={pin} onPinChange={setPin} onBiometric={pay} onConfirmPin={pay} onUsePin={() => setUsePin(true)} onBackToBiometrics={() => { setUsePin(false); setPin(""); setError(null); }} onClose={() => { setAuthorizationOpen(false); setUsePin(false); setPin(""); setError(null); }} error={error} title="Authorize betting payment" />
             </>
           ) : (
             <>
