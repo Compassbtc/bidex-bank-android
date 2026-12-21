@@ -95,3 +95,9 @@ export async function createNativePaymentAuthorization(
   await authorizeNativePayment(data);
   return data;
 }
+
+export async function isNativePaymentEnabled(): Promise<boolean> {
+  const { data, error } = await supabase.from("profiles").select("biometrics_enabled").single();
+  if (error) throw error;
+  return data?.biometrics_enabled === true;
+}
