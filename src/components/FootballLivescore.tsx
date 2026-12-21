@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, FlatList, Image, Pressable, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, FlatList, Image, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { colors } from "@/lib/theme";
 import { s } from "@/components/ui";
 
@@ -175,7 +175,7 @@ export default function FootballLivescore() {
 
   if (selected) {
     return (
-      <View style={{ gap: 14 }}>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 14, paddingBottom: 28 }} keyboardShouldPersistTaps="handled">
         <Pressable onPress={() => setSelected(null)}><Text style={{ color: colors.primary, fontWeight: "700" }}>‹  Back to Livescore</Text></Pressable>
         <View style={card}>
           <Text style={label}>{selected.status_text || selected.status || "Match centre"}</Text>
@@ -199,12 +199,12 @@ export default function FootballLivescore() {
             <View style={s.row}><Text style={{ color: colors.muted, flex: 1 }}>{r.label}</Text><Text style={{ color: colors.text, fontWeight: "600", flex: 1, textAlign: "right" }}>{r.value}</Text></View>
           </View>
         )) : (!detailLoading && !detailError ? <Text style={s.muted}>Match statistics and events have not been published yet.</Text> : null)}
-      </View>
+      </ScrollView>
     );
   }
 
   return (
-    <View style={{ gap: 14 }}>
+    <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 14, paddingBottom: 28 }} keyboardShouldPersistTaps="handled">
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 }}>
         <Pressable onPress={() => setSearchOpen((v) => !v)} style={{ height: 34, paddingHorizontal: 12, borderRadius: 8, borderWidth: 1, borderColor: colors.border, justifyContent: "center" }}>
           <Text style={{ color: colors.text, fontSize: 11, fontWeight: "700" }}>⌕  SEARCH</Text>
@@ -224,7 +224,7 @@ export default function FootballLivescore() {
                   {m.home_logo ? <Image source={{ uri: m.home_logo }} style={{ width: 26, height: 26 }} resizeMode="contain" /> : null}
                   <Text style={{ color: colors.text, fontSize: 12, fontWeight: "600", textAlign: "center" }}>{m.home || "Home"}</Text>
                 </View>
-                <Text style={{ color: colors.text, fontSize: 16, fontWeight: "700", fontVariant: ["tabular-nums"] }}>{m.home_score ?? "–"}  :  {m.away_score ?? "–"}</Text>
+                <Text style={{ color: colors.text, fontSize: 16, fontWeight: "700", fontVariant: ["tabular-nums"], minWidth: 76, flexShrink: 0, textAlign: "center" }}>{m.home_score ?? "–"}  :  {m.away_score ?? "–"}</Text>
                 <View style={{ flex: 1, alignItems: "center", gap: 3 }}>
                   {m.away_logo ? <Image source={{ uri: m.away_logo }} style={{ width: 26, height: 26 }} resizeMode="contain" /> : null}
                   <Text style={{ color: colors.text, fontSize: 12, fontWeight: "600", textAlign: "center" }}>{m.away || "Away"}</Text>
