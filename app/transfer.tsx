@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { Alert, Pressable, ScrollView, Switch, Text, View } from "react-native";
 import { router } from "expo-router";
 import { nativeAction } from "@/lib/api";
-import { supabase } from "@/lib/supabase";
 import { createNativePaymentAuthorization, isNativePaymentEnabled } from "@/lib/native-payment";
 import { useAsync } from "@/lib/useAsync";
 import { Button, Card, ErrorText, Field, s } from "@/components/ui";
