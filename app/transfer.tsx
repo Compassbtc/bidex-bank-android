@@ -6,7 +6,7 @@ import { createNativePaymentAuthorization, isNativePaymentEnabled } from "@/lib/
 import { useAsync } from "@/lib/useAsync";
 import { Button, Card, ErrorText, Field, s } from "@/components/ui";
 import { colors, usd } from "@/lib/theme";
-import { PinField } from "@/components/pickers";
+import PaymentAuthorizationModal from "@/components/PaymentAuthorizationModal";
 
 type Recipient = { id: string; recipient_email: string; label: string | null };
 
@@ -20,6 +20,7 @@ export default function Transfer() {
   const [biometricEnabled, setBiometricEnabled] = useState(false);
   const [biometricReady, setBiometricReady] = useState(false);
   const [usePin, setUsePin] = useState(false);
+  const [authorizationOpen, setAuthorizationOpen] = useState(false);
 
   useEffect(() => { isNativePaymentEnabled().then(setBiometricEnabled).catch(() => setBiometricEnabled(false)).finally(() => setBiometricReady(true)); }, []);
   const [save, setSave] = useState(false);
@@ -45,6 +46,7 @@ export default function Transfer() {
       } else {
         await nativeAction("transfer.internal", { email: email.trim(), amount: Number(amount), pin, note, saveRecipient: save });
       }
+      setAuthorizationOpen(false);
       Alert.alert("Sent", `${usd(amount)} sent to ${email.trim()}.`, [{ text: "Done", onPress: () => router.back() }]);
     } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
     finally { setBusy(false); }
@@ -67,12 +69,10 @@ export default function Transfer() {
       <Field label="Recipient's BIDEX email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" />
       <Field label="Amount (USD)" value={amount} onChangeText={setAmount} keyboardType="decimal-pad" />
       <Field label="Note (optional)" value={note} onChangeText={setNote} maxLength={240} />
-      {(!biometricEnabled || usePin) && <PinField value={pin} onChange={setPin} />}
-      {biometricEnabled && !usePin && <Text style={s.muted}>Fingerprint verification will open when you send. You can choose Use PIN instead.</Text>}
-      {biometricEnabled && usePin && <Pressable onPress={() => { setUsePin(false); setPin(""); setError(null); }}><Text style={{ color: colors.primary, fontWeight: "700" }}>Use fingerprint instead</Text></Pressable>}
       <View style={s.row}><Text style={s.label}>Save this recipient</Text><Switch value={save} onValueChange={setSave} trackColor={{ true: colors.primary }} /></View>
       <ErrorText>{error}</ErrorText>
-      <Button title="Send money" onPress={send} loading={busy} disabled={!biometricReady || !email || !(Number(amount) > 0) || ((!biometricEnabled || usePin) && pin.length !== 4)} />
+      <Button title="Send money" onPress={() => { setError(null); setAuthorizationOpen(true); }} disabled={!biometricReady || !email || !(Number(amount) > 0)} />
+      <PaymentAuthorizationModal visible={authorizationOpen} biometricEnabled={biometricEnabled} usePin={usePin} busy={busy} pin={pin} onPinChange={setPin} onBiometric={send} onConfirmPin={send} onUsePin={() => setUsePin(true)} onBackToBiometrics={() => { setUsePin(false); setPin(""); setError(null); }} onClose={() => { setAuthorizationOpen(false); setUsePin(false); setPin(""); setError(null); }} error={error} title="Authorize transfer" />
     </ScrollView>
   );
 }
