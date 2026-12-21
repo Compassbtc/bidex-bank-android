@@ -174,6 +174,7 @@ export default function Deposit() {
       <ErrorText>{error}</ErrorText>
       <Text style={s.h2}>DEPOSIT</Text>
       <Text style={s.muted}>Fund your USD balance, with fiat and crypto.</Text>
+      <View style={{ transform: [{ translateY: 8 }] }}>
       <View style={{ flexDirection: "row", gap: 8, marginTop: 12, marginBottom: 8 }}>
         <Pressable onPress={() => setActiveTab("fiat")} style={{ flex: 1, minHeight: 40, alignItems: "center", justifyContent: "center", borderRadius: 8, backgroundColor: colors.primary, borderWidth: 1, borderColor: colors.primary }}>
           <Text style={{ color: "#fff", fontWeight: "700", fontSize: 12 }}>BANK DEPOSIT</Text>
@@ -198,6 +199,7 @@ export default function Deposit() {
       <ErrorText>{formError}</ErrorText>
       <View style={{ transform: [{ translateY: 8 }] }}>
         <Button title="Proceed to payment" onPress={start} loading={busy} disabled={!valid || !selected} />
+      </View>
       </View>
       {status && <Text style={{ color: colors.text }}>{status}</Text>}
       {ngnDetails && <Card style={{ padding: 18, gap: 14 }}>
