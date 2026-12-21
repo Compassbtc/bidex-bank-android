@@ -29,7 +29,7 @@ export async function enableBiometricLogin() {
     if (profileError) throw profileError;
     try {
       await registerNativePaymentDevice();
-      await setLockEnabled(true);
+      await setLockEnabled(true, false);
     } catch (registrationError) {
       await supabase.from("profiles").update({ biometrics_enabled: false }).eq("id", userData.user.id);
       await revokeNativePaymentDevice().catch(() => undefined);
@@ -76,10 +76,12 @@ export async function biometricSupport() {
   return { hardware, enrolled };
 }
 export const isLockEnabled = async () => (await SecureStore.getItemAsync(KEY)) === "on";
-export async function setLockEnabled(on: boolean) {
+export async function setLockEnabled(on: boolean, requireAuthentication = true) {
   if (on) {
-    const r = await LocalAuthentication.authenticateAsync({ promptMessage: "Turn on fingerprint unlock" });
-    if (!r.success) throw new Error("Fingerprint check was cancelled.");
+    if (requireAuthentication) {
+      const r = await LocalAuthentication.authenticateAsync({ promptMessage: "Turn on fingerprint unlock" });
+      if (!r.success) throw new Error("Fingerprint check was cancelled.");
+    }
     await SecureStore.setItemAsync(KEY, "on");
   } else await SecureStore.deleteItemAsync(KEY);
 }
