@@ -196,7 +196,9 @@ export default function Deposit() {
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}><Text style={[s.muted, { flex: 1, flexShrink: 1 }]}>You pay</Text><Text style={[s.label, { flexShrink: 0, textAlign: "right" }]}>{selected?.symbol ?? ""}{quote.pay.toLocaleString("en-US", { maximumFractionDigits: 2 })} {selected?.code}</Text></View>
       </Card>}
       <ErrorText>{formError}</ErrorText>
-      <Button title="Proceed to payment" onPress={start} loading={busy} disabled={!valid || !selected} />
+      <View style={{ transform: [{ translateY: 8 }] }}>
+        <Button title="Proceed to payment" onPress={start} loading={busy} disabled={!valid || !selected} />
+      </View>
       {status && <Text style={{ color: colors.text }}>{status}</Text>}
       {ngnDetails && <Card style={{ padding: 18, gap: 14 }}>
         {Object.entries(ngnDetails)
