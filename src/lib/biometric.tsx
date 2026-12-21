@@ -3,6 +3,7 @@ import { AppState, Text, View } from "react-native";
 import * as LocalAuthentication from "expo-local-authentication";
 import * as SecureStore from "expo-secure-store";
 import { supabase } from "./supabase";
+import { registerNativePaymentDevice, deleteNativePaymentKey, revokeNativePaymentDevice } from "./native-payment";
 import type { Session } from "@supabase/supabase-js";
 
 const LOGIN_ENABLED_KEY = "bidex.biometric-login-enabled";
@@ -20,7 +21,26 @@ export async function enableBiometricLogin() {
   const { data } = await supabase.auth.getSession();
   if (!data.session) throw new Error("Please sign in first.");
   await SecureStore.setItemAsync(LOGIN_SESSION_KEY, JSON.stringify({ access_token: data.session.access_token, refresh_token: data.session.refresh_token }));
-  await SecureStore.setItemAsync(LOGIN_ENABLED_KEY, "on");
+  try {
+    const { data: userData, error: userError } = await supabase.auth.getUser();
+    if (userError || !userData.user) throw new Error("Please sign in again.");
+    const { error: profileError } = await supabase.from("profiles")
+      .update({ biometrics_enabled: true }).eq("id", userData.user.id);
+    if (profileError) throw profileError;
+    try {
+      await registerNativePaymentDevice();
+      await setLockEnabled(true);
+    } catch (registrationError) {
+      await supabase.from("profiles").update({ biometrics_enabled: false }).eq("id", userData.user.id);
+      await revokeNativePaymentDevice().catch(() => undefined);
+      await deleteNativePaymentKey().catch(() => undefined);
+      throw registrationError;
+    }
+    await SecureStore.setItemAsync(LOGIN_ENABLED_KEY, "on");
+  } catch (error) {
+    await SecureStore.deleteItemAsync(LOGIN_SESSION_KEY);
+    throw error;
+  }
 }
 
 export async function biometricLogin() {
