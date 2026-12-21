@@ -24,7 +24,7 @@ export function Chips({ options, value, onChange }: { options: Option[]; value: 
 }
 
 /** Tappable field that opens a searchable list, for long lists (banks, plans, services). */
-export function Select({ label, options, value, onChange, placeholder = "Choose…", loading }: { label: string; options: Option[]; value: string; onChange: (v: string) => void; placeholder?: string; loading?: boolean }) {
+export function Select({ label, options, value, onChange, placeholder = "Choose…", loading, modalTopOffset = 0 }: { label: string; options: Option[]; value: string; onChange: (v: string) => void; placeholder?: string; loading?: boolean; modalTopOffset?: number }) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const current = options.find((o) => o.value === value);
@@ -41,7 +41,7 @@ export function Select({ label, options, value, onChange, placeholder = "Choose�
         </Text>
       </Pressable>
       <Modal visible={open} animationType="slide" onRequestClose={() => setOpen(false)}>
-        <SafeAreaView style={{ flex: 1, padding: 16, gap: 12, backgroundColor: colors.background }}>
+        <SafeAreaView style={{ flex: 1, padding: 16, paddingTop: 16 + modalTopOffset, gap: 12, backgroundColor: colors.background }}>
           <View style={s.row}>
             <Text style={s.h2}>{label}</Text>
             <Pressable onPress={() => setOpen(false)} hitSlop={12}><Text style={{ color: colors.primary, fontWeight: "600" }}>Close</Text></Pressable>
