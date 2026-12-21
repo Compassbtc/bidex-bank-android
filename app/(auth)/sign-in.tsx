@@ -35,7 +35,7 @@ export default function SignIn() {
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView contentContainerStyle={[s.screen, { justifyContent: "center", transform: [{ translateY: -16 }] }]} keyboardShouldPersistTaps="handled">
-          <Text style={[s.h1, { color: colors.primary }]}>BIDEX</Text>
+          <Text style={[s.h1, { color: colors.primary }]}>BIDEX APP</Text>
           <Text style={s.h2}>Sign in to your account</Text>
           <Field label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" />
           <View style={{ position: "relative", justifyContent: "center" }}>
