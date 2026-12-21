@@ -30,6 +30,12 @@ export default function Betting() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (billerId || !billers.data?.billers?.length) return;
+    const sportyBet = billers.data.billers.find((b) => /sporty\s*bet/i.test(b.biller_name));
+    if (sportyBet) setBillerId(sportyBet.biller_id);
+  }, [billers.data?.billers, billerId]);
+
   useEffect(() => { isNativePaymentEnabled().then(setBiometricEnabled).catch(() => setBiometricEnabled(false)).finally(() => setBiometricReady(true)); }, []);
 
   const items = useAsync(async () => (billerId ? (await nativeAction<{ items: Item[] }>("betting.items", { billerId })).items : []), [billerId]);
