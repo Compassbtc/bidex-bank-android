@@ -42,8 +42,8 @@ export default function Home() {
         </View>
         <View style={{ flexDirection: "row", gap: 12 }}>
           <Button title="Deposit" onPress={() => router.push("/deposit")} style={{ flex: 1 }} />
-          <Button title="Send" variant="outline" onPress={() => router.push("/transfer")} style={{ flex: 1 }} />
           <Button title="Withdraw" variant="outline" onPress={() => router.push("/withdraw")} style={{ flex: 1 }} />
+          <Button title="Send" variant="outline" onPress={() => router.push("/transfer")} style={{ flex: 1 }} />
         </View>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
           {SERVICES.map((x) => (
