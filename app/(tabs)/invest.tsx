@@ -75,7 +75,17 @@ export default function Invest() {
     }
     setBusy(true);
     try {
-      if (biometricEnabled && !usePin) {\n        try {\n          const authorizationId = await createNativePaymentAuthorization("investment", { amount: value, term_days: term });\n          await nativeAction("investment.create-biometric", { amount: value, term_days: term, authorizationId });\n        } catch (e) {\n          if (e instanceof Error && e.message === "USE_PIN_INSTEAD") { setUsePin(true); setFormError("Enter your transaction PIN to continue."); return; }\n          throw e;\n        }\n      } else {\n        await nativeAction("investment.create", { amount: value, term_days: term, pin });\n      }
+      if (biometricEnabled && !usePin) {
+        try {
+          const authorizationId = await createNativePaymentAuthorization("investment", { amount: value, term_days: term });
+          await nativeAction("investment.create-biometric", { amount: value, term_days: term, authorizationId });
+        } catch (e) {
+          if (e instanceof Error && e.message === "USE_PIN_INSTEAD") { setUsePin(true); setFormError("Enter your transaction PIN to continue."); return; }
+          throw e;
+        }
+      } else {
+        await nativeAction("investment.create", { amount: value, term_days: term, pin });
+      }
       setAmount("");
       setPin("");
       Alert.alert("Investment created", `${usd(value)} locked for ${term} days.`);
@@ -95,7 +105,17 @@ export default function Invest() {
     setBusy(true);
     setFormError(null);
     try {
-      if (biometricEnabled && !withdrawUsePin) {\n        try {\n          const authorizationId = await createNativePaymentAuthorization("investment", { investment_id: investment.id, action: "withdraw" });\n          await nativeAction("investment.withdraw-biometric", { investment_id: investment.id, authorizationId });\n        } catch (e) {\n          if (e instanceof Error && e.message === "USE_PIN_INSTEAD") { setWithdrawUsePin(true); setFormError("Enter your transaction PIN to continue."); return; }\n          throw e;\n        }\n      } else {\n        await nativeAction("investment.withdraw", { investment_id: investment.id, pin: withdrawPin });\n      }
+      if (biometricEnabled && !withdrawUsePin) {
+        try {
+          const authorizationId = await createNativePaymentAuthorization("investment", { investment_id: investment.id, action: "withdraw" });
+          await nativeAction("investment.withdraw-biometric", { investment_id: investment.id, authorizationId });
+        } catch (e) {
+          if (e instanceof Error && e.message === "USE_PIN_INSTEAD") { setWithdrawUsePin(true); setFormError("Enter your transaction PIN to continue."); return; }
+          throw e;
+        }
+      } else {
+        await nativeAction("investment.withdraw", { investment_id: investment.id, pin: withdrawPin });
+      }
       setWithdrawId(null);
       setWithdrawPin("");
       Alert.alert("Investment paid", `${usd(investment.total_return)} has been returned to your USD balance.`);
@@ -150,7 +170,9 @@ export default function Invest() {
               <Text style={s.muted}>Estimated maturity value: {usd(estimatedReturn)}</Text>
             </View>
           ) : <Text style={s.muted}>Minimum investment: $100.</Text>}
-          {(!biometricEnabled || usePin) && <PinField value={pin} onChange={setPin} />}\n          {biometricEnabled && !usePin && <Text style={s.muted}>Fingerprint verification will open when you invest. You can choose Use PIN instead.</Text>}\n          {biometricEnabled && usePin && <Pressable onPress={() => { setUsePin(false); setPin(""); setFormError(null); }}><Text style={{ color: colors.primary, fontWeight: "700" }}>Use fingerprint instead</Text></Pressable>}
+          {(!biometricEnabled || usePin) && <PinField value={pin} onChange={setPin} />}
+          {biometricEnabled && !usePin && <Text style={s.muted}>Fingerprint verification will open when you invest. You can choose Use PIN instead.</Text>}
+          {biometricEnabled && usePin && <Pressable onPress={() => { setUsePin(false); setPin(""); setFormError(null); }}><Text style={{ color: colors.primary, fontWeight: "700" }}>Use fingerprint instead</Text></Pressable>}
           <ErrorText>{formError}</ErrorText>
           <Button title={busy ? "Processing..." : "Lock investment"} onPress={submit} loading={busy} disabled={busy || !validAmount || pin.length !== 4} />
           <Text style={s.muted}>Your PIN is checked by BIDEX. Fingerprint/face verification is also requested before the transaction is sent.</Text>
