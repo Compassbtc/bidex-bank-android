@@ -93,6 +93,7 @@ export default function FootballLivescore() {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
   const [selected, setSelected] = useState<Match | null>(null);
   const [detail, setDetail] = useState<Record<string, unknown> | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
@@ -134,6 +135,26 @@ export default function FootballLivescore() {
     const q = query.trim().toLowerCase();
     return list.filter((m) => !q || [m.home, m.away, m.league_name, m.country_name].some((x) => String(x ?? "").toLowerCase().includes(q)));
   }, [board, tab, query]);
+
+
+  const groupedItems = useMemo(() => {
+    const groups = new Map<string, Match[]>();
+    for (const match of items) {
+      const name = match.league_name?.trim() || "Other competitions";
+      const group = groups.get(name) ?? [];
+      group.push(match);
+      groups.set(name, group);
+    }
+    const order = (name: string) => {
+      const v = name.toLowerCase();
+      if (/champions league|europa league|conference league|libertadores|afc champions|caf champions/.test(v)) return 0;
+      if (/premier league|la liga|serie a|bundesliga|ligue 1|eredivisie|primeira liga|mls|brasileirao|saudi pro league|nigerian premier|npfl/.test(v)) return 10;
+      if (/championship|segunda|serie b|2 bundesliga|ligue 2/.test(v)) return 20;
+      if (/league one|league two|serie c|3 liga|national league/.test(v)) return 30;
+      return 40;
+    };
+    return [...groups.entries()].sort(([a], [b]) => order(a) - order(b) || a.localeCompare(b));
+  }, [items]);
 
   const detailRows = useMemo(() => {
     if (!detail) return [];
@@ -186,39 +207,36 @@ export default function FootballLivescore() {
     <View style={{ gap: 14 }}>
       <View style={s.row}><Text style={s.h2}>Football scores</Text><Pressable onPress={() => void load(true)}><Text style={{ color: colors.primary, fontWeight: "700" }}>Refresh</Text></Pressable></View>
       <Text style={s.muted}>Live scores and finished matches update automatically every 30 seconds.</Text>
-      <View style={{ flexDirection: "row", gap: 8 }}>
-        {(["live", "finished"] as const).map((v) => <Pressable key={v} onPress={() => setTab(v)} style={{ flex: 1, padding: 11, borderRadius: 10, backgroundColor: tab === v ? colors.primary : colors.accent, alignItems: "center" }}><Text style={{ color: tab === v ? "#fff" : colors.primary, fontWeight: "700" }}>{v === "live" ? "LIVE" : "FINISHED"}</Text></Pressable>)}
+
+      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 }}>
+        <Pressable onPress={() => setSearchOpen((v) => !v)} style={{ height: 34, paddingHorizontal: 12, borderRadius: 8, borderWidth: 1, borderColor: colors.border, justifyContent: "center" }}>
+          <Text style={{ color: colors.text, fontSize: 11, fontWeight: "700" }}>⌕  SEARCH</Text>
+        </Pressable>
+        {(["live", "finished"] as const).map((v) => <Pressable key={v} onPress={() => setTab(v)} style={{ height: 34, minWidth: 82, paddingHorizontal: 14, borderRadius: 8, borderWidth: 1, borderColor: tab === v ? "#14532D" : colors.border, backgroundColor: tab === v ? "#14532D" : "transparent", alignItems: "center", justifyContent: "center" }}><Text style={{ color: tab === v ? "#fff" : colors.muted, fontWeight: "700", fontSize: 11, textTransform: "uppercase" }}>{v}</Text></Pressable>)}
       </View>
-      <TextInput value={query} onChangeText={setQuery} placeholder="Search team or league" placeholderTextColor={colors.muted} style={s.input} />
-      {loading && !board ? <ActivityIndicator color={colors.primary} size="large" /> : null}
-      {error ? <Text style={{ color: colors.danger }}>{error}</Text> : null}
-      {!loading && !error && items.length === 0 ? <Text style={s.muted}>{query.trim() ? "No matches found." : tab === "live" ? "No live matches are being played right now." : "No finished matches are available for today or yesterday."}</Text> : null}
-      <FlatList
-        data={items}
-        keyExtractor={(m, i) => m.slug || [m.time, m.home, m.away, i].join("|")}
-        initialNumToRender={8}
-        maxToRenderPerBatch={8}
-        windowSize={7}
-        removeClippedSubviews
-        renderItem={({ item: m }) => (
-          <Pressable onPress={() => setSelected({ ...m, slug: m.slug || (m.home && m.away ? m.home.toLowerCase().replace(/[^a-z0-9]+/g, "-") + "-vs-" + m.away.toLowerCase().replace(/[^a-z0-9]+/g, "-") : undefined) })} style={[card, { marginBottom: 12 }]}
-          >
-            <Text style={label}>{m.league_name || "Football"}  ·  {m.status_text || m.status || (m.time ? new Date(m.time).toLocaleString() : "Match")}</Text>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-              <View style={{ flex: 1, alignItems: "center", gap: 5 }}>
-                {m.home_logo ? <Image source={{ uri: m.home_logo }} style={{ width: 30, height: 30 }} resizeMode="contain" /> : null}
-                <Text style={{ color: colors.text, fontWeight: "600", textAlign: "center" }}>{m.home}</Text>
+      {searchOpen ? <TextInput value={query} onChangeText={setQuery} placeholder={tab === "live" ? "Search live team or league" : "Search team or league"} placeholderTextColor={colors.muted} style={s.input} /> : null}
+      {!loading && !error && items.length === 0 ? <Text style={[s.muted, { borderWidth: 1, borderColor: colors.border, borderRadius: 10, padding: 16 }]}>{query.trim() ? (tab === "live" ? "No live matches match your search." : "No finished matches match your search.") : tab === "live" ? "No live matches are being played right now." : "No finished matches are available for today or yesterday."}</Text> : null}
+      {groupedItems.map(([league, matches]) => (
+        <View key={league} style={{ paddingVertical: 8 }}>
+          <Text style={{ color: colors.muted, fontSize: 10, fontWeight: "700", letterSpacing: 1.4, textTransform: "uppercase", borderBottomWidth: 1, borderBottomColor: colors.border, paddingBottom: 8, marginBottom: 8 }}>{league}</Text>
+          {matches.map((m, i) => (
+            <Pressable key={m.slug || [m.time, m.home, m.away, i].join("|")} onPress={() => setSelected({ ...m, slug: m.slug || (m.home && m.away ? m.home.toLowerCase().replace(/[^a-z0-9]+/g, "-") + "-vs-" + m.away.toLowerCase().replace(/[^a-z0-9]+/g, "-") : undefined) })} style={{ paddingVertical: 10, gap: 6 }}>
+              <Text style={{ color: colors.muted, fontSize: 11, textAlign: "center" }}>{m.status_text || m.status || (m.time ? new Date(m.time).toLocaleString() : "Match")}</Text>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+                <View style={{ flex: 1, alignItems: "center", gap: 3 }}>
+                  {m.home_logo ? <Image source={{ uri: m.home_logo }} style={{ width: 26, height: 26 }} resizeMode="contain" /> : null}
+                  <Text style={{ color: colors.text, fontSize: 12, fontWeight: "600", textAlign: "center" }}>{m.home || "Home"}</Text>
+                </View>
+                <Text style={{ color: colors.text, fontSize: 16, fontWeight: "700", fontVariant: ["tabular-nums"] }}>{m.home_score ?? "–"}  :  {m.away_score ?? "–"}</Text>
+                <View style={{ flex: 1, alignItems: "center", gap: 3 }}>
+                  {m.away_logo ? <Image source={{ uri: m.away_logo }} style={{ width: 26, height: 26 }} resizeMode="contain" /> : null}
+                  <Text style={{ color: colors.text, fontSize: 12, fontWeight: "600", textAlign: "center" }}>{m.away || "Away"}</Text>
+                </View>
               </View>
-              <Text style={{ color: colors.text, fontSize: 20, fontWeight: "800" }}>{m.home_score ?? "–"} : {m.away_score ?? "–"}</Text>
-              <View style={{ flex: 1, alignItems: "center", gap: 5 }}>
-                {m.away_logo ? <Image source={{ uri: m.away_logo }} style={{ width: 30, height: 30 }} resizeMode="contain" /> : null}
-                <Text style={{ color: colors.text, fontWeight: "600", textAlign: "center" }}>{m.away}</Text>
-              </View>
-            </View>
-            <Text style={{ color: colors.primary, fontWeight: "700", textAlign: "right", fontSize: 12 }}>View match details ›</Text>
-          </Pressable>
-        )}
-      />
+            </Pressable>
+          ))}
+        </View>
+      ))}
       {board?.warning ? <Text style={{ color: colors.muted, fontSize: 11 }}>{board.warning}</Text> : null}
       <Text style={{ color: colors.muted, fontSize: 11, textAlign: "center" }}>Powered by SportScore</Text>
     </View>
