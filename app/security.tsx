@@ -4,6 +4,7 @@ import { supabase } from "@/lib/supabase";
 import { Button, Card, ErrorText, Field, s } from "@/components/ui";
 import { PinField } from "@/components/pickers";
 import { nativeBiometricStatus, registerNativePaymentDevice, revokeNativePaymentDevice, deleteNativePaymentKey } from "@/lib/native-payment";
+import { setLockEnabled } from "@/lib/biometric";
 
 export default function Security() {
   return (
@@ -42,6 +43,7 @@ function FingerprintSetting() {
         if (error) throw error;
         try {
           await registerNativePaymentDevice();
+          await setLockEnabled(true);
         } catch (registrationError) {
           await supabase.from("profiles").update({ biometrics_enabled: false }).eq("id", userData.user.id);
           await deleteNativePaymentKey().catch(() => undefined);
@@ -51,6 +53,7 @@ function FingerprintSetting() {
       } else {
         await revokeNativePaymentDevice().catch(() => undefined);
         await deleteNativePaymentKey();
+        await setLockEnabled(false);
         const { data: userData } = await supabase.auth.getUser();
         if (!userData.user) throw new Error("Please sign in again.");
         const { error } = await supabase.from("profiles")
@@ -70,7 +73,7 @@ function FingerprintSetting() {
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
         <View style={{ flex: 1, gap: 4 }}>
           <Text style={s.h2}>Fingerprint payments</Text>
-          <Text style={s.muted}>Approve payments with your fingerprint. You can choose Use PIN instead.</Text>
+          <Text style={s.muted}>Use your fingerprint to unlock BIDEX and approve payments. You can choose Use PIN instead when paying.</Text>
           <Text style={{ color: enabled ? "#16A34A" : "#777", fontSize: 12, fontWeight: "600" }}>{ready ? (enabled ? "ON" : "OFF") : "Loading..."}</Text>
         </View>
         <Switch value={enabled} onValueChange={toggle} disabled={!ready || busy} accessibilityLabel="Fingerprint payments" />
