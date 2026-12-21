@@ -50,7 +50,7 @@ export default function SignIn() {
             ) : null}
           </View>
           <ErrorText>{error}</ErrorText>
-          <View style={{ marginTop: 12, gap: 12 }}>
+          <View style={{ marginTop: 12, gap: 12, transform: [{ translateY: 12 }] }}>
             <Button title="Sign in" onPress={submit} loading={busy} disabled={!email || !password} />
             <Link href="/(auth)/sign-up" style={{ color: colors.primary, textAlign: "center", padding: 8, marginTop: 8 }}>New to BIDEX? Create an account</Link>
             <Link href="/(auth)/forgot-password" style={{ color: colors.primary, textAlign: "center", padding: 8 }}>Forget PIN or Password?</Link>
