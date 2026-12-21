@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
 import { router, useFocusEffect } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -18,7 +18,13 @@ const SERVICES = [
 export default function Home() {
   const { data, error, loading, reload } = useAsync(getDashboard);
   const [hidden, setHidden] = useState(false);
-  useFocusEffect(useCallback(() => { reload(); }, [reload]));
+  const hasFocused = useRef(false);
+  useFocusEffect(useCallback(() => {
+    // useAsync already loads the dashboard on mount. Skip a duplicate request
+    // on the first focus, then refresh when returning to Home later.
+    if (hasFocused.current) reload();
+    else hasFocused.current = true;
+  }, [reload]));
 
   if (loading && !data) return <Loading />;
   const p = data?.profile;
