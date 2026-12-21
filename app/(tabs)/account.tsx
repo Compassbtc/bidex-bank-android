@@ -38,10 +38,7 @@ function RatesTab() {
 
   return (
     <View style={{ gap: 12 }}>
-      <View style={s.row}>
-        <Text style={s.muted}>Rates update automatically every 10 seconds.</Text>
-        <Pressable onPress={reload}><Text style={{ color: colors.primary, fontWeight: "700" }}>Refresh</Text></Pressable>
-      </View>
+      <Text style={s.muted}>Rates update automatically every 10 seconds.</Text>
       {error ? <Text style={{ color: "#D32F2F" }}>{error}</Text> : null}
       <Card style={{ padding: 12, gap: 0 }}>
         <View style={{ flexDirection: "row", paddingBottom: 10, borderBottomWidth: 1, borderColor: colors.border }}>
