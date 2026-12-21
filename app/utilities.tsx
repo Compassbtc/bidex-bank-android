@@ -44,7 +44,7 @@ export default function Utilities() {
 
   const availableTypes = (types.data ?? []).filter((t) => !/mobile\s*pin|voucher/i.test(t.name));
   useEffect(() => {
-    const pattern = activeTab === "data" ? /mobile\\s*data|\\bdata\\b/i : /airtime|top.?up|recharge/i;
+    const pattern = activeTab === "data" ? /mobile\s*data|\bdata\b/i : /airtime|top.?up|recharge/i;
     const matching = availableTypes.find((t) => pattern.test(t.name));
     if (matching && type !== matching.id) {
       setType(matching.id);
