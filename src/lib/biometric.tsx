@@ -7,20 +7,19 @@ import { registerNativePaymentDevice, deleteNativePaymentKey, revokeNativePaymen
 import type { Session } from "@supabase/supabase-js";
 
 const LOGIN_ENABLED_KEY = "bidex.biometric-login-enabled";
-const LOGIN_SESSION_KEY = "bidex.biometric-login-session";
+const LOGIN_CREDENTIALS_KEY = "bidex.biometric-login-credentials";
 
 export async function isBiometricLoginEnabled() {
   return (await SecureStore.getItemAsync(LOGIN_ENABLED_KEY)) === "on";
 }
 
-export async function enableBiometricLogin() {
+export async function enableBiometricLogin(email: string, password: string) {
   const { hardware, enrolled } = await biometricSupport();
   if (!hardware || !enrolled) throw new Error("Set up fingerprint or face unlock on your phone first.");
   const result = await LocalAuthentication.authenticateAsync({ promptMessage: "Enable BIDEX fingerprint login", fallbackLabel: "Use device passcode" });
   if (!result.success) throw new Error("Fingerprint verification was cancelled.");
   const { data } = await supabase.auth.getSession();
   if (!data.session) throw new Error("Please sign in first.");
-  await SecureStore.setItemAsync(LOGIN_SESSION_KEY, JSON.stringify({ access_token: data.session.access_token, refresh_token: data.session.refresh_token }));
   try {
     const { data: userData, error: userError } = await supabase.auth.getUser();
     if (userError || !userData.user) throw new Error("Please sign in again.");
@@ -36,9 +35,9 @@ export async function enableBiometricLogin() {
       await deleteNativePaymentKey().catch(() => undefined);
       throw registrationError;
     }
+    await SecureStore.setItemAsync(LOGIN_CREDENTIALS_KEY, JSON.stringify({ email: email.trim(), password }));
     await SecureStore.setItemAsync(LOGIN_ENABLED_KEY, "on");
   } catch (error) {
-    await SecureStore.deleteItemAsync(LOGIN_SESSION_KEY);
     throw error;
   }
 }
