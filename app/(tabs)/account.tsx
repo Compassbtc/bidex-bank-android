@@ -45,7 +45,7 @@ function RatesTab() {
   const rows = ["BIDEX", "USDT", ...fiat];
 
   return (
-    <View style={{ gap: 12, paddingTop: 10 }}>
+    <View style={{ gap: 12, paddingTop: 2 }}>
       {error ? <Text style={{ color: "#D32F2F" }}>{error}</Text> : null}
       <Card style={{ padding: 12, gap: 0 }}>
         <View style={{ flexDirection: "row", paddingBottom: 10, borderBottomWidth: 1, borderColor: colors.border }}>
