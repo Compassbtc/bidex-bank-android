@@ -31,7 +31,7 @@ export default function Home() {
         <ErrorText>{error}</ErrorText>
         <View style={{ backgroundColor: colors.primary, borderRadius: 20, paddingVertical: 24, paddingHorizontal: 20, gap: 6 }}>
           <View style={s.row}>
-            <Text style={{ color: "#D1FAE5", paddingVertical: 4 }}>USD balance</Text>
+            <Text style={{ color: "#D1FAE5", paddingVertical: 4 }}>USD BALANCE</Text>
             <Pressable onPress={() => setHidden((h) => !h)} accessibilityLabel={hidden ? "Show balance" : "Hide balance"} hitSlop={12}>
               <Text style={{ color: "#fff" }}>{hidden ? "Show" : "Hide"}</Text>
             </Pressable>
