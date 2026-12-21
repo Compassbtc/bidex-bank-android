@@ -56,12 +56,6 @@ export default function Support() {
         onRequestClose={() => setLiveChatVisible(false)}
       >
         <View style={{ flex: 1, backgroundColor: colors.background }}>
-          <View style={{ minHeight: 56, paddingHorizontal: 16, flexDirection: "row", alignItems: "center", justifyContent: "space-between", borderBottomWidth: 1, borderColor: colors.border }}>
-            <Text style={{ color: colors.text, fontSize: 17, fontWeight: "600" }}>BIDEX Live Chat</Text>
-            <Pressable onPress={() => setLiveChatVisible(false)} hitSlop={12} style={{ padding: 8 }}>
-              <Text style={{ color: colors.primary, fontSize: 16, fontWeight: "600" }}>Close</Text>
-            </Pressable>
-          </View>
           <WebView
             source={{ uri: "https://tawk.to/chat/6b03db477939353cb51537c3/default" }}
             style={{ flex: 1, backgroundColor: colors.background }}
