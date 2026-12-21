@@ -69,7 +69,7 @@ workflows:
           source = path.read_text()
           block = """\n    packagingOptions {\n        jniLibs {\n            useLegacyPackaging true\n        }\n    }\n"""
           if "useLegacyPackaging true" not in source:
-              match = re.search(r'android\\s*\\{', source)
+              match = re.search(r'android\s*\{', source)
               if not match:
                   raise SystemExit("Could not find the Android Gradle configuration")
               pos = match.end()
