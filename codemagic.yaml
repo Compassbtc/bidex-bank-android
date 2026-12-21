@@ -46,6 +46,20 @@ workflows:
       - name: Generate native Android project
         script: npx expo prebuild --platform android --clean --no-install
 
+      - name: Give development app a separate package ID
+        script: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          path = Path("android/app/build.gradle")
+          source = path.read_text()
+          pattern = r'(buildTypes\\s*\\{\\s*debug\\s*\\{)'
+          if not re.search(pattern, source):
+              raise SystemExit("Could not find the Android debug build type")
+          source = re.sub(pattern, r'\\1\\n            applicationIdSuffix ".dev"', source, count=1)
+          path.write_text(source)
+          PY
+
       - name: Build development APK
         script: |
           cd android
