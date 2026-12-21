@@ -71,7 +71,7 @@ export default function Invest() {
       setFormError("Your available balance is not enough.");
       return;
     }
-    if (pin.length !== 4) {
+    if ((!biometricEnabled || usePin) && pin.length !== 4) {
       setFormError("Enter your 4-digit transaction PIN.");
       return;
     }
@@ -176,7 +176,7 @@ export default function Invest() {
           {biometricEnabled && !usePin && <Text style={s.muted}>Fingerprint verification will open when you invest. You can choose Use PIN instead.</Text>}
           {biometricEnabled && usePin && <Pressable onPress={() => { setUsePin(false); setPin(""); setFormError(null); }}><Text style={{ color: colors.primary, fontWeight: "700" }}>Use fingerprint instead</Text></Pressable>}
           <ErrorText>{formError}</ErrorText>
-          <Button title={busy ? "Processing..." : "Lock investment"} onPress={submit} loading={busy} disabled={busy || !validAmount || pin.length !== 4} />
+          <Button title={busy ? "Processing..." : "Lock investment"} onPress={submit} loading={busy} disabled={busy || !validAmount || ((!biometricEnabled || usePin) && pin.length !== 4)} />
           <Text style={s.muted}>Your PIN is checked by BIDEX. Fingerprint/face verification is also requested before the transaction is sent.</Text>
         </Card>
       ) : (
