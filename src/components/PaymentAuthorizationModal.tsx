@@ -33,7 +33,7 @@ export default function PaymentAuthorizationModal({
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={() => { if (!busy) onClose(); }}>
       <View style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.55)", justifyContent: "center", padding: 24 }}>
-        <View style={{ backgroundColor: colors.card, borderRadius: 18, padding: 20, gap: 14, borderWidth: 1, borderColor: colors.border }}>
+        <View style={{ backgroundColor: colors.surface, borderRadius: 18, padding: 20, gap: 14, borderWidth: 1, borderColor: colors.border }}>
           <Text style={[s.h2, { textAlign: "center" }]}>{method === "choice" ? title : "Authorize with Transaction PIN"}</Text>
           {method === "choice" ? (
             <>
