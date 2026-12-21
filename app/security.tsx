@@ -3,7 +3,7 @@ import { Alert, Pressable, ScrollView, Switch, Text, View } from "react-native";
 import { supabase } from "@/lib/supabase";
 import { Button, Card, ErrorText, Field, s } from "@/components/ui";
 import { PinField } from "@/components/pickers";
-import { biometricSupport, isLockEnabled, setLockEnabled } from "@/lib/biometric";
+import { nativeBiometricStatus, registerNativePaymentDevice, revokeNativePaymentDevice, deleteNativePaymentKey } from "@/lib/native-payment";
 
 export default function Security() {
   return (
@@ -21,7 +21,11 @@ function FingerprintSetting() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    isLockEnabled().then((value) => { setEnabled(value); setReady(true); }).catch(() => setReady(true));
+    supabase.from("profiles").select("biometrics_enabled").single()
+      .then(({ data, error }) => {
+        if (!error) setEnabled(data?.biometrics_enabled === true);
+        setReady(true);
+      });
   }, []);
 
   async function toggle(value: boolean) {
@@ -29,15 +33,32 @@ function FingerprintSetting() {
     setBusy(true);
     try {
       if (value) {
-        const support = await biometricSupport();
-        if (!support.hardware || !support.enrolled) {
-          throw new Error("Set up fingerprint or face unlock in your phone settings first.");
+        const { data: userData, error: userError } = await supabase.auth.getUser();
+        if (userError || !userData.user) throw new Error("Please sign in again.");
+        const status = await nativeBiometricStatus();
+        if (!status.available) throw new Error("Set up a strong fingerprint or face unlock on your phone first.");
+        const { error } = await supabase.from("profiles")
+          .update({ biometrics_enabled: true }).eq("id", userData.user.id);
+        if (error) throw error;
+        try {
+          await registerNativePaymentDevice();
+        } catch (registrationError) {
+          await supabase.from("profiles").update({ biometrics_enabled: false }).eq("id", userData.user.id);
+          throw registrationError;
         }
+        setEnabled(true);
+      } else {
+        await revokeNativePaymentDevice().catch(() => undefined);
+        await deleteNativePaymentKey();
+        const { data: userData } = await supabase.auth.getUser();
+        if (!userData.user) throw new Error("Please sign in again.");
+        const { error } = await supabase.from("profiles")
+          .update({ biometrics_enabled: false }).eq("id", userData.user.id);
+        if (error) throw error;
+        setEnabled(false);
       }
-      await setLockEnabled(value);
-      setEnabled(value);
     } catch (e) {
-      Alert.alert("Fingerprint setting", e instanceof Error ? e.message : String(e));
+      Alert.alert("Fingerprint payments", e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
     }
@@ -47,16 +68,11 @@ function FingerprintSetting() {
     <Card>
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
         <View style={{ flex: 1, gap: 4 }}>
-          <Text style={s.h2}>Fingerprint lock</Text>
-          <Text style={s.muted}>Require fingerprint or face verification to unlock BIDEX.</Text>
+          <Text style={s.h2}>Fingerprint payments</Text>
+          <Text style={s.muted}>Approve payments with your fingerprint. You can choose Use PIN instead.</Text>
           <Text style={{ color: enabled ? "#16A34A" : "#777", fontSize: 12, fontWeight: "600" }}>{ready ? (enabled ? "ON" : "OFF") : "Loading..."}</Text>
         </View>
-        <Switch
-          value={enabled}
-          onValueChange={toggle}
-          disabled={!ready || busy}
-          accessibilityLabel="Fingerprint lock"
-        />
+        <Switch value={enabled} onValueChange={toggle} disabled={!ready || busy} accessibilityLabel="Fingerprint payments" />
       </View>
     </Card>
   );
