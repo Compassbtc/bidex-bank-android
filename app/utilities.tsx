@@ -21,6 +21,7 @@ function vtPrice(baseUsd: number, markupPercent: number) {
 
 // Airtime, data and bill payments via VTpass (utility.* actions).
 export default function Utilities() {
+  const [activeTab, setActiveTab] = useState<"data" | "airtime">("data");
   const [country, setCountry] = useState("NG");
   const [type, setType] = useState<number | null>(null);
   const [op, setOp] = useState("");
@@ -96,10 +97,32 @@ export default function Utilities() {
 
   return (
     <ScrollView contentContainerStyle={s.screen} keyboardShouldPersistTaps="handled">
+      <View style={{ flexDirection: "row", borderRadius: 12, padding: 4, backgroundColor: "#E5E7EB", marginBottom: 16 }}>
+        {(["data", "airtime"] as const).map((tab) => {
+          const active = activeTab === tab;
+          return (
+            <Pressable
+              key={tab}
+              onPress={() => {
+                if (activeTab === tab) return;
+                setActiveTab(tab);
+                setType(null);
+                setOp("");
+                setVariation("");
+                setAmount("");
+              }}
+              style={{ flex: 1, minHeight: 40, alignItems: "center", justifyContent: "center", borderRadius: 9, backgroundColor: active ? "#14532D" : "transparent" }}
+            >
+              <Text style={{ color: active ? "#FFFFFF" : "#374151", fontSize: 14, fontWeight: "700" }}>
+                {tab === "data" ? "DATA" : "AIRTIME"}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
       <Select label="Country" loading={countries.loading} value={country} onChange={(c) => { setCountry(c); setType(null); setOp(""); setVariation(""); }}
         options={(countries.data ?? [{ code: "NG", name: "Nigeria" }]).map((c) => ({ value: c.code, label: c.name }))} />
-      <Text style={s.label}>Service</Text>
-      {types.loading ? <Text style={s.muted}>Loading services…</Text> : <Chips options={availableTypes.map((t) => ({ value: String(t.id), label: t.name }))} value={String(type)} onChange={(v) => { setType(Number(v)); setOp(""); setVariation(""); }} />}
+      {types.loading && <Text style={s.muted}>Loading services…</Text>}
       <ErrorText>{types.error ?? ops.error ?? vars.error}</ErrorText>
       <Select label="Network / provider" loading={ops.loading} value={op} onChange={(v) => { setOp(v); setVariation(""); }} options={(ops.data ?? []).map((o) => ({ value: o.id, label: o.name }))} />
       <Select label="Plan" loading={vars.loading} value={variation} onChange={setVariation}
