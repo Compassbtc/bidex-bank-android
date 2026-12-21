@@ -132,7 +132,6 @@ export default function Invest() {
   return (
     <ScrollView contentContainerStyle={s.screen} refreshControl={<RefreshControl refreshing={loading} onRefresh={reload} />}>
       <Text style={s.h1}>INVESTMENT</Text>
-      <Text style={s.muted}>Lock USD for a fixed term of {roi}% ROI annually. Minimum $100 — principal and interest are paid after investment maturity.</Text>
       <ErrorText>{error}</ErrorText>
 
       <View style={{ flexDirection: "row", gap: 8, marginVertical: 12 }}>
@@ -148,8 +147,6 @@ export default function Invest() {
         <Card>
           <Text style={s.h2}>Start a fixed deposit</Text>
           <Text style={s.muted}>Available balance: {usd(balance)}</Text>
-          <Text style={s.muted}>Choose a term and lock at least $100. Principal and interest are paid at maturity.</Text>
-          <Text style={s.label}>Investment term</Text>
           <View style={{ flexDirection: "row", gap: 8 }}>
             {TERMS.map((item) => (
               <Pressable key={item.days} onPress={() => setTerm(item.days)} style={{ flex: 1, paddingVertical: 12, borderRadius: 12, alignItems: "center", borderWidth: 1, borderColor: term === item.days ? colors.primary : colors.border, backgroundColor: term === item.days ? colors.primary : "transparent" }}>
@@ -191,6 +188,7 @@ export default function Invest() {
           <ErrorText>{formError}</ErrorText>
         </View>
       )}
+      <PaymentAuthorizationModal visible={authorizationOpen} biometricEnabled={biometricEnabled} usePin={usePin} busy={busy} pin={pin} onPinChange={setPin} onBiometric={submit} onConfirmPin={submit} onUsePin={() => setUsePin(true)} onBackToBiometrics={() => { setUsePin(false); setPin(""); }} onClose={() => { setAuthorizationOpen(false); setUsePin(false); setPin(""); }} error={formError} title="Authorize investment" />
     </ScrollView>
   );
 }
