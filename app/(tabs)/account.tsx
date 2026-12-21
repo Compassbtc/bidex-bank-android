@@ -167,7 +167,7 @@ export default function Account() {
           <View style={{ marginTop: 12, borderRadius: 16, borderWidth: 1, borderColor: "#052E16", backgroundColor: "#052E16", padding: 16 }}>
             <Button
               title="Sign out"
-              variant="outline"
+              variant="primary"
               onPress={() => Alert.alert("Sign out?", "", [
                 { text: "Cancel", style: "cancel" },
                 { text: "Sign out", style: "destructive", onPress: async () => {
