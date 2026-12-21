@@ -43,7 +43,15 @@ export default function Utilities() {
   const vars = useAsync(async () => (type === null || !op ? null : nativeAction<{ rate: number; items: Variation[] }>("utility.variations", { operator: op, productType: type, country })), [country, type, op]);
 
   const availableTypes = (types.data ?? []).filter((t) => !/mobile\s*pin|voucher/i.test(t.name));
-  useEffect(() => { if (type === null && availableTypes.length) setType(availableTypes[0].id); }, [availableTypes, type]);
+  useEffect(() => {
+    const pattern = activeTab === "data" ? /mobile\\s*data|\\bdata\\b/i : /airtime|top.?up|recharge/i;
+    const matching = availableTypes.find((t) => pattern.test(t.name));
+    if (matching && type !== matching.id) {
+      setType(matching.id);
+      setOp("");
+      setVariation("");
+    }
+  }, [activeTab, availableTypes, type]);
   useEffect(() => { if (!op && ops.data?.length) setOp((ops.data.find((o) => /mtn/i.test(o.name)) ?? ops.data[0]).id); }, [ops.data, op]);
 
   const plans = useMemo(() => {
