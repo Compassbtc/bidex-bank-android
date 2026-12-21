@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Image, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ActivityIndicator, FlatList, Image, Pressable, Text, TextInput, View } from "react-native";
 import { colors } from "@/lib/theme";
 import { s } from "@/components/ui";
 
@@ -97,13 +97,16 @@ export default function FootballLivescore() {
   const [detail, setDetail] = useState<Record<string, unknown> | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailError, setDetailError] = useState("");
+  const loadingRef = useRef(false);
 
   const load = useCallback(async (manual = false) => {
-    if (manual) setRefreshing(true); else if (!board) setLoading(true);
+    if (loadingRef.current) return;
+    loadingRef.current = true;
+    if (manual) setRefreshing(true); else setLoading(true);
     try { setBoard(await getBoard()); setError(""); }
     catch (e) { setError(e instanceof Error ? e.message : "Could not load football scores."); }
-    finally { setLoading(false); setRefreshing(false); }
-  }, [board]);
+    finally { loadingRef.current = false; setLoading(false); setRefreshing(false); }
+  }, []);
 
   useEffect(() => { void load(); const timer = setInterval(() => { void load(true); }, 30000); return () => clearInterval(timer); }, [load]);
 
@@ -190,23 +193,33 @@ export default function FootballLivescore() {
       {loading && !board ? <ActivityIndicator color={colors.primary} size="large" /> : null}
       {error ? <Text style={{ color: colors.danger }}>{error}</Text> : null}
       {!loading && !error && items.length === 0 ? <Text style={s.muted}>{query.trim() ? "No matches found." : tab === "live" ? "No live matches are being played right now." : "No finished matches are available for today or yesterday."}</Text> : null}
-      {items.map((m, i) => (
-        <Pressable key={m.slug || [m.time, m.home, m.away, i].join("|")} onPress={() => setSelected({ ...m, slug: m.slug || (m.home && m.away ? m.home.toLowerCase().replace(/[^a-z0-9]+/g, "-") + "-vs-" + m.away.toLowerCase().replace(/[^a-z0-9]+/g, "-") : undefined) })} style={card}>
-          <Text style={label}>{m.league_name || "Football"}  ·  {m.status_text || m.status || (m.time ? new Date(m.time).toLocaleString() : "Match")}</Text>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-            <View style={{ flex: 1, alignItems: "center", gap: 5 }}>
-              {m.home_logo ? <Image source={{ uri: m.home_logo }} style={{ width: 30, height: 30 }} resizeMode="contain" /> : null}
-              <Text style={{ color: colors.text, fontWeight: "600", textAlign: "center" }}>{m.home}</Text>
+      <FlatList
+        data={items}
+        keyExtractor={(m, i) => m.slug || [m.time, m.home, m.away, i].join("|")}
+        scrollEnabled={false}
+        initialNumToRender={8}
+        maxToRenderPerBatch={8}
+        windowSize={7}
+        removeClippedSubviews
+        renderItem={({ item: m }) => (
+          <Pressable onPress={() => setSelected({ ...m, slug: m.slug || (m.home && m.away ? m.home.toLowerCase().replace(/[^a-z0-9]+/g, "-") + "-vs-" + m.away.toLowerCase().replace(/[^a-z0-9]+/g, "-") : undefined) })} style={[card, { marginBottom: 12 }]}
+          >
+            <Text style={label}>{m.league_name || "Football"}  ·  {m.status_text || m.status || (m.time ? new Date(m.time).toLocaleString() : "Match")}</Text>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+              <View style={{ flex: 1, alignItems: "center", gap: 5 }}>
+                {m.home_logo ? <Image source={{ uri: m.home_logo }} style={{ width: 30, height: 30 }} resizeMode="contain" /> : null}
+                <Text style={{ color: colors.text, fontWeight: "600", textAlign: "center" }}>{m.home}</Text>
+              </View>
+              <Text style={{ color: colors.text, fontSize: 20, fontWeight: "800" }}>{m.home_score ?? "–"} : {m.away_score ?? "–"}</Text>
+              <View style={{ flex: 1, alignItems: "center", gap: 5 }}>
+                {m.away_logo ? <Image source={{ uri: m.away_logo }} style={{ width: 30, height: 30 }} resizeMode="contain" /> : null}
+                <Text style={{ color: colors.text, fontWeight: "600", textAlign: "center" }}>{m.away}</Text>
+              </View>
             </View>
-            <Text style={{ color: colors.text, fontSize: 20, fontWeight: "800" }}>{m.home_score ?? "–"} : {m.away_score ?? "–"}</Text>
-            <View style={{ flex: 1, alignItems: "center", gap: 5 }}>
-              {m.away_logo ? <Image source={{ uri: m.away_logo }} style={{ width: 30, height: 30 }} resizeMode="contain" /> : null}
-              <Text style={{ color: colors.text, fontWeight: "600", textAlign: "center" }}>{m.away}</Text>
-            </View>
-          </View>
-          <Text style={{ color: colors.primary, fontWeight: "700", textAlign: "right", fontSize: 12 }}>View match details ›</Text>
-        </Pressable>
-      ))}
+            <Text style={{ color: colors.primary, fontWeight: "700", textAlign: "right", fontSize: 12 }}>View match details ›</Text>
+          </Pressable>
+        )}
+      />
       {board?.warning ? <Text style={{ color: colors.muted, fontSize: 11 }}>{board.warning}</Text> : null}
       <Text style={{ color: colors.muted, fontSize: 11, textAlign: "center" }}>Powered by SportScore</Text>
     </View>
