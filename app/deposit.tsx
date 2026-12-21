@@ -99,6 +99,19 @@ export default function Deposit() {
   if (loading) return <Loading />;
   if (isCrypto) return (
     <ScrollView contentContainerStyle={s.screen} keyboardShouldPersistTaps="handled">
+      <Text style={s.label}>Pay with</Text>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+        {["BIDEX", "USDT"].map((code) => (
+          <Pressable key={code} onPress={() => setCurrency(code)} style={{ paddingVertical: 8, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: currency === code ? colors.primary : colors.border, backgroundColor: currency === code ? colors.primary : "transparent" }}>
+            <Text style={{ color: currency === code ? "#fff" : colors.primary, fontWeight: "600" }}>{code}</Text>
+          </Pressable>
+        ))}
+        {currencies.map((c) => (
+          <Pressable key={c.code} onPress={() => setCurrency(c.code)} style={{ paddingVertical: 8, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: colors.border, backgroundColor: currency === c.code ? colors.primary : "transparent" }}>
+            <Text style={{ color: currency === c.code ? "#fff" : colors.primary, fontWeight: "600" }}>{c.code}</Text>
+          </Pressable>
+        ))}
+      </View>
       <Card style={{ backgroundColor: "#052E16", padding: 20, gap: 12 }}>
         <Text style={{ color: "#FFFFFF", fontSize: 11, letterSpacing: 2, fontWeight: "700" }}>SOLANA (SPL) NETWORK</Text>
         <Text selectable style={{ color: "#FFFFFF", fontFamily: "monospace", fontSize: 13, lineHeight: 21 }}>{walletLoading ? "Creating your wallet address…" : walletAddress ?? walletError ?? "Wallet address unavailable"}</Text>
@@ -129,7 +142,7 @@ export default function Deposit() {
           return <Pressable key={code} onPress={() => { setCurrency(code); setNgnDetails(null); setStatus(null); }} style={{ paddingVertical: 8, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: on ? colors.primary : colors.border, backgroundColor: on ? colors.primary : "transparent" }}><Text style={{ color: on ? "#fff" : colors.primary, fontWeight: "600" }}>{code}</Text></Pressable>;
         })}
         {currencies.map((c) => {
-          const on = c.code === selected?.code;
+          const on = !isCrypto && c.code === selected?.code;
           return <Pressable key={c.code} onPress={() => { setCurrency(c.code); setNgnDetails(null); setStatus(null); }} style={{ paddingVertical: 8, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: colors.primary, backgroundColor: on ? colors.primary : "transparent" }}><Text style={{ color: on ? "#fff" : colors.primary, fontWeight: "600" }}>{c.code}</Text></Pressable>;
         })}
       </View>
