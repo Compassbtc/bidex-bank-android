@@ -106,8 +106,8 @@ export default function Invest() {
 
   return (
     <ScrollView contentContainerStyle={s.screen} refreshControl={<RefreshControl refreshing={loading} onRefresh={reload} />}>
-      <Text style={s.h1}>Invest</Text>
-      <Text style={s.muted}>Fixed deposits with an annual return of {roi}%.</Text>
+      <Text style={s.h1}>INVESTMENT</Text>
+      <Text style={s.muted}>Lock USD for a fixed term of {roi}% ROI annually. Minimum $100 — principal and interest are paid after investment maturity.</Text>
       <ErrorText>{error}</ErrorText>
 
       <View style={{ flexDirection: "row", gap: 8, marginVertical: 12 }}>
@@ -156,7 +156,7 @@ export default function Invest() {
           {activeInvestments.length === 0 ? <Text style={s.muted}>You have no active fixed deposits.</Text> : activeInvestments.map((investment) => (
             <InvestmentCard key={investment.id} investment={investment} withdrawId={withdrawId} setWithdrawId={setWithdrawId} withdrawPin={withdrawPin} setWithdrawPin={setWithdrawPin} busy={busy} onWithdraw={() => withdraw(investment)} />
           ))}
-          <Text style={s.h2}>Completed deposits</Text>
+          <Text style={s.h2}>Completed</Text>
           {completedInvestments.length === 0 ? <Text style={s.muted}>No completed deposits yet.</Text> : completedInvestments.map((investment) => (
             <Card key={investment.id}>
               <View style={s.row}><Text style={s.h2}>{usd(investment.amount)}</Text><Text style={s.muted}>{investment.status}</Text></View>
