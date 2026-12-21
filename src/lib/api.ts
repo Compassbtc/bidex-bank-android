@@ -1,4 +1,5 @@
 import { supabase } from "./supabase";
+import * as LocalAuthentication from "expo-local-authentication";
 
 const BASE = (process.env.EXPO_PUBLIC_API_BASE_URL ?? "https://web.bidexmobileapp.com").replace(/\/$/, "");
 
@@ -32,7 +33,7 @@ async function request<T>(path: string, init: RequestInit = {}, auth = true): Pr
   return body as T;
 }
 
-/** PIN-bearing transaction actions require biometrics as well as the server-validated PIN. */
+/** Payment screens use server-verified Keystore signatures or the server-validated PIN fallback. */
 export async function nativeAction<T = unknown>(action: string, data: Record<string, unknown> = {}): Promise<T> {
   const body = await request<{ success: true; data: T }>("/api/native", { method: "POST", body: JSON.stringify({ action, data }) });
   return body.data;
