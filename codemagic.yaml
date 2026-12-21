@@ -27,3 +27,31 @@ workflows:
     artifacts:
       - android/app/build/outputs/apk/release/*.apk
       - android/app/build/outputs/apk/release/output-metadata.json
+
+  android-development-apk:
+    name: BIDEX - Android Development APK
+    max_build_duration: 120
+    instance_type: mac_mini_m2
+
+    environment:
+      node: 22
+
+    scripts:
+      - name: Install JavaScript dependencies
+        script: npm ci
+
+      - name: Install Expo development client
+        script: npx expo install expo-dev-client
+
+      - name: Generate native Android project
+        script: npx expo prebuild --platform android --clean --no-install
+
+      - name: Build development APK
+        script: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug -PreactNativeArchitectures=arm64-v8a
+
+    artifacts:
+      - android/app/build/outputs/apk/debug/*.apk
+      - android/app/build/outputs/apk/debug/output-metadata.json
