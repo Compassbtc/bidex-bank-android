@@ -83,7 +83,7 @@ export async function deleteNativePaymentKey() {
 }
 
 export async function createNativePaymentAuthorization(
-  purpose: "bank_transfer" | "internal_transfer" | "investment" | "deposit_request" | "betting_purchase",
+  purpose: "bank_transfer" | "internal_transfer" | "investment" | "deposit_request" | "betting_purchase" | "marketplace_purchase",
   details: Record<string, unknown>,
 ) {
   const { data, error } = await supabase.rpc("create_payment_authorization", {
