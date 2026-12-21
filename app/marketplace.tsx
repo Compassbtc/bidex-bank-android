@@ -6,6 +6,7 @@ import { useAsync } from "@/lib/useAsync";
 import { Button, Card, ErrorText, s } from "@/components/ui";
 import { Chips, Empty, PinField, Select } from "@/components/pickers";
 import { colors, usd } from "@/lib/theme";
+import { createNativePaymentAuthorization, isNativePaymentEnabled } from "@/lib/native-payment";
 
 type SmsOrder = { id: string; service_name: string; number: string | null; code: string | null; state: string; price_usd: number; created_at: string; ends_at?: string | null; refunded?: boolean };
 type SocialLog = { id: string; name: string; description: string; platform: string; available: number; stock: number; priceKobo: number; priceNgn: number; priceUsd: number };
@@ -31,6 +32,10 @@ function Sms() {
   const [pin, setPin] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [biometricEnabled, setBiometricEnabled] = useState(false);
+  const [biometricReady, setBiometricReady] = useState(false);
+  const [usePin, setUsePin] = useState(false);
+  useEffect(() => { isNativePaymentEnabled().then(setBiometricEnabled).catch(() => setBiometricEnabled(false)).finally(() => setBiometricReady(true)); }, []);
   const price = useAsync(async () => (service ? assertOk(await nativeAction<{ price: number | null; error: string | null }>("marketplace.sms.price", { serviceName: service })).price : null), [service]);
 
   // The active number lives in sms_orders so it survives leaving the screen.
@@ -62,10 +67,20 @@ function Sms() {
     if (price.data == null) return;
     setBusy(true); setError(null);
     try {
-      assertOk(await nativeAction<{ error: string | null }>("marketplace.sms.create", { serviceName: service, amount: price.data, pin }));
-      setPin(""); active.reload();
+      if (biometricEnabled && !usePin) {
+        try {
+          const authorizationId = await createNativePaymentAuthorization("marketplace_purchase", { kind: "sms", service_name: service, amount: price.data });
+          assertOk(await nativeAction<{ error: string | null }>("marketplace.sms.create", { serviceName: service, amount: price.data, authorizationId }));
+        } catch (e) {
+          if (e instanceof Error && e.message === "USE_PIN_INSTEAD") { setUsePin(true); setError("Enter your transaction PIN to continue."); return; }
+          throw e;
+        }
+      } else {
+        assertOk(await nativeAction<{ error: string | null }>("marketplace.sms.create", { serviceName: service, amount: price.data, pin }));
+      }
+      setPin(""); setUsePin(false); active.reload();
     } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
-    setBusy(false);
+    finally { setBusy(false); }
   }
 
   async function cancel() {
@@ -103,8 +118,10 @@ function Sms() {
         <Card><View style={s.row}><Text style={s.muted}>Price</Text><Text style={s.h2}>{price.loading ? "…" : price.data != null ? usd(price.data) : "Unavailable"}</Text></View></Card>
       ) : null}
       <ErrorText>{services.error ?? price.error ?? error}</ErrorText>
-      <PinField value={pin} onChange={setPin} />
-      <Button title="Get number" onPress={buy} loading={busy} disabled={!service || price.data == null || pin.length !== 4} />
+      {(!biometricEnabled || usePin) && <PinField value={pin} onChange={setPin} />}
+      {biometricEnabled && !usePin && <Text style={s.muted}>Fingerprint verification will open when you buy. You can choose Use PIN instead.</Text>}
+      {biometricEnabled && usePin && <Pressable onPress={() => { setUsePin(false); setPin(""); setError(null); }}><Text style={{ color: colors.primary, fontWeight: "700" }}>Use fingerprint instead</Text></Pressable>}
+      <Button title="Get number" onPress={buy} loading={busy} disabled={!biometricReady || !service || price.data == null || ((!biometricEnabled || usePin) && pin.length !== 4)} />
     </>
   );
 }
@@ -117,6 +134,10 @@ function Accounts({ onBought }: { onBought: () => void }) {
   const [pin, setPin] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [biometricEnabled, setBiometricEnabled] = useState(false);
+  const [biometricReady, setBiometricReady] = useState(false);
+  const [usePin, setUsePin] = useState(false);
+  useEffect(() => { isNativePaymentEnabled().then(setBiometricEnabled).catch(() => setBiometricEnabled(false)).finally(() => setBiometricReady(true)); }, []);
   useEffect(() => { if (!platform && platforms[0]) setPlatform(platforms[0]); }, [platforms, platform]);
   const list = (cat.data?.logs ?? []).filter((l) => l.platform === platform);
 
@@ -124,15 +145,32 @@ function Accounts({ onBought }: { onBought: () => void }) {
     if (!picked) return;
     setBusy(true); setError(null);
     try {
-      const r = assertOk(await nativeAction<{ error?: string; delivery?: unknown }>("marketplace.social.order", {
-        kind: "log", serviceId: picked.id, serviceName: picked.name, platform: picked.platform, quantity: 1,
-        priceUsd: picked.priceUsd, priceNgn: picked.priceNgn, priceKobo: picked.priceKobo, pin,
-      }));
+      let r: { error?: string; delivery?: unknown };
+      if (biometricEnabled && !usePin) {
+        try {
+          const authorizationId = await createNativePaymentAuthorization("marketplace_purchase", {
+            kind: "social", order_kind: "log", service_id: picked.id, service_name: picked.name,
+            platform: picked.platform, target: "", quantity: 1, charged_usd: picked.priceUsd, base_ngn: picked.priceNgn,
+          });
+          r = assertOk(await nativeAction<{ error?: string; delivery?: unknown }>("marketplace.social.order", {
+            kind: "log", serviceId: picked.id, serviceName: picked.name, platform: picked.platform, quantity: 1,
+            priceUsd: picked.priceUsd, priceNgn: picked.priceNgn, priceKobo: picked.priceKobo, authorizationId,
+          }));
+        } catch (e) {
+          if (e instanceof Error && e.message === "USE_PIN_INSTEAD") { setUsePin(true); setError("Enter your transaction PIN to continue."); return; }
+          throw e;
+        }
+      } else {
+        r = assertOk(await nativeAction<{ error?: string; delivery?: unknown }>("marketplace.social.order", {
+          kind: "log", serviceId: picked.id, serviceName: picked.name, platform: picked.platform, quantity: 1,
+          priceUsd: picked.priceUsd, priceNgn: picked.priceNgn, priceKobo: picked.priceKobo, pin,
+        }));
+      }
       const text = delivery(r.delivery);
       Alert.alert("Account purchased", text ? `Your login details:\n\n${text}` : "Your details will appear in My orders shortly.");
-      setPicked(null); setPin(""); onBought();
+      setPicked(null); setPin(""); setUsePin(false); onBought();
     } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
-    setBusy(false);
+    finally { setBusy(false); }
   }
 
   if (cat.loading && !cat.data) return <Empty>Loading catalogue…</Empty>;
@@ -154,9 +192,11 @@ function Accounts({ onBought }: { onBought: () => void }) {
       })}
       {picked && (
         <>
-          <PinField value={pin} onChange={setPin} />
+          {(!biometricEnabled || usePin) && <PinField value={pin} onChange={setPin} />}
+          {biometricEnabled && !usePin && <Text style={s.muted}>Fingerprint verification will open when you buy. You can choose Use PIN instead.</Text>}
+          {biometricEnabled && usePin && <Pressable onPress={() => { setUsePin(false); setPin(""); setError(null); }}><Text style={{ color: colors.primary, fontWeight: "700" }}>Use fingerprint instead</Text></Pressable>}
           <ErrorText>{error}</ErrorText>
-          <Button title={`Buy for ${usd(picked.priceUsd)}`} onPress={buy} loading={busy} disabled={pin.length !== 4} />
+          <Button title={`Buy for ${usd(picked.priceUsd)}`} onPress={buy} loading={busy} disabled={!biometricReady || ((!biometricEnabled || usePin) && pin.length !== 4)} />
         </>
       )}
     </>
