@@ -181,7 +181,7 @@ export default function Invest() {
         <View style={{ gap: 12 }}>
           <Text style={s.h2}>Active deposits</Text>
           {activeInvestments.length === 0 ? <Text style={s.muted}>You have no active fixed deposits.</Text> : activeInvestments.map((investment) => (
-            <InvestmentCard key={investment.id} investment={investment} withdrawId={withdrawId} setWithdrawId={setWithdrawId} withdrawPin={withdrawPin} setWithdrawPin={setWithdrawPin} busy={busy} onWithdraw={() => withdraw(investment)} />
+            <InvestmentCard key={investment.id} investment={investment} withdrawId={withdrawId} setWithdrawId={setWithdrawId} withdrawPin={withdrawPin} setWithdrawPin={setWithdrawPin} busy={busy} biometricEnabled={biometricEnabled} usePin={withdrawUsePin} setUsePin={setWithdrawUsePin} onWithdraw={() => withdraw(investment)} />
           ))}
           <Text style={s.h2}>Completed</Text>
           {completedInvestments.length === 0 ? <Text style={s.muted}>No completed deposits yet.</Text> : completedInvestments.map((investment) => (
@@ -206,6 +206,9 @@ function InvestmentCard({ investment, withdrawId, setWithdrawId, withdrawPin, se
   withdrawPin: string;
   setWithdrawPin: (pin: string) => void;
   busy: boolean;
+  biometricEnabled: boolean;
+  usePin: boolean;
+  setUsePin: (value: boolean) => void;
   onWithdraw: () => void;
 }) {
   const matured = new Date(investment.maturity_at).getTime() <= Date.now();
@@ -219,9 +222,11 @@ function InvestmentCard({ investment, withdrawId, setWithdrawId, withdrawPin, se
       {matured ? (
         selected ? (
           <View style={{ gap: 8 }}>
-            <PinField value={withdrawPin} onChange={setWithdrawPin} label="Enter PIN to withdraw" />
-            <Button title="Confirm withdrawal" onPress={onWithdraw} loading={busy} disabled={busy || withdrawPin.length !== 4} />
-            <Button title="Cancel" variant="outline" onPress={() => { setWithdrawId(null); setWithdrawPin(""); }} disabled={busy} />
+            {(!biometricEnabled || usePin) && <PinField value={withdrawPin} onChange={setWithdrawPin} label="Enter PIN to withdraw" />}
+            {biometricEnabled && !usePin && <Text style={s.muted}>Fingerprint verification will open to withdraw. You can choose Use PIN instead.</Text>}
+            {biometricEnabled && usePin && <Pressable onPress={() => { setUsePin(false); setWithdrawPin(""); }}><Text style={{ color: colors.primary, fontWeight: "700" }}>Use fingerprint instead</Text></Pressable>}
+            <Button title="Confirm withdrawal" onPress={onWithdraw} loading={busy} disabled={busy || ((!biometricEnabled || usePin) && withdrawPin.length !== 4)} />
+            <Button title="Cancel" variant="outline" onPress={() => { setWithdrawId(null); setWithdrawPin(""); setUsePin(false); }} disabled={busy} />
           </View>
         ) : <Button title="Withdraw to USD balance" onPress={() => setWithdrawId(investment.id)} />
       ) : <Text style={s.muted}>Locked until maturity.</Text>}
