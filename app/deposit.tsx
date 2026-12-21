@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Pressable, ScrollView, Share, Text, View } from "react-native";
 import { useEffect } from "react";
-import * as WebBrowser from "expo-web-browser";
+import { WebView } from "react-native-webview";
 import { router } from "expo-router";
 import { depositAction, getDepositSetup } from "@/lib/api";
 import { useAsync } from "@/lib/useAsync";
@@ -24,6 +24,9 @@ export default function Deposit() {
   const [walletAddress, setWalletAddress] = useState<string | null>(null);
   const [walletLoading, setWalletLoading] = useState(false);
   const [walletError, setWalletError] = useState<string | null>(null);
+  const [checkoutUrl, setCheckoutUrl] = useState<string | null>(null);
+  const [checkoutTxRef, setCheckoutTxRef] = useState<string | null>(null);
+  const [checkingCheckout, setCheckingCheckout] = useState(false);
 
 
   const currencies = (data?.rates ?? []).filter((r) => r.deposit_enabled);
@@ -87,15 +90,52 @@ export default function Deposit() {
         setStatus("Transfer the exact amount below. Your balance updates once the payment is confirmed.");
       } else {
         const { link } = await depositAction<{ link: string }>("start_checkout", { txRef, amount: quote.pay, currency: selected.code, paymentMethod: "card" });
-        await WebBrowser.openBrowserAsync(link);
-        const result = await depositAction<{ ok: boolean; error?: string }>("check_payment", { txRef });
-        setStatus(result.ok ? "Payment confirmed. Your balance has been updated." : `${result.error ?? "We haven't confirmed this payment yet."} It will show in History once it clears.`);
+        setCheckoutTxRef(txRef);
+        setCheckoutUrl(link);
       }
     } catch (e) { setFormError(e instanceof Error ? e.message : String(e)); }
     finally { setBusy(false); }
   }
 
   if (loading) return <Loading />;
+  if (checkoutUrl && checkoutTxRef) return (
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <View style={{ padding: 14, gap: 10, borderBottomWidth: 1, borderBottomColor: colors.border }}>
+        <Text style={s.h2}>Secure card checkout</Text>
+        <Text style={s.muted}>Complete your payment securely. BIDEX will verify it with the payment provider before updating your balance.</Text>
+        <View style={{ flexDirection: "row", gap: 10 }}>
+          <Button title="Check payment" loading={checkingCheckout} disabled={checkingCheckout} onPress={async () => {
+            setCheckingCheckout(true);
+            try {
+              const result = await depositAction<{ ok: boolean; error?: string }>("check_payment", { txRef: checkoutTxRef });
+              if (result.ok) {
+                setStatus("Payment confirmed. Your balance has been updated.");
+                setCheckoutUrl(null);
+                setCheckoutTxRef(null);
+              } else {
+                setFormError(result.error ?? "Payment is not confirmed yet. If you have just paid, wait a moment and check again.");
+              }
+            } catch (e) {
+              setFormError(e instanceof Error ? e.message : String(e));
+            } finally { setCheckingCheckout(false); }
+          }} style={{ flex: 1 }} />
+          <Button title="Close" variant="outline" onPress={() => { setCheckoutUrl(null); setCheckoutTxRef(null); }} style={{ flex: 1 }} />
+        </View>
+        <ErrorText>{formError}</ErrorText>
+      </View>
+      <WebView
+        source={{ uri: checkoutUrl }}
+        style={{ flex: 1 }}
+        javaScriptEnabled
+        domStorageEnabled
+        sharedCookiesEnabled
+        thirdPartyCookiesEnabled
+        setSupportMultipleWindows={false}
+        startInLoadingState
+        onError={({ nativeEvent }) => setFormError(nativeEvent.description || "Could not load the secure checkout page.")}
+      />
+    </View>
+  );
   if (isCrypto) return (
     <ScrollView contentContainerStyle={s.screen} keyboardShouldPersistTaps="handled">
       <Text style={s.label}>Pay with</Text>
