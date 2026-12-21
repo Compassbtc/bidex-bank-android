@@ -34,6 +34,8 @@ export default function Invest() {
   const [usePin, setUsePin] = useState(false);
   const [withdrawUsePin, setWithdrawUsePin] = useState(false);
 
+  useEffect(() => { isNativePaymentEnabled().then(setBiometricEnabled).catch(() => setBiometricEnabled(false)).finally(() => setBiometricReady(true)); }, []);
+
   useEffect(() => {
     let active = true;
     nativeAction<{ annualRoi: number }>("investment.settings")
