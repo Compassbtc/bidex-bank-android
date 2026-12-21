@@ -26,7 +26,7 @@ export default function Home() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={["top"]}>
-      <ScrollView contentContainerStyle={s.screen} refreshControl={<RefreshControl refreshing={loading} onRefresh={reload} />}>
+      <ScrollView contentContainerStyle={[s.screen, { transform: [{ translateY: 2 }] }]} refreshControl={<RefreshControl refreshing={loading} onRefresh={reload} />}>
         <Text style={s.muted}>Welcome back{p?.full_name ? `, ${p.full_name.split(" ")[0]}` : ""}</Text>
         <ErrorText>{error}</ErrorText>
         <View style={{ backgroundColor: colors.primary, borderRadius: 20, paddingVertical: 24, paddingHorizontal: 20, gap: 6 }}>
