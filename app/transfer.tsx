@@ -69,9 +69,9 @@ export default function Transfer() {
       <Field label="Recipient's BIDEX email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" />
       <Field label="Amount (USD)" value={amount} onChangeText={setAmount} keyboardType="decimal-pad" />
       <Field label="Note (optional)" value={note} onChangeText={setNote} maxLength={240} />
-      <View style={s.row}><Text style={s.label}>Save this recipient</Text><Switch value={save} onValueChange={setSave} trackColor={{ true: colors.primary }} /></View>
       <ErrorText>{error}</ErrorText>
       <Button title="Send money" onPress={() => { setError(null); setAuthorizationOpen(true); }} disabled={!biometricReady || !email || !(Number(amount) > 0)} />
+      <View style={s.row}><Text style={s.label}>Save this recipient</Text><Switch value={save} onValueChange={setSave} trackColor={{ true: colors.primary }} /></View>
       <PaymentAuthorizationModal visible={authorizationOpen} biometricEnabled={biometricEnabled} usePin={usePin} busy={busy} pin={pin} onPinChange={setPin} onBiometric={send} onConfirmPin={send} onUsePin={() => setUsePin(true)} onBackToBiometrics={() => { setUsePin(false); setPin(""); setError(null); }} onClose={() => { setAuthorizationOpen(false); setUsePin(false); setPin(""); setError(null); }} error={error} title="Authorize transfer" />
     </ScrollView>
   );
