@@ -85,10 +85,20 @@ export default function Betting() {
     finally { setBusy(false); }
   }
 
+  if (tab === "livescore") {
+    return (
+      <View style={[s.screen, { flex: 1 }]}
+      >
+        <Chips options={[{ value: "fund", label: "Fund account" }, { value: "livescore", label: "Livescore" }]} value={tab} onChange={setTab} />
+        <FootballLivescore />
+      </View>
+    );
+  }
+
   return (
     <ScrollView contentContainerStyle={s.screen} keyboardShouldPersistTaps="handled">
       <Chips options={[{ value: "fund", label: "Fund account" }, { value: "livescore", label: "Livescore" }]} value={tab} onChange={setTab} />
-      {tab === "livescore" ? <FootballLivescore /> : tab === "fund" ? (
+      {tab === "fund" ? (
         <>
           <ErrorText>{billers.data?.error ?? billers.error}</ErrorText>
           <Select label="Betting platform" loading={billers.loading} value={billerId} onChange={(v) => { setBillerId(v); setItemId(""); }} options={(billers.data?.billers ?? []).map((b) => ({ value: b.biller_id, label: b.biller_name }))} />
