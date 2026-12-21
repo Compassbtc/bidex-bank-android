@@ -89,7 +89,6 @@ function RatesTab() {
 
 export default function Account() {
   const { data, loading } = useAsync(getDashboard);
-  const [isAdmin, setIsAdmin] = useState(false);
   const [activeTab, setActiveTab] = useState<"account" | "rates">("account");
   const [memberSince, setMemberSince] = useState<string | null>(null);
   const [referralCount, setReferralCount] = useState(0);
@@ -100,13 +99,11 @@ export default function Account() {
       const { data: auth } = await supabase.auth.getUser();
       const user = auth.user;
       if (!user) return;
-      const [roleResult, profileResult, referralResult] = await Promise.all([
-        supabase.rpc("has_role", { _user_id: user.id, _role: "admin" }),
+      const [profileResult, referralResult] = await Promise.all([
         supabase.from("profiles").select("created_at").eq("id", user.id).maybeSingle(),
         supabase.rpc("referral_count"),
       ]);
       if (!active) return;
-      setIsAdmin(Boolean(roleResult.data));
       setMemberSince(profileResult.data?.created_at ?? user.created_at ?? null);
       setReferralCount(Number(referralResult.data ?? 0));
     })().catch(() => undefined);
@@ -166,13 +163,6 @@ export default function Account() {
             </View>
             <Text style={{ color: colors.primary, fontSize: 20 }}>›</Text>
           </Pressable>
-
-          {isAdmin ? (
-            <Pressable onPress={() => router.push("/admin")} style={({ pressed }) => [{ padding: 16, borderRadius: 12, borderWidth: 1, borderColor: colors.border }, pressed && { backgroundColor: colors.accent }]}>
-              <Text style={s.label}>Admin console</Text>
-              <Text style={s.muted}>Users, transactions, rates and settings</Text>
-            </Pressable>
-          ) : null}
 
           <View style={{ marginTop: 12, borderRadius: 16, borderWidth: 1, borderColor: "#052E16", backgroundColor: "#052E16", padding: 16 }}>
             <Button
