@@ -112,7 +112,7 @@ export default function Withdraw() {
       if (biometricEnabled && !usePin) {
         try {
           const authorizationId = await createNativePaymentAuthorization("bank_transfer", { amount: debit, meta });
-          r = await nativeAction("transfer.bank-biometric", { amount: debit, meta, authorizationId, saveBeneficiary: save, beneficiary });
+          r = await nativeAction<{ transactionId: string; payout: { ok: boolean; error?: string } }>("transfer.bank-biometric", { amount: debit, meta, authorizationId, saveBeneficiary: save, beneficiary });
         } catch (e) {
           if (e instanceof Error && e.message === "USE_PIN_INSTEAD") {
             setUsePin(true);
