@@ -43,7 +43,7 @@ export default function Home() {
             </Pressable>
           </View>
           <Text style={{ color: "#fff", fontSize: 34, fontWeight: "700" }}>{hidden ? "••••••" : usd(p?.balance)}</Text>
-          {locked > 0 && <Text style={{ color: "#D1FAE5", fontSize: 14 }}>Fixed deposits: {hidden ? "••••" : usd(locked)}</Text>}
+          {locked > 0 && <Text style={{ color: "#D1FAE5", fontSize: 16 }}>Fixed deposits: {hidden ? "••••" : usd(locked)}</Text>}
           {p?.frozen && <Text style={{ color: "#FECACA", fontWeight: "600" }}>Your account is frozen. Contact support.</Text>}
         </View>
         <View style={{ flexDirection: "row", gap: 12 }}>
