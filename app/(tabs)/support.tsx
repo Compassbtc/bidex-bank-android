@@ -21,7 +21,7 @@ export default function Support() {
 
   return (
     <>
-      <ScrollView contentContainerStyle={[s.screen, { transform: [{ translateY: -8 }] }]}>
+      <ScrollView contentContainerStyle={[s.screen, { transform: [{ translateY: -12 }] }]}>
         <Text style={s.h2}>BIDEX Support</Text>
         <Text style={s.muted}>Need help with your account or a transaction? Contact our team, or follow BIDEX for updates and announcements.</Text>
         <Card style={{ padding: 0, gap: 0 }}>
