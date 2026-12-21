@@ -39,7 +39,7 @@ export async function registerNativePaymentDevice() {
   return result;
 }
 
-export async function authorizeNativePayment(authorizationId: string) {
+export async function authorizeNativePayment(authorizationId: string, reason = "Approve this BIDEX payment") {
   const deviceId = await NativePayment.getDeviceId();
   const challenge = await edge<{ challengeId: string; payload: string }>({
     action: "create-payment-challenge",
@@ -50,7 +50,7 @@ export async function authorizeNativePayment(authorizationId: string) {
   try {
     signature = await NativePayment.signPayload(
       challenge.payload,
-      "Approve this BIDEX payment",
+      reason,
     );
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
@@ -92,7 +92,11 @@ export async function createNativePaymentAuthorization(
   });
   if (error) throw error;
   if (typeof data !== "string") throw new Error("Could not create payment authorization.");
-  await authorizeNativePayment(data);
+  const amount = Number(details.amount ?? details.expected_usd ?? 0);
+  const amountText = Number.isFinite(amount) && amount > 0 ? ` · ${amount.toFixed(2)}` : "";
+  const recipient = typeof details.email === "string" ? ` to ${details.email}` : typeof details.meta === "object" && details.meta && "account_name" in details.meta ? ` to ${String((details.meta as Record<string, unknown>).account_name)}` : "";
+  const reason = `${purpose.replace(/_/g, " ")}${amountText}${recipient}`;
+  await authorizeNativePayment(data, reason);
   return data;
 }
 
