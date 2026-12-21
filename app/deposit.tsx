@@ -116,7 +116,7 @@ export default function Deposit() {
         setStatus(result.ok ? "Payment confirmed. Your balance has been updated." : `${result.error ?? "We haven't confirmed this payment yet."} It will show in History once it clears.`);
       }
     } catch (e) { setFormError(e instanceof Error ? e.message : String(e)); }
-    setBusy(false);
+    finally { setBusy(false); }
   }
 
   if (loading) return <Loading />;
