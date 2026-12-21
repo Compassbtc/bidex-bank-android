@@ -205,9 +205,6 @@ export default function FootballLivescore() {
 
   return (
     <View style={{ gap: 14 }}>
-      <View style={s.row}><Text style={s.h2}>Football scores</Text><Pressable onPress={() => void load(true)}><Text style={{ color: colors.primary, fontWeight: "700" }}>Refresh</Text></Pressable></View>
-      <Text style={s.muted}>Live scores and finished matches update automatically every 30 seconds.</Text>
-
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 }}>
         <Pressable onPress={() => setSearchOpen((v) => !v)} style={{ height: 34, paddingHorizontal: 12, borderRadius: 8, borderWidth: 1, borderColor: colors.border, justifyContent: "center" }}>
           <Text style={{ color: colors.text, fontSize: 11, fontWeight: "700" }}>⌕  SEARCH</Text>
