@@ -88,7 +88,7 @@ workflows:
           python3 - <<'PY'
           from pathlib import Path
           from zipfile import ZipFile
-          apks = list(Path("app/build/outputs/apk/debug").glob("*.apk"))
+          apks = list(Path("android/app/build/outputs/apk/debug").glob("*.apk"))
           if not apks:
               raise SystemExit("Development APK was not produced")
           apk = apks[0]
