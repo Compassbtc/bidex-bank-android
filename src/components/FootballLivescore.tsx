@@ -236,6 +236,6 @@ export default function FootballLivescore() {
       ))}
       {board?.warning ? <Text style={{ color: colors.muted, fontSize: 11 }}>{board.warning}</Text> : null}
       <Text style={{ color: colors.muted, fontSize: 11, textAlign: "center" }}>Powered by SportScore</Text>
-    </View>
+    </ScrollView>
   );
 }
