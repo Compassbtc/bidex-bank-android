@@ -9,7 +9,7 @@ export default function History() {
   const { data, error, loading, reload } = useAsync(getDashboard);
   const successfulTransactions = (data?.transactions ?? []).filter((t) => {
     const status = String(t.status ?? "").trim().toLowerCase();
-    return status === "success" || status === "successful";
+    return status === "success" || status === "successful" || status === "completed";
   });
   if (loading && !data) return <Loading />;
   return (
