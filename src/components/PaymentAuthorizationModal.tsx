@@ -40,7 +40,7 @@ export default function PaymentAuthorizationModal({
               <Text style={[s.muted, { textAlign: "center" }]}>Choose how you want to authorize this transaction.</Text>
               {biometricEnabled && <Button title="Authorize with Biometrics" onPress={onBiometric} loading={busy} disabled={busy} />}
               {!biometricEnabled && <Text style={[s.muted, { textAlign: "center" }]}>Biometrics are unavailable. You can use your Transaction PIN.</Text>}
-              <Button title="Use PIN instead" variant="outline" onPress={() => { onUsePin(); setMethod("pin"); }} disabled={busy} />
+              <Button title="Authorize with Transaction PIN" variant="outline" onPress={() => { onUsePin(); setMethod("pin"); }} disabled={busy} />
             </>
           ) : (
             <>
