@@ -60,6 +60,23 @@ workflows:
           path.write_text(source)
           PY
 
+      - name: Compress native libraries to reduce APK download size
+        script: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          path = Path("android/app/build.gradle")
+          source = path.read_text()
+          block = """\n    packagingOptions {\n        jniLibs {\n            useLegacyPackaging true\n        }\n    }\n"""
+          if "useLegacyPackaging true" not in source:
+              match = re.search(r'android\\s*\\{', source)
+              if not match:
+                  raise SystemExit("Could not find the Android Gradle configuration")
+              pos = match.end()
+              source = source[:pos] + block + source[pos:]
+              path.write_text(source)
+          PY
+
       - name: Build development APK
         script: |
           cd android
