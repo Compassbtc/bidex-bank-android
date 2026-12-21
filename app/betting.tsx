@@ -83,7 +83,7 @@ export default function Betting() {
       Alert.alert(r.status === "completed" ? "Account funded" : "Payment processing", r.error ?? `₦${ngn.toLocaleString()} to ${quote.accountName} (${quote.billerName}) is ${r.status}.`);
       setQuote(null); setPin(""); setUsePin(false); setAmount(""); setTab("orders");
     } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
-    setBusy(false);
+    finally { setBusy(false); }
   }
 
   return (
