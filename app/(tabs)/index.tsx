@@ -61,7 +61,7 @@ export default function Home() {
             </Pressable>
           ))}
         </View>
-        <View style={{ transform: [{ translateY: 16 }] }}>
+        <View style={{ transform: [{ translateY: 12 }] }}>
         <Card>
           <View style={s.row}>
             <Text style={s.h2}>Recent activity</Text>
