@@ -55,6 +55,7 @@ export default function Home() {
             </Pressable>
           ))}
         </View>
+        <View style={{ transform: [{ translateY: 8 }] }}>
         <Card>
           <View style={s.row}>
             <Text style={s.h2}>Recent activity</Text>
@@ -66,6 +67,7 @@ export default function Home() {
             data!.transactions.slice(0, 5).map((t) => <TxnRow key={t.id} t={t} />)
           )}
         </Card>
+        </View>
         </View>
       </ScrollView>
     </SafeAreaView>
