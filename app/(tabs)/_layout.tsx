@@ -18,6 +18,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="history" options={{ title: "History", tabBarIcon: icon("☰") }} />
       <Tabs.Screen name="invest" options={{ href: null, headerShown: false }} />
       <Tabs.Screen name="support" options={{ title: "Support", tabBarIcon: icon("💬") }} />
+      <Tabs.Screen name="security" options={{ title: "Security", tabBarIcon: icon("🔒") }} />
       <Tabs.Screen name="account" options={{ title: "Account", tabBarIcon: accountIcon }} />
     </Tabs>
   );
