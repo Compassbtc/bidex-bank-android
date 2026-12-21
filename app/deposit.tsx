@@ -17,7 +17,6 @@ export default function Deposit() {
   const { data, error, loading } = useAsync(getDepositSetup);
   const [currency, setCurrency] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<"fiat" | "crypto">("fiat");
-  const [cryptoCurrency, setCryptoCurrency] = useState<"BIDEX" | "USDT">("BIDEX");
   const [value, setValue] = useState("");
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -149,14 +148,6 @@ export default function Deposit() {
         <Pressable onPress={() => setActiveTab("crypto")} style={{ flex: 1, minHeight: 40, alignItems: "center", justifyContent: "center", borderRadius: 8, backgroundColor: colors.primary, borderWidth: 1, borderColor: colors.primary }}>
           <Text style={{ color: "#fff", fontWeight: "700", fontSize: 12 }}>CRYPTO</Text>
         </Pressable>
-      </View>
-      <Text style={s.label}>Select crypto</Text>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-        {(["BIDEX", "USDT"] as const).map((code) => (
-          <Pressable key={code} onPress={() => setCryptoCurrency(code)} style={{ paddingVertical: 8, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: cryptoCurrency === code ? colors.primary : colors.border, backgroundColor: cryptoCurrency === code ? colors.primary : "transparent" }}>
-            <Text style={{ color: cryptoCurrency === code ? "#fff" : colors.primary, fontWeight: "600" }}>{code}</Text>
-          </Pressable>
-        ))}
       </View>
       <Card style={{ backgroundColor: "#052E16", padding: 20, gap: 12 }}>
         <Text style={{ color: "#FFFFFF", fontSize: 11, letterSpacing: 2, fontWeight: "700" }}>SOLANA (SPL) NETWORK</Text>
