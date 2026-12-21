@@ -132,7 +132,7 @@ export default function Account() {
 
       {activeTab === "rates" ? <RatesTab /> : (
         <View style={{ gap: 16 }}>
-          <View style={{ marginHorizontal: 0, borderRadius: 12, backgroundColor: "#052E16", padding: 24, overflow: "hidden" }}>
+          <View style={{ marginHorizontal: 0, borderRadius: 12, backgroundColor: colors.primary, padding: 24, overflow: "hidden" }}>
             <Text style={{ color: "rgba(255,255,255,0.8)", fontSize: 19, fontWeight: "800", marginBottom: 8 }}>Account Holder</Text>
             <Text style={{ color: "#FFFFFF", fontSize: 18, fontWeight: "800", marginBottom: 5 }}>{p?.full_name || "—"}</Text>
             <Text style={{ color: "rgba(255,255,255,0.8)", fontSize: 16, fontWeight: "700", marginBottom: 5 }}>{p?.email || "—"}</Text>
@@ -164,7 +164,7 @@ export default function Account() {
             <Text style={{ color: colors.primary, fontSize: 20 }}>›</Text>
           </Pressable>
 
-          <View style={{ marginTop: 12, borderRadius: 16, borderWidth: 1, borderColor: "#052E16", backgroundColor: "#052E16", padding: 16 }}>
+          <View style={{ marginTop: 12, borderRadius: 16, borderWidth: 1, borderColor: colors.primary, backgroundColor: colors.primary, padding: 16 }}>
             <Button
               title="Sign out"
               variant="primary"
