@@ -31,13 +31,13 @@ export default function Home() {
         <ErrorText>{error}</ErrorText>
         <View style={{ backgroundColor: colors.primary, borderRadius: 20, paddingVertical: 24, paddingHorizontal: 20, gap: 6 }}>
           <View style={s.row}>
-            <Text style={{ color: "#D1FAE5", paddingVertical: 4 }}>USD BALANCE</Text>
+            <Text style={{ color: "#D1FAE5", paddingVertical: 4, fontSize: 14 }}>USD BALANCE</Text>
             <Pressable onPress={() => setHidden((h) => !h)} accessibilityLabel={hidden ? "Show balance" : "Hide balance"} hitSlop={12}>
               <Text style={{ color: "#fff" }}>{hidden ? "Show" : "Hide"}</Text>
             </Pressable>
           </View>
           <Text style={{ color: "#fff", fontSize: 34, fontWeight: "700" }}>{hidden ? "••••••" : usd(p?.balance)}</Text>
-          {locked > 0 && <Text style={{ color: "#D1FAE5" }}>Fixed deposits: {hidden ? "••••" : usd(locked)}</Text>}
+          {locked > 0 && <Text style={{ color: "#D1FAE5", fontSize: 14 }}>Fixed deposits: {hidden ? "••••" : usd(locked)}</Text>}
           {p?.frozen && <Text style={{ color: "#FECACA", fontWeight: "600" }}>Your account is frozen. Contact support.</Text>}
         </View>
         <View style={{ flexDirection: "row", gap: 12 }}>
