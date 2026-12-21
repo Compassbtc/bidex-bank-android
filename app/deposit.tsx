@@ -167,6 +167,7 @@ export default function Deposit() {
       {data?.virtualAccount && isNgn && <Card style={{ padding: 18, gap: 8 }}>
         <Text style={s.h2}>Your NGN account</Text>
         <Text selectable style={{ color: colors.text, fontSize: 20, fontWeight: "600", lineHeight: 28 }}>{data.virtualAccount.account_number}</Text>
+        <Button title="Copy / Share account number" onPress={() => Share.share({ message: String(data.virtualAccount.account_number ?? "") })} style={{ width: "100%", minHeight: 48, justifyContent: "center" }} />
         <Text style={[s.muted, { lineHeight: 22 }]}>{data.virtualAccount.bank_name}{data.virtualAccount.account_name ? ` · ${data.virtualAccount.account_name}` : ""}</Text>
       </Card>}
       {status && <Button title="Back to home" variant="outline" onPress={() => router.back()} />}
