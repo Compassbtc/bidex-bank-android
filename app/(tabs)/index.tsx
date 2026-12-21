@@ -45,6 +45,7 @@ export default function Home() {
           <Button title="Withdraw" variant="outline" onPress={() => router.push("/withdraw")} style={{ flex: 1 }} />
           <Button title="Send" variant="outline" onPress={() => router.push("/transfer")} style={{ flex: 1 }} />
         </View>
+        <View style={{ transform: [{ translateY: 2 }] }}>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
           {SERVICES.map((x) => (
             <Pressable key={x.href} onPress={() => router.push(x.href)} style={({ pressed }) => [{ width: "47%", flexGrow: 1, backgroundColor: colors.accent, borderRadius: 16, padding: 14, gap: 4 }, pressed && { opacity: 0.8 }]}>
@@ -65,6 +66,7 @@ export default function Home() {
             data!.transactions.slice(0, 5).map((t) => <TxnRow key={t.id} t={t} />)
           )}
         </Card>
+        </View>
       </ScrollView>
     </SafeAreaView>
   );
