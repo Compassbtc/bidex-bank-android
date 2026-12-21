@@ -6,6 +6,7 @@ import { Button, Card, ErrorText, Field, s } from "@/components/ui";
 import { Chips, Empty, PinField, Select } from "@/components/pickers";
 import { colors, usd } from "@/lib/theme";
 import { createNativePaymentAuthorization, isNativePaymentEnabled } from "@/lib/native-payment";
+import FootballLivescore from "@/components/FootballLivescore";
 
 type Biller = { biller_id: string; biller_name: string; min_amount?: number; max_amount?: number };
 type Item = { item_id: string; item_name: string };
@@ -88,8 +89,8 @@ export default function Betting() {
 
   return (
     <ScrollView contentContainerStyle={s.screen} keyboardShouldPersistTaps="handled">
-      <Chips options={[{ value: "fund", label: "Fund account" }, { value: "orders", label: "My orders" }]} value={tab} onChange={setTab} />
-      {tab === "fund" ? (
+      <Chips options={[{ value: "fund", label: "Fund account" }, { value: "orders", label: "My orders" }, { value: "livescore", label: "Livescore" }]} value={tab} onChange={setTab} />
+      {tab === "livescore" ? <FootballLivescore /> : tab === "fund" ? (
         <>
           <ErrorText>{billers.data?.error ?? billers.error}</ErrorText>
           <Select label="Betting platform" loading={billers.loading} value={billerId} onChange={(v) => { setBillerId(v); setItemId(""); }} options={(billers.data?.billers ?? []).map((b) => ({ value: b.biller_id, label: b.biller_name }))} />
