@@ -1,8 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Linking, Modal, Pressable, ScrollView, Text, View } from "react-native";
 import { WebView } from "react-native-webview";
+import { router } from "expo-router";
 import { Card, s } from "@/components/ui";
 import { colors } from "@/lib/theme";
+import { supabase } from "@/lib/supabase";
 
 // Support and official BIDEX contact channels.
 const LINKS = [
@@ -18,6 +20,18 @@ const LINKS = [
 
 export default function Support() {
   const [liveChatVisible, setLiveChatVisible] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    void (async () => {
+      const { data: auth } = await supabase.auth.getUser();
+      if (!auth.user) return;
+      const { data } = await supabase.rpc("has_role", { _user_id: auth.user.id, _role: "admin" });
+      if (active) setIsAdmin(Boolean(data));
+    })().catch(() => undefined);
+    return () => { active = false; };
+  }, []);
 
   return (
     <>
@@ -44,6 +58,20 @@ export default function Support() {
               </View>
             </Pressable>
           ))}
+          {isAdmin ? (
+            <Pressable
+              onPress={() => router.push("/admin")}
+              style={({ pressed }) => [{ padding: 16, borderTopWidth: 1, borderColor: colors.border }, pressed && { backgroundColor: colors.accent }]}
+            >
+              <View style={s.row}>
+                <View style={{ flex: 1 }}>
+                  <Text style={s.label}>Admin console</Text>
+                  <Text style={s.muted}>Users, transactions, rates and settings</Text>
+                </View>
+                <Text style={{ color: colors.primary, fontSize: 18 }}>›</Text>
+              </View>
+            </Pressable>
+          ) : null}
         </Card>
       </ScrollView>
 
