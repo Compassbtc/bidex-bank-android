@@ -1,15 +1,64 @@
-import { useState } from "react";
-import { Alert, Pressable, ScrollView, Text, View } from "react-native";
+import { useEffect, useState } from "react";
+import { Alert, Pressable, ScrollView, Switch, Text, View } from "react-native";
 import { supabase } from "@/lib/supabase";
 import { Button, Card, ErrorText, Field, s } from "@/components/ui";
 import { PinField } from "@/components/pickers";
+import { biometricSupport, isLockEnabled, setLockEnabled } from "@/lib/biometric";
 
 export default function Security() {
   return (
     <ScrollView contentContainerStyle={s.screen} keyboardShouldPersistTaps="handled">
+      <FingerprintSetting />
       <ChangePin />
       <ChangePassword />
     </ScrollView>
+  );
+}
+
+function FingerprintSetting() {
+  const [enabled, setEnabled] = useState(false);
+  const [ready, setReady] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    isLockEnabled().then((value) => { setEnabled(value); setReady(true); }).catch(() => setReady(true));
+  }, []);
+
+  async function toggle(value: boolean) {
+    if (busy) return;
+    setBusy(true);
+    try {
+      if (value) {
+        const support = await biometricSupport();
+        if (!support.hardware || !support.enrolled) {
+          throw new Error("Set up fingerprint or face unlock in your phone settings first.");
+        }
+      }
+      await setLockEnabled(value);
+      setEnabled(value);
+    } catch (e) {
+      Alert.alert("Fingerprint setting", e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Card>
+      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+        <View style={{ flex: 1, gap: 4 }}>
+          <Text style={s.h2}>Fingerprint lock</Text>
+          <Text style={s.muted}>Require fingerprint or face verification to unlock BIDEX.</Text>
+          <Text style={{ color: enabled ? "#16A34A" : "#777", fontSize: 12, fontWeight: "600" }}>{ready ? (enabled ? "ON" : "OFF") : "Loading..."}</Text>
+        </View>
+        <Switch
+          value={enabled}
+          onValueChange={toggle}
+          disabled={!ready || busy}
+          accessibilityLabel="Fingerprint lock"
+        />
+      </View>
+    </Card>
   );
 }
 
