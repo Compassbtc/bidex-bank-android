@@ -5,7 +5,7 @@ import { nativeAction } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
 import { useAsync } from "@/lib/useAsync";
 import { Button, Card, ErrorText, Field, Loading, s } from "@/components/ui";
-import { Chips, PinField, Select } from "@/components/pickers";
+import { PinField, Select } from "@/components/pickers";
 import { FLW_PAYOUT_COUNTRY, countriesForCurrency } from "@/lib/payout";
 import { colors, usd } from "@/lib/theme";
 import { createNativePaymentAuthorization, isNativePaymentEnabled } from "@/lib/native-payment";
@@ -138,7 +138,18 @@ export default function Withdraw() {
   return (
     <ScrollView contentContainerStyle={s.screen} keyboardShouldPersistTaps="handled">
       <Text style={s.label}>Receive in</Text>
-      <Chips options={rates.data.map((r) => ({ value: r.code, label: r.code }))} value={currency?.code ?? ""} onChange={(c) => { setCode(c); setBankCode(""); setVerified(null); }} />
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+        {rates.data.map((r) => {
+          const selected = r.code === (currency?.code ?? "");
+          return (
+            <Pressable key={r.code} onPress={() => { setCode(r.code); setBankCode(""); setVerified(null); }}
+              accessibilityRole="button" accessibilityState={{ selected }}
+              style={{ width: 64, height: 36, borderRadius: 999, alignItems: "center", justifyContent: "center", backgroundColor: selected ? colors.primary : colors.accent }}>
+              <Text style={{ color: selected ? "#fff" : colors.primary, fontWeight: "600" }}>{r.code}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
 
       {(saved.data ?? []).filter((b) => b.currency === currency?.code).length > 0 && (
         <Card>
