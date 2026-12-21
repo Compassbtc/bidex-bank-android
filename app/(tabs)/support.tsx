@@ -12,7 +12,7 @@ const LINKS = [
   { label: "Live chat", handle: "Chat with BIDEX Support", href: "https://tawk.to/chat/6b03db477939353cb51537c3/default", liveChat: true },
   { label: "Telegram", handle: "t.me/bidexmobileapp", href: "https://t.me/bidexmobileapp" },
   { label: "Email", handle: "support@bidexbank.com", href: "mailto:support@bidexbank.com" },
-  { label: "Website", handle: "bidexbank.com", href: "https://bidexbank.com" },
+  { label: "Website", handle: "bidexmobileapp.com", href: "https://bidexmobileapp.com" },
   { label: "X (Twitter)", handle: "@bidexmobileapp", href: "https://x.com/bidexmobileapp" },
   { label: "Instagram", handle: "@bidexmobileapp", href: "https://instagram.com/bidexmobileapp" },
   { label: "TikTok", handle: "@bidexmobileapp", href: "https://www.tiktok.com/@bidexmobileapp" },
