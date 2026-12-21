@@ -15,13 +15,18 @@ const secureStorage = {
   async getItem(key: string) {
     const count = await SecureStore.getItemAsync(`${key}.n`);
     if (!count) return null;
-    const parts: string[] = [];
-    for (let i = 0; i < Number(count); i++) parts.push((await SecureStore.getItemAsync(`${key}.${i}`)) ?? "");
-    return parts.join("");
+    const parts = await Promise.all(
+      Array.from({ length: Number(count) }, (_, i) => SecureStore.getItemAsync(`${key}.${i}`)),
+    );
+    return parts.map((part) => part ?? "").join("");
   },
   async setItem(key: string, value: string) {
     const n = Math.ceil(value.length / CHUNK);
-    for (let i = 0; i < n; i++) await SecureStore.setItemAsync(`${key}.${i}`, value.slice(i * CHUNK, (i + 1) * CHUNK));
+    await Promise.all(
+      Array.from({ length: n }, (_, i) =>
+        SecureStore.setItemAsync(`${key}.${i}`, value.slice(i * CHUNK, (i + 1) * CHUNK)),
+      ),
+    );
     await SecureStore.setItemAsync(`${key}.n`, String(n));
   },
   async removeItem(key: string) {
