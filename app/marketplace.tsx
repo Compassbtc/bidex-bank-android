@@ -4,7 +4,8 @@ import { assertOk, nativeAction } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
 import { useAsync } from "@/lib/useAsync";
 import { Button, Card, ErrorText, s } from "@/components/ui";
-import { Empty, PinField, Select } from "@/components/pickers";
+import { Empty, Select } from "@/components/pickers";
+import PaymentAuthorizationModal from "@/components/PaymentAuthorizationModal";
 import { colors, usd } from "@/lib/theme";
 import { createNativePaymentAuthorization, isNativePaymentEnabled } from "@/lib/native-payment";
 
@@ -81,6 +82,7 @@ function MediaStore() {
   const [biometricEnabled, setBiometricEnabled] = useState(false);
   const [biometricReady, setBiometricReady] = useState(false);
   const [usePin, setUsePin] = useState(false);
+  const [authorizationOpen, setAuthorizationOpen] = useState(false);
   const [openOrders, setOpenOrders] = useState<Record<string, boolean>>({});
   const logs = catalogue.data?.logs ?? [];
   const selected = logs.find((x) => x.id === pickedId);
@@ -121,6 +123,7 @@ function MediaStore() {
       }
       if (result.error) throw new Error(result.error);
       const credentials = deliveryText(result.delivery).join("\n\n");
+      setAuthorizationOpen(false);
       Alert.alert("Account purchased", credentials ? `Your login details:\n\n${credentials}` : "Your details will appear in Your Social Orders.");
       setPin(""); setUsePin(false); setPickedId(""); orders.reload();
     } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
@@ -151,11 +154,9 @@ function MediaStore() {
           </> : <Text style={s.muted}>Select an account package to view details.</Text>}
         </View>
         <View style={s.row}><Text style={s.muted}>Price USD</Text><Text style={s.h2}>{selected ? usd(selected.priceUsd) : "—"}</Text></View>
-        {(!biometricEnabled || usePin) && selected && <PinField value={pin} onChange={setPin} />}
-        {biometricEnabled && !usePin && selected && <Text style={s.muted}>Fingerprint verification opens when you buy. You can choose Use PIN instead.</Text>}
-        {biometricEnabled && usePin && <Pressable onPress={() => { setUsePin(false); setPin(""); setError(null); }}><Text style={{ color: colors.primary, fontWeight: "700" }}>Use fingerprint instead</Text></Pressable>}
         <ErrorText>{catalogue.error ?? catalogue.data?.catalogueError ?? error}</ErrorText>
-        <Button title={selected ? `Confirm Purchase · ${usd(selected.priceUsd)}` : "Confirm Purchase"} onPress={buy} loading={busy} disabled={!selected || selected.stock <= 0 || !biometricReady || ((!biometricEnabled || usePin) && pin.length !== 4)} />
+        <Button title={selected ? `Confirm Purchase · ${usd(selected.priceUsd)}` : "Confirm Purchase"} onPress={() => { setError(null); setAuthorizationOpen(true); }} disabled={!selected || selected.stock <= 0 || !biometricReady} />
+        <PaymentAuthorizationModal visible={authorizationOpen} biometricEnabled={biometricEnabled} usePin={usePin} busy={busy} pin={pin} onPinChange={setPin} onBiometric={buy} onConfirmPin={buy} onUsePin={() => setUsePin(true)} onBackToBiometrics={() => { setUsePin(false); setPin(""); setError(null); }} onClose={() => { setAuthorizationOpen(false); setUsePin(false); setPin(""); setError(null); }} error={error} title="Authorize purchase" />
       </Card>
       <Card>
         <View style={s.row}><Text style={s.h2}>Your Social Orders</Text><Pressable onPress={orders.reload}><Text style={{ color: colors.primary }}>Refresh</Text></Pressable></View>
@@ -200,6 +201,7 @@ function VirtualNumbers() {
   const [biometricEnabled, setBiometricEnabled] = useState(false);
   const [biometricReady, setBiometricReady] = useState(false);
   const [usePin, setUsePin] = useState(false);
+  const [authorizationOpen, setAuthorizationOpen] = useState(false);
   const [code, setCode] = useState<{ code: string | null; sms?: string | null } | null>(null);
   const price = useAsync(async () => service ? assertOk(await nativeAction<{ price: number | null; error: string | null }>("marketplace.sms.price", { serviceName: service })).price : null, [service]);
   const active = useAsync(async () => {
@@ -247,6 +249,7 @@ function VirtualNumbers() {
       } else {
         assertOk(await nativeAction<{ error?: string | null }>("marketplace.sms.create", { serviceName: service, amount: price.data, pin }));
       }
+      setAuthorizationOpen(false);
       setPin(""); setUsePin(false); setCode(null); active.reload(); history.reload();
     } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
     finally { setBusy(false); }
@@ -282,11 +285,9 @@ function VirtualNumbers() {
         <Text style={s.muted}>Rent numbers for one-time SMS verification from services like WhatsApp, Telegram, OpenAI, and Google.</Text>
         <Select label="Select Service" options={(services.data ?? []).map((x) => ({ value: x.name, label: x.label || x.name }))} value={service} onChange={(v) => { setService(v); setPin(""); setUsePin(false); }} placeholder="Search service…" loading={services.loading} />
         <View style={s.row}><Text style={s.muted}>Price</Text><Text style={s.h2}>{price.loading ? "…" : price.data != null ? usd(price.data) : "—"}</Text></View>
-        {(!biometricEnabled || usePin) && <PinField value={pin} onChange={setPin} />}
-        {biometricEnabled && !usePin && <Text style={s.muted}>Fingerprint verification opens when you buy. You can choose Use PIN instead.</Text>}
-        {biometricEnabled && usePin && <Pressable onPress={() => { setUsePin(false); setPin(""); setError(null); }}><Text style={{ color: colors.primary, fontWeight: "700" }}>Use fingerprint instead</Text></Pressable>}
         <ErrorText>{services.error ?? price.error ?? error}</ErrorText>
-        <Button title="Buy Number" onPress={buy} loading={busy} disabled={!biometricReady || !service || price.data == null || ((!biometricEnabled || usePin) && pin.length !== 4)} />
+        <Button title="Buy Number" onPress={() => { setError(null); setAuthorizationOpen(true); }} disabled={!biometricReady || !service || price.data == null} />
+        <PaymentAuthorizationModal visible={authorizationOpen} biometricEnabled={biometricEnabled} usePin={usePin} busy={busy} pin={pin} onPinChange={setPin} onBiometric={buy} onConfirmPin={buy} onUsePin={() => setUsePin(true)} onBackToBiometrics={() => { setUsePin(false); setPin(""); setError(null); }} onClose={() => { setAuthorizationOpen(false); setUsePin(false); setPin(""); setError(null); }} error={error} title="Authorize number purchase" />
         <View style={{ paddingTop: 8, gap: 4 }}>
           <Text style={s.label}>Receive SMS & OTP from 1,900+ services</Text>
           <Text style={s.muted}>Use a BIDEX verification number instead of sharing your personal phone number.</Text>
