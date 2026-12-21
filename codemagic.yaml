@@ -83,6 +83,23 @@ workflows:
           chmod +x gradlew
           ./gradlew assembleDebug -PreactNativeArchitectures=arm64-v8a
 
+      - name: Report APK size breakdown
+        script: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          apks = list(Path("app/build/outputs/apk/debug").glob("*.apk"))
+          if not apks:
+              raise SystemExit("Development APK was not produced")
+          apk = apks[0]
+          print(f"APK total size: {apk.stat().st_size / 1024 / 1024:.2f} MB")
+          with ZipFile(apk) as z:
+              entries = sorted(z.infolist(), key=lambda item: item.file_size, reverse=True)
+              print("Largest APK contents (uncompressed / stored):")
+              for item in entries[:25]:
+                  print(f"{item.file_size / 1024 / 1024:7.2f} MB / {item.compress_size / 1024 / 1024:7.2f} MB  {item.filename}")
+          PY
+
     artifacts:
       - android/app/build/outputs/apk/debug/*.apk
       - android/app/build/outputs/apk/debug/output-metadata.json
