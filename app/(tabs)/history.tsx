@@ -7,12 +7,16 @@ import { colors } from "@/lib/theme";
 
 export default function History() {
   const { data, error, loading, reload } = useAsync(getDashboard);
+  const successfulTransactions = (data?.transactions ?? []).filter((t) => {
+    const status = String(t.status ?? "").trim().toLowerCase();
+    return status === "success" || status === "successful";
+  });
   if (loading && !data) return <Loading />;
   return (
     <FlatList
       style={{ backgroundColor: colors.background }}
       contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 24 }}
-      data={data?.transactions ?? []}
+      data={successfulTransactions}
       keyExtractor={(t) => t.id}
       renderItem={({ item }) => <TxnRow t={item} />}
       refreshControl={<RefreshControl refreshing={loading} onRefresh={reload} />}
