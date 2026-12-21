@@ -136,12 +136,6 @@ export default function Account() {
           </Pressable>
         ))}
       </Card>
-      {data?.wallet?.address ? (
-        <Card>
-          <Text style={s.h2}>Solana wallet</Text>
-          <Text selectable style={s.muted}>{data.wallet.address}</Text>
-        </Card>
-      ) : null}
       <Button
         title="Sign out"
         variant="outline"
