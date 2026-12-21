@@ -10,7 +10,7 @@ import { colors, usd } from "@/lib/theme";
 
 const SERVICES = [
   { href: "/utilities", icon: "📱", title: "Airtime & data", sub: "Top up any network, pay bills" },
-  { href: "/betting", icon: "⚽", title: "Football", sub: "Fund bet & check livescores" },
+  { href: "/betting", icon: "⚽", title: "Football", sub: "Fund bet and check livescores" },
   { href: "/marketplace", icon: "🛒", title: "Marketplace", sub: "SMS numbers, social accounts" },
   { href: "/(tabs)/invest", icon: "📈", title: "Invest", sub: "Create and manage fixed deposits" },
 ] as const;
