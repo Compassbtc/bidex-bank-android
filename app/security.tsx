@@ -104,7 +104,6 @@ function ChangePin() {
       <PinField label="New PIN" value={newPin} onChange={setNewPin} />
       <ErrorText>{error}</ErrorText>
       <Button title="Update PIN" onPress={save} loading={busy} disabled={oldPin.length !== 4 || newPin.length !== 4} />
-      <Text style={[s.muted, { fontSize: 12 }]}>Forgot your PIN? Contact support from Socials to have it reset.</Text>
     </Card>
   );
 }
