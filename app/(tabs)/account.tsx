@@ -95,7 +95,6 @@ export default function Account() {
   if (loading && !data) return <Loading />;
   const p = data?.profile;
   const links = [
-    { href: "/security", title: "Security", sub: "PIN, password and saved recipients" },
     { href: "rates", title: "Rates", sub: "Currency, deposit and withdrawal rates" },
     ...(isAdmin ? [{ href: "/admin", title: "Admin console", sub: "Users, transactions, rates and settings" }] : []),
   ] as const;
