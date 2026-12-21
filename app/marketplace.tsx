@@ -3,31 +3,189 @@ import { Alert, Pressable, ScrollView, Text, View } from "react-native";
 import { assertOk, nativeAction } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
 import { useAsync } from "@/lib/useAsync";
-import { Button, Card, ErrorText, s } from "@/components/ui";
+import { Button, Card, ErrorText, Field, s } from "@/components/ui";
 import { Chips, Empty, PinField, Select } from "@/components/pickers";
 import { colors, usd } from "@/lib/theme";
 import { createNativePaymentAuthorization, isNativePaymentEnabled } from "@/lib/native-payment";
 
 type SmsOrder = { id: string; service_name: string; number: string | null; code: string | null; state: string; price_usd: number; created_at: string; ends_at?: string | null; refunded?: boolean };
+type SmsService = { name: string; label: string };
 type SocialLog = { id: string; name: string; description: string; platform: string; available: number; stock: number; priceKobo: number; priceNgn: number; priceUsd: number };
 type SocialOrder = { id: string; kind: string; service_name: string; platform: string | null; charged_usd: number; status: string; delivery: unknown; created_at: string };
 
-const delivery = (d: unknown) => (Array.isArray(d) ? d.map((x) => (typeof x === "string" ? x : JSON.stringify(x))).join("\n") : d ? String(d) : "");
+const deliveryText = (value: unknown): string[] => {
+  if (Array.isArray(value)) return value.flatMap((item) => typeof item === "string" ? [item] : item && typeof item === "object" ? [Object.entries(item as Record<string, unknown>).map(([k, v]) => `${k}: ${String(v ?? "")}`).join("\n")] : []);
+  if (value && typeof value === "object") return [Object.entries(value as Record<string, unknown>).map(([k, v]) => `${k}: ${String(v ?? "")}`).join("\n")];
+  if (typeof value !== "string" || !value.trim()) return [];
+  return value.trim().split(/\r?\n\s*\r?\n/).map((x) => x.trim()).filter(Boolean);
+};
 
-// Marketplace: one-time SMS verification numbers (TextVerified) and social
-// media accounts (Active Store), same as the web marketplace.
+function credentialFields(batch: string): { label: string; value: string }[] {
+  const aliases: Record<string, string> = {
+    username: "Username", user: "Username", login: "Username", account: "Username", userid: "Username", handle: "Username",
+    password: "Password", pass: "Password", pwd: "Password", loginpassword: "Password",
+    authenticator: "Authenticator", authenticatorcode: "Authenticator", authenticationkey: "Authenticator",
+    twofa: "Authenticator", twofactor: "Authenticator", secretkey: "Authenticator", otpsecret: "Authenticator",
+    email: "Mail", mail: "Mail", emailaddress: "Mail", mailaddress: "Mail",
+    mailpass: "Mail Pass", mailpassword: "Mail Pass", emailpass: "Mail Pass", emailpassword: "Mail Pass", mailboxpassword: "Mail Pass",
+  };
+  const parsed = batch.split(/\r?\n/).map((line) => {
+    const m = line.trim().match(/^([^:=]+)\s*[:=]\s*(.+)$/);
+    if (!m) return null;
+    const key = m[1].toLowerCase().replace(/[^a-z0-9]/g, "");
+    return aliases[key] ? { label: aliases[key], value: m[2].trim() } : null;
+  }).filter((x): x is { label: string; value: string } => Boolean(x));
+  if (parsed.length >= 2) return parsed;
+  const separator = batch.includes("|") ? "|" : batch.includes("\t") ? "\t" : batch.includes(",") ? "," : "";
+  if (separator) {
+    const parts = batch.split(separator).map((x) => x.trim());
+    const labels = ["Username", "Password", "Authenticator", "Mail", "Mail Pass"];
+    return parts.map((value, i) => ({ label: labels[i] ?? `Detail ${i + 1}`, value })).filter((x) => x.value);
+  }
+  return [{ label: "Account details", value: batch }];
+}
+
+const formatPhone = (value: string | null) => {
+  if (!value) return "";
+  const digits = value.replace(/\D/g, "");
+  if (digits.length === 10) return `+1 (${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`;
+  if (digits.length === 11 && digits.startsWith("1")) return `+1 (${digits.slice(1, 4)}) ${digits.slice(4, 7)}-${digits.slice(7)}`;
+  return value.startsWith("+") ? value : `+${value}`;
+};
+
 export default function Marketplace() {
-  const [tab, setTab] = useState("sms");
+  const [tab, setTab] = useState("media");
   return (
     <ScrollView contentContainerStyle={s.screen} keyboardShouldPersistTaps="handled">
-      <Chips options={[{ value: "sms", label: "SMS numbers" }, { value: "accounts", label: "Social accounts" }, { value: "orders", label: "My orders" }]} value={tab} onChange={setTab} />
-      {tab === "sms" ? <Sms /> : tab === "accounts" ? <Accounts onBought={() => setTab("orders")} /> : <Orders />}
+      <Text style={s.h1}>Marketplace</Text>
+      <Chips options={[{ value: "media", label: "MEDIA STORE" }, { value: "numbers", label: "VIRTUAL NUMBER" }]} value={tab} onChange={setTab} />
+      {tab === "media" ? <MediaStore /> : <VirtualNumbers />}
     </ScrollView>
   );
 }
 
-function Sms() {
-  const services = useAsync(async () => (await nativeAction<{ services: { name: string; label: string }[] }>("marketplace.sms.services")).services);
+function MediaStore() {
+  const catalogue = useAsync(() => nativeAction<{ logs: SocialLog[]; boost?: unknown[]; catalogueError: string | null }>("marketplace.social.catalogue"));
+  const orders = useAsync(async () => ((await supabase.from("social_orders").select("*").order("created_at", { ascending: false }).limit(20)).data ?? []) as SocialOrder[]);
+  const [pickedId, setPickedId] = useState("");
+  const [pin, setPin] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [biometricEnabled, setBiometricEnabled] = useState(false);
+  const [biometricReady, setBiometricReady] = useState(false);
+  const [usePin, setUsePin] = useState(false);
+  const [openOrders, setOpenOrders] = useState<Record<string, boolean>>({});
+  const logs = catalogue.data?.logs ?? [];
+  const selected = logs.find((x) => x.id === pickedId);
+  const options = useMemo(() => logs.map((x) => ({ value: x.id, label: `${x.name} (${usd(x.priceUsd)})`, hint: x.description || `${x.stock} in stock` })), [logs]);
+
+  useEffect(() => { isNativePaymentEnabled().then(setBiometricEnabled).catch(() => setBiometricEnabled(false)).finally(() => setBiometricReady(true)); }, []);
+  useEffect(() => {
+    if (!pickedId && logs.length) {
+      const instagram = logs.find((x) => x.name.toLowerCase().includes("instagram"));
+      setPickedId((instagram ?? logs[0]).id);
+    }
+  }, [logs, pickedId]);
+
+  async function buy() {
+    if (!selected) return;
+    setBusy(true); setError(null);
+    try {
+      let result: { error?: string; delivery?: unknown };
+      if (biometricEnabled && !usePin) {
+        try {
+          const authorizationId = await createNativePaymentAuthorization("marketplace_purchase", {
+            kind: "social", order_kind: "log", service_id: selected.id, service_name: selected.name,
+            platform: selected.platform, target: "", quantity: 1, charged_usd: selected.priceUsd, base_ngn: selected.priceNgn,
+          });
+          result = assertOk(await nativeAction<{ error?: string; delivery?: unknown }>("marketplace.social.order", {
+            kind: "log", serviceId: selected.id, serviceName: selected.name, platform: selected.platform,
+            quantity: 1, priceUsd: selected.priceUsd, priceNgn: selected.priceNgn, priceKobo: selected.priceKobo, authorizationId,
+          }));
+        } catch (e) {
+          if (e instanceof Error && e.message === "USE_PIN_INSTEAD") { setUsePin(true); setError("Enter your transaction PIN to continue."); return; }
+          throw e;
+        }
+      } else {
+        result = assertOk(await nativeAction<{ error?: string; delivery?: unknown }>("marketplace.social.order", {
+          kind: "log", serviceId: selected.id, serviceName: selected.name, platform: selected.platform,
+          quantity: 1, priceUsd: selected.priceUsd, priceNgn: selected.priceNgn, priceKobo: selected.priceKobo, pin,
+        }));
+      }
+      if (result.error) throw new Error(result.error);
+      const credentials = deliveryText(result.delivery).join("\n\n");
+      Alert.alert("Account purchased", credentials ? `Your login details:\n\n${credentials}` : "Your details will appear in Your Social Orders.");
+      setPin(""); setUsePin(false); setPickedId(""); orders.reload();
+    } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
+    finally { setBusy(false); }
+  }
+
+  async function refreshOrder(order: SocialOrder) {
+    try {
+      const result = assertOk(await nativeAction<{ error?: string; status?: string; delivery?: unknown }>("marketplace.social.refresh", { orderId: order.id }));
+      const credentials = deliveryText(result.delivery).join("\n\n");
+      Alert.alert(order.service_name, credentials || `Status: ${result.status ?? order.status}`);
+      orders.reload();
+    } catch (e) { Alert.alert("Couldn't refresh order", e instanceof Error ? e.message : String(e)); }
+  }
+
+  if (catalogue.loading && !catalogue.data) return <Empty>Loading marketplace catalogue…</Empty>;
+  return (
+    <>
+      <Card>
+        <Text style={s.h2}>Buy Social Accounts (Logs)</Text>
+        <Text style={s.muted}>Instant delivery of aged and verified accounts with login credentials.</Text>
+        <Select label="Select Account Package" options={options} value={pickedId} onChange={(v) => { setPickedId(v); setPin(""); setUsePin(false); }} placeholder="Search accounts (Twitter, Facebook, Instagram…)" loading={catalogue.loading} />
+        <View style={{ backgroundColor: colors.accent, borderRadius: 12, padding: 12, minHeight: 88, gap: 5 }}>
+          {selected ? <>
+            <Text style={s.label}>{selected.name}</Text>
+            <Text style={s.muted}>{selected.description || "Verified social media account."}</Text>
+            <Text style={s.muted}>In stock: {selected.stock}</Text>
+          </> : <Text style={s.muted}>Select an account package to view details.</Text>}
+        </View>
+        <View style={s.row}><Text style={s.muted}>Price USD</Text><Text style={s.h2}>{selected ? usd(selected.priceUsd) : "—"}</Text></View>
+        {(!biometricEnabled || usePin) && selected && <PinField value={pin} onChange={setPin} />}
+        {biometricEnabled && !usePin && selected && <Text style={s.muted}>Fingerprint verification opens when you buy. You can choose Use PIN instead.</Text>}
+        {biometricEnabled && usePin && <Pressable onPress={() => { setUsePin(false); setPin(""); setError(null); }}><Text style={{ color: colors.primary, fontWeight: "700" }}>Use fingerprint instead</Text></Pressable>}
+        <ErrorText>{catalogue.error ?? catalogue.data?.catalogueError ?? error}</ErrorText>
+        <Button title={selected ? `Confirm Purchase · ${usd(selected.priceUsd)}` : "Confirm Purchase"} onPress={buy} loading={busy} disabled={!selected || selected.stock <= 0 || !biometricReady || ((!biometricEnabled || usePin) && pin.length !== 4)} />
+      </Card>
+      <Card>
+        <View style={s.row}><Text style={s.h2}>Your Social Orders</Text><Pressable onPress={orders.reload}><Text style={{ color: colors.primary }}>Refresh</Text></Pressable></View>
+        {(orders.data ?? []).length === 0 ? <Empty>No social orders placed yet.</Empty> : (orders.data ?? []).map((order) => {
+          const batches = deliveryText(order.delivery);
+          const opened = Boolean(openOrders[order.id]);
+          return (
+            <View key={order.id} style={{ paddingVertical: 10, borderBottomWidth: 1, borderColor: colors.border, gap: 8 }}>
+              <View style={s.row}>
+                <View style={{ flex: 1, gap: 3 }}><Text style={s.label}>{order.service_name}</Text><Text style={s.muted}>Account Purchase · {new Date(order.created_at).toLocaleDateString()}</Text></View>
+                <View style={{ alignItems: "flex-end", gap: 3 }}><Text style={s.label}>{usd(order.charged_usd)}</Text><Text style={{ color: colors.primary, fontSize: 11, fontWeight: "700" }}>{order.status.toUpperCase()}</Text></View>
+              </View>
+              <View style={s.row}>
+                <Button title={opened ? "Close credentials" : batches.length ? "Open credentials" : "Refresh details"} variant="outline" onPress={() => batches.length ? setOpenOrders((v) => ({ ...v, [order.id]: !v[order.id] })) : refreshOrder(order)} style={{ flex: 1 }} />
+                {batches.length > 0 && <Button title="Refresh" variant="outline" onPress={() => refreshOrder(order)} style={{ flex: 1 }} />}
+              </View>
+              {opened && batches.map((batch, i) => (
+                <View key={i} style={{ backgroundColor: colors.accent, borderRadius: 10, padding: 10, gap: 8 }}>
+                  <Text style={{ color: colors.primary, fontWeight: "700" }}>Account Batch {i + 1}</Text>
+                  {credentialFields(batch).map((field, j) => (
+                    <View key={j} style={{ gap: 3 }}>
+                      <Text style={[s.muted, { fontSize: 11, textTransform: "uppercase" }]}>{field.label}</Text>
+                      <Text selectable style={{ color: colors.text, fontFamily: "monospace" }}>{field.value}</Text>
+                    </View>
+                  ))}
+                </View>
+              ))}
+            </View>
+          );
+        })}
+      </Card>
+    </>
+  );
+}
+
+function VirtualNumbers() {
+  const services = useAsync(async () => (await nativeAction<{ services: SmsService[] }>("marketplace.sms.services")).services ?? []);
   const [service, setService] = useState("");
   const [pin, setPin] = useState("");
   const [busy, setBusy] = useState(false);
@@ -35,200 +193,122 @@ function Sms() {
   const [biometricEnabled, setBiometricEnabled] = useState(false);
   const [biometricReady, setBiometricReady] = useState(false);
   const [usePin, setUsePin] = useState(false);
-  useEffect(() => { isNativePaymentEnabled().then(setBiometricEnabled).catch(() => setBiometricEnabled(false)).finally(() => setBiometricReady(true)); }, []);
-  const price = useAsync(async () => (service ? assertOk(await nativeAction<{ price: number | null; error: string | null }>("marketplace.sms.price", { serviceName: service })).price : null), [service]);
-
-  // The active number lives in sms_orders so it survives leaving the screen.
-  const active = useAsync(async () => {
-    const { data } = await supabase.from("sms_orders").select("*").eq("state", "active").eq("refunded", false).order("created_at", { ascending: false }).limit(1).maybeSingle();
-    const o = data as SmsOrder | null;
-    if (!o || o.code) return null;
-    if (o.ends_at && new Date(o.ends_at).getTime() < Date.now()) return null;
-    if (Date.now() - new Date(o.created_at).getTime() > 15 * 60 * 1000) return null;
-    return o;
-  });
   const [code, setCode] = useState<{ code: string | null; sms?: string | null } | null>(null);
+  const price = useAsync(async () => service ? assertOk(await nativeAction<{ price: number | null; error: string | null }>("marketplace.sms.price", { serviceName: service })).price : null, [service]);
+  const active = useAsync(async () => {
+    const { data, error: queryError } = await supabase.from("sms_orders").select("*").eq("state", "active").eq("refunded", false).order("created_at", { ascending: false }).limit(1).maybeSingle();
+    if (queryError) throw queryError;
+    const order = data as SmsOrder | null;
+    if (!order || order.code) return null;
+    if (order.ends_at && new Date(order.ends_at).getTime() < Date.now()) return null;
+    if (Date.now() - new Date(order.created_at).getTime() > 15 * 60 * 1000) return null;
+    return order;
+  });
+  const history = useAsync(async () => ((await supabase.from("sms_orders").select("*").order("created_at", { ascending: false }).limit(20)).data ?? []) as SmsOrder[]);
 
+  useEffect(() => { isNativePaymentEnabled().then(setBiometricEnabled).catch(() => setBiometricEnabled(false)).finally(() => setBiometricReady(true)); }, []);
   useEffect(() => {
-    const id = active.data?.id;
-    if (!id) return;
-    setCode(null);
-    const t = setInterval(async () => {
+    if (service || !services.data?.length) return;
+    const whatsapp = services.data.find((x) => x.name.toLowerCase() === "whatsapp") ?? services.data.find((x) => x.name.toLowerCase().includes("whatsapp"));
+    setService((whatsapp ?? services.data[0]).name);
+  }, [services.data, service]);
+  useEffect(() => {
+    const orderId = active.data?.id;
+    if (!orderId || code) return;
+    const timer = setInterval(async () => {
       try {
-        const r = await nativeAction<{ code: string | null; sms?: string | null; state: string; refunded?: boolean }>("marketplace.sms.poll", { orderId: id });
-        if (r.code || r.sms) { setCode(r); clearInterval(t); }
-        else if (r.state === "cancelled" || r.refunded) { clearInterval(t); Alert.alert("Number expired", "No code arrived. Your payment was refunded."); active.reload(); }
-      } catch { /* keep polling */ }
-    }, 5000);
-    return () => clearInterval(t);
-  }, [active.data?.id]);
+        const result = await nativeAction<{ code: string | null; sms?: string | null; state: string; refunded?: boolean }>("marketplace.sms.poll", { orderId });
+        if (result.code || result.sms) { setCode(result); active.reload(); history.reload(); }
+        else if (result.state === "cancelled" || result.refunded) { active.reload(); history.reload(); Alert.alert("Number expired", "No code arrived. Your payment was refunded."); }
+      } catch { /* Poll quietly; manual refresh remains available. */ }
+    }, 3000);
+    return () => clearInterval(timer);
+  }, [active.data?.id, code]);
 
   async function buy() {
-    if (price.data == null) return;
+    if (!service || price.data == null) return;
     setBusy(true); setError(null);
     try {
       if (biometricEnabled && !usePin) {
         try {
           const authorizationId = await createNativePaymentAuthorization("marketplace_purchase", { kind: "sms", service_name: service, amount: price.data });
-          assertOk(await nativeAction<{ error: string | null }>("marketplace.sms.create", { serviceName: service, amount: price.data, authorizationId }));
+          assertOk(await nativeAction<{ error?: string | null }>("marketplace.sms.create", { serviceName: service, amount: price.data, authorizationId }));
         } catch (e) {
           if (e instanceof Error && e.message === "USE_PIN_INSTEAD") { setUsePin(true); setError("Enter your transaction PIN to continue."); return; }
           throw e;
         }
       } else {
-        assertOk(await nativeAction<{ error: string | null }>("marketplace.sms.create", { serviceName: service, amount: price.data, pin }));
+        assertOk(await nativeAction<{ error?: string | null }>("marketplace.sms.create", { serviceName: service, amount: price.data, pin }));
       }
-      setPin(""); setUsePin(false); active.reload();
+      setPin(""); setUsePin(false); setCode(null); active.reload(); history.reload();
     } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
+    finally { setBusy(false); }
+  }
+
+  async function checkStatus() {
+    if (!active.data) return;
+    setBusy(true);
+    try {
+      const result = await nativeAction<{ code: string | null; sms?: string | null; state: string; refunded?: boolean }>("marketplace.sms.poll", { orderId: active.data.id });
+      if (result.code || result.sms) setCode(result);
+      active.reload(); history.reload();
+      if (!result.code && !result.sms && result.state !== "cancelled") Alert.alert("Still waiting", "No verification code has arrived yet.");
+    } catch (e) { Alert.alert("Couldn't check status", e instanceof Error ? e.message : String(e)); }
     finally { setBusy(false); }
   }
 
   async function cancel() {
     if (!active.data) return;
-    try { assertOk(await nativeAction<{ error: string | null }>("marketplace.sms.cancel", { orderId: active.data.id })); Alert.alert("Cancelled", "Your payment was refunded."); active.reload(); }
-    catch (e) { Alert.alert("Couldn't cancel", (e as Error).message); }
-  }
-
-  if (active.data) {
-    return (
-      <Card>
-        <Text style={s.muted}>{active.data.service_name}</Text>
-        <Text selectable style={{ fontSize: 26, fontWeight: "700", color: colors.text }}>{active.data.number}</Text>
-        {code ? (
-          <>
-            <Text style={s.label}>Your code</Text>
-            <Text selectable style={{ fontSize: 30, fontWeight: "800", color: colors.success }}>{code.code ?? ""}</Text>
-            {code.sms ? <Text selectable style={s.muted}>{code.sms}</Text> : null}
-            <Button title="Done" onPress={() => { setCode(null); active.reload(); }} />
-          </>
-        ) : (
-          <>
-            <Text style={s.muted}>Waiting for the SMS code… Use this number now in the app you're verifying. It stays active for up to 15 minutes.</Text>
-            <Button title="Cancel & refund" variant="outline" onPress={cancel} />
-          </>
-        )}
-      </Card>
-    );
-  }
-
-  return (
-    <>
-      <Select label="Service" loading={services.loading} value={service} onChange={setService} options={(services.data ?? []).map((x) => ({ value: x.name, label: x.label }))} />
-      {service ? (
-        <Card><View style={s.row}><Text style={s.muted}>Price</Text><Text style={s.h2}>{price.loading ? "…" : price.data != null ? usd(price.data) : "Unavailable"}</Text></View></Card>
-      ) : null}
-      <ErrorText>{services.error ?? price.error ?? error}</ErrorText>
-      {(!biometricEnabled || usePin) && <PinField value={pin} onChange={setPin} />}
-      {biometricEnabled && !usePin && <Text style={s.muted}>Fingerprint verification will open when you buy. You can choose Use PIN instead.</Text>}
-      {biometricEnabled && usePin && <Pressable onPress={() => { setUsePin(false); setPin(""); setError(null); }}><Text style={{ color: colors.primary, fontWeight: "700" }}>Use fingerprint instead</Text></Pressable>}
-      <Button title="Get number" onPress={buy} loading={busy} disabled={!biometricReady || !service || price.data == null || ((!biometricEnabled || usePin) && pin.length !== 4)} />
-    </>
-  );
-}
-
-function Accounts({ onBought }: { onBought: () => void }) {
-  const cat = useAsync(() => nativeAction<{ logs: SocialLog[]; catalogueError: string | null }>("marketplace.social.catalogue"));
-  const platforms = useMemo(() => Array.from(new Set((cat.data?.logs ?? []).map((l) => l.platform))), [cat.data]);
-  const [platform, setPlatform] = useState("");
-  const [picked, setPicked] = useState<SocialLog | null>(null);
-  const [pin, setPin] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [biometricEnabled, setBiometricEnabled] = useState(false);
-  const [biometricReady, setBiometricReady] = useState(false);
-  const [usePin, setUsePin] = useState(false);
-  useEffect(() => { isNativePaymentEnabled().then(setBiometricEnabled).catch(() => setBiometricEnabled(false)).finally(() => setBiometricReady(true)); }, []);
-  useEffect(() => { if (!platform && platforms[0]) setPlatform(platforms[0]); }, [platforms, platform]);
-  const list = (cat.data?.logs ?? []).filter((l) => l.platform === platform);
-
-  async function buy() {
-    if (!picked) return;
-    setBusy(true); setError(null);
+    setBusy(true);
     try {
-      let r: { error?: string; delivery?: unknown };
-      if (biometricEnabled && !usePin) {
-        try {
-          const authorizationId = await createNativePaymentAuthorization("marketplace_purchase", {
-            kind: "social", order_kind: "log", service_id: picked.id, service_name: picked.name,
-            platform: picked.platform, target: "", quantity: 1, charged_usd: picked.priceUsd, base_ngn: picked.priceNgn,
-          });
-          r = assertOk(await nativeAction<{ error?: string; delivery?: unknown }>("marketplace.social.order", {
-            kind: "log", serviceId: picked.id, serviceName: picked.name, platform: picked.platform, quantity: 1,
-            priceUsd: picked.priceUsd, priceNgn: picked.priceNgn, priceKobo: picked.priceKobo, authorizationId,
-          }));
-        } catch (e) {
-          if (e instanceof Error && e.message === "USE_PIN_INSTEAD") { setUsePin(true); setError("Enter your transaction PIN to continue."); return; }
-          throw e;
-        }
-      } else {
-        r = assertOk(await nativeAction<{ error?: string; delivery?: unknown }>("marketplace.social.order", {
-          kind: "log", serviceId: picked.id, serviceName: picked.name, platform: picked.platform, quantity: 1,
-          priceUsd: picked.priceUsd, priceNgn: picked.priceNgn, priceKobo: picked.priceKobo, pin,
-        }));
-      }
-      const text = delivery(r.delivery);
-      Alert.alert("Account purchased", text ? `Your login details:\n\n${text}` : "Your details will appear in My orders shortly.");
-      setPicked(null); setPin(""); setUsePin(false); onBought();
-    } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
+      assertOk(await nativeAction<{ error?: string | null }>("marketplace.sms.cancel", { orderId: active.data.id }));
+      setCode(null); active.reload(); history.reload();
+      Alert.alert("Cancelled", "The number was cancelled and the payment refunded.");
+    } catch (e) { Alert.alert("Couldn't cancel", e instanceof Error ? e.message : String(e)); }
     finally { setBusy(false); }
   }
 
-  if (cat.loading && !cat.data) return <Empty>Loading catalogue…</Empty>;
-  return (
-    <>
-      <ErrorText>{cat.error ?? cat.data?.catalogueError}</ErrorText>
-      {platforms.length > 0 && <Chips options={platforms.map((p) => ({ value: p, label: p }))} value={platform} onChange={(p) => { setPlatform(p); setPicked(null); }} />}
-      {list.length === 0 ? <Empty>No accounts available right now.</Empty> : list.map((l) => {
-        const on = picked?.id === l.id; const out = l.stock <= 0;
-        return (
-          <Pressable key={l.id} disabled={out} onPress={() => setPicked(l)}>
-            <Card style={on ? { borderWidth: 2, borderColor: colors.primary } : out ? { opacity: 0.5 } : undefined}>
-              <View style={s.row}><Text style={[s.label, { flex: 1 }]}>{l.name}</Text><Text style={s.h2}>{usd(l.priceUsd)}</Text></View>
-              {l.description ? <Text style={s.muted} numberOfLines={3}>{l.description}</Text> : null}
-              <Text style={s.muted}>{out ? "Out of stock" : `${l.stock} in stock`}</Text>
-            </Card>
-          </Pressable>
-        );
-      })}
-      {picked && (
-        <>
-          {(!biometricEnabled || usePin) && <PinField value={pin} onChange={setPin} />}
-          {biometricEnabled && !usePin && <Text style={s.muted}>Fingerprint verification will open when you buy. You can choose Use PIN instead.</Text>}
-          {biometricEnabled && usePin && <Pressable onPress={() => { setUsePin(false); setPin(""); setError(null); }}><Text style={{ color: colors.primary, fontWeight: "700" }}>Use fingerprint instead</Text></Pressable>}
-          <ErrorText>{error}</ErrorText>
-          <Button title={`Buy for ${usd(picked.priceUsd)}`} onPress={buy} loading={busy} disabled={!biometricReady || ((!biometricEnabled || usePin) && pin.length !== 4)} />
-        </>
-      )}
-    </>
-  );
-}
-
-function Orders() {
-  const sms = useAsync(async () => ((await supabase.from("sms_orders").select("*").order("created_at", { ascending: false }).limit(20)).data ?? []) as SmsOrder[]);
-  const social = useAsync(async () => ((await supabase.from("social_orders").select("*").order("created_at", { ascending: false }).limit(20)).data ?? []) as SocialOrder[]);
   return (
     <>
       <Card>
-        <Text style={s.h2}>Social accounts</Text>
-        {(social.data ?? []).length === 0 ? <Empty>No account purchases yet.</Empty> : social.data!.map((o) => (
-          <Pressable key={o.id} style={{ paddingVertical: 10, borderBottomWidth: 1, borderColor: colors.border }}
-            onPress={async () => {
-              const text = delivery(o.delivery);
-              if (text) return Alert.alert(o.service_name, text);
-              try { const r = assertOk(await nativeAction<{ error?: string; status?: string; delivery?: unknown }>("marketplace.social.refresh", { orderId: o.id })); Alert.alert(o.service_name, delivery(r.delivery) || `Status: ${r.status}`); social.reload(); }
-              catch (e) { Alert.alert("Couldn't refresh", (e as Error).message); }
-            }}>
-            <View style={s.row}><Text style={[s.label, { flex: 1 }]} numberOfLines={1}>{o.service_name}</Text><Text style={s.label}>{usd(o.charged_usd)}</Text></View>
-            <Text style={s.muted}>{o.status} · {new Date(o.created_at).toLocaleDateString()} · tap for details</Text>
-          </Pressable>
-        ))}
+        <Text style={s.h2}>Temporary SMS Numbers</Text>
+        <Text style={s.muted}>Rent numbers for one-time SMS verification from services like WhatsApp, Telegram, OpenAI, and Google.</Text>
+        <Select label="Select Service" options={(services.data ?? []).map((x) => ({ value: x.name, label: x.label || x.name }))} value={service} onChange={(v) => { setService(v); setPin(""); setUsePin(false); }} placeholder="Search service…" loading={services.loading} />
+        <View style={s.row}><Text style={s.muted}>Price</Text><Text style={s.h2}>{price.loading ? "…" : price.data != null ? usd(price.data) : "—"}</Text></View>
+        {(!biometricEnabled || usePin) && <PinField value={pin} onChange={setPin} />}
+        {biometricEnabled && !usePin && <Text style={s.muted}>Fingerprint verification opens when you buy. You can choose Use PIN instead.</Text>}
+        {biometricEnabled && usePin && <Pressable onPress={() => { setUsePin(false); setPin(""); setError(null); }}><Text style={{ color: colors.primary, fontWeight: "700" }}>Use fingerprint instead</Text></Pressable>}
+        <ErrorText>{services.error ?? price.error ?? error}</ErrorText>
+        <Button title="Buy Number" onPress={buy} loading={busy} disabled={!biometricReady || !service || price.data == null || ((!biometricEnabled || usePin) && pin.length !== 4)} />
+        <View style={{ paddingTop: 8, gap: 4 }}>
+          <Text style={s.label}>Receive SMS & OTP from 1,900+ services</Text>
+          <Text style={s.muted}>Use a BIDEX verification number instead of sharing your personal phone number.</Text>
+        </View>
       </Card>
+      {active.data && (
+        <Card>
+          <View style={s.row}><Text style={s.label}>Active Number: {active.data.service_name}</Text><Text style={{ color: colors.primary, fontWeight: "700" }}>WAITING FOR CODE</Text></View>
+          <Text selectable style={{ fontSize: 24, fontWeight: "700", color: colors.text }}>{formatPhone(active.data.number) || "Allocating number…"}</Text>
+          {code ? <>
+            <Text style={s.label}>Your verification code</Text>
+            <Text selectable style={{ color: colors.success, fontSize: 30, fontWeight: "800" }}>{code.code ?? "SMS received"}</Text>
+            {code.sms ? <Text selectable style={s.muted}>{code.sms}</Text> : null}
+            <Button title="Done" onPress={() => { setCode(null); active.reload(); history.reload(); }} />
+          </> : <>
+            <Text style={s.muted}>Waiting for the SMS code. The number stays active for up to 15 minutes.</Text>
+            <View style={s.row}>
+              <Button title="Check Status" variant="outline" onPress={checkStatus} loading={busy} style={{ flex: 1 }} />
+              <Button title="Cancel & Refund" variant="outline" onPress={cancel} loading={busy} style={{ flex: 1 }} />
+            </View>
+          </>}
+        </Card>
+      )}
       <Card>
-        <Text style={s.h2}>SMS numbers</Text>
-        {(sms.data ?? []).length === 0 ? <Empty>No numbers yet.</Empty> : sms.data!.map((o) => (
-          <View key={o.id} style={{ paddingVertical: 10, borderBottomWidth: 1, borderColor: colors.border }}>
-            <View style={s.row}><Text style={s.label}>{o.service_name}</Text><Text style={s.label}>{usd(o.price_usd)}</Text></View>
-            <Text selectable style={s.muted}>{o.number ?? "—"} · {o.code ? `Code ${o.code}` : o.refunded ? "Refunded" : o.state}</Text>
+        <View style={s.row}><Text style={s.h2}>Your Number History</Text><Pressable onPress={history.reload}><Text style={{ color: colors.primary }}>Refresh</Text></Pressable></View>
+        {(history.data ?? []).length === 0 ? <Empty>No SMS numbers ordered yet.</Empty> : (history.data ?? []).map((order) => (
+          <View key={order.id} style={{ paddingVertical: 10, borderBottomWidth: 1, borderColor: colors.border, gap: 4 }}>
+            <View style={s.row}><View style={{ flex: 1 }}><Text style={s.label}>{order.service_name}</Text><Text selectable style={s.muted}>{formatPhone(order.number) || "No number"}</Text></View><View style={{ alignItems: "flex-end" }}><Text style={s.label}>{usd(order.price_usd)}</Text><Text style={{ color: order.refunded ? colors.danger : order.state === "completed" ? colors.success : colors.primary, fontSize: 11, fontWeight: "700" }}>{order.refunded ? "REFUNDED" : order.state.toUpperCase()}</Text></View></View>
+            {order.code ? <Text selectable style={{ color: colors.success, fontWeight: "700" }}>Code: {order.code}</Text> : null}
           </View>
         ))}
       </Card>
