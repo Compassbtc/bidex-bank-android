@@ -168,7 +168,9 @@ export default function Invest() {
             </View>
           ) : <Text style={s.muted}>Minimum investment: $100.</Text>}
           <ErrorText>{formError}</ErrorText>
-          <Button title={busy ? "Processing..." : "Lock investment"} onPress={() => { setFormError(null); setAuthorizationOpen(true); }} disabled={busy || !validAmount || !biometricReady} />
+          <View style={{ transform: [{ translateY: 8 }] }}>
+            <Button title={busy ? "Processing..." : "Lock investment"} onPress={() => { setFormError(null); setAuthorizationOpen(true); }} disabled={busy || !validAmount || !biometricReady} />
+          </View>
         </Card>
       ) : (
         <View style={{ gap: 12 }}>
