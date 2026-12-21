@@ -106,40 +106,54 @@ class BidexNativePaymentModule : Module() {
       return
     }
 
+    // Expo AsyncFunction work may run off the UI thread. BiometricPrompt must
+    // be created and launched on the FragmentActivity's main thread.
     try {
       val pair = loadOrCreateKeyPair()
       val signature = Signature.getInstance("SHA256withECDSA")
       signature.initSign(pair.private)
-      val executor = ContextCompat.getMainExecutor(activity)
-      val prompt = BiometricPrompt(activity, executor, object : BiometricPrompt.AuthenticationCallback() {
-        override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
-          try {
-            val signed = result.cryptoObject?.signature ?: throw Exception("Secure signature was not available")
-            signed.update(payload.toByteArray(StandardCharsets.UTF_8))
-            promise.resolve(base64Url(signed.sign()))
-          } catch (error: Exception) {
-            promise.reject("E_SIGN", error.message ?: "Could not sign payment authorization.", error)
+
+      activity.runOnUiThread {
+        try {
+          if (activity.isFinishing || activity.isDestroyed) {
+            promise.reject("E_ACTIVITY", "BIDEX could not open Android fingerprint verification.", null)
+            return@runOnUiThread
           }
+
+          val executor = ContextCompat.getMainExecutor(activity)
+          val prompt = BiometricPrompt(activity, executor, object : BiometricPrompt.AuthenticationCallback() {
+            override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+              try {
+                val signed = result.cryptoObject?.signature ?: throw Exception("Secure signature was not available")
+                signed.update(payload.toByteArray(StandardCharsets.UTF_8))
+                promise.resolve(base64Url(signed.sign()))
+              } catch (error: Exception) {
+                promise.reject("E_SIGN", error.message ?: "Could not sign payment authorization.", error)
+              }
+            }
+
+            override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+              val code = if (errorCode == BiometricPrompt.ERROR_NEGATIVE_BUTTON) "E_USE_PIN" else "E_BIOMETRIC"
+              promise.reject(code, if (code == "E_USE_PIN") "Use PIN instead" else errString.toString(), null)
+            }
+
+            override fun onAuthenticationFailed() {
+              // Android keeps the prompt open for another biometric attempt.
+            }
+          })
+
+          val info = BiometricPrompt.PromptInfo.Builder()
+            .setTitle("Authorize BIDEX payment")
+            .setSubtitle(reason.ifBlank { "Confirm this payment with your fingerprint" })
+            .setNegativeButtonText("Use PIN instead")
+            .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
+            .build()
+
+          prompt.authenticate(info, BiometricPrompt.CryptoObject(signature))
+        } catch (error: Exception) {
+          promise.reject("E_BIOMETRIC", error.message ?: "Could not open fingerprint verification.", error)
         }
-
-        override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
-          val code = if (errorCode == BiometricPrompt.ERROR_NEGATIVE_BUTTON) "E_USE_PIN" else "E_BIOMETRIC"
-          promise.reject(code, if (code == "E_USE_PIN") "Use PIN instead" else errString.toString(), null)
-        }
-
-        override fun onAuthenticationFailed() {
-          // Android keeps the prompt open for another biometric attempt.
-        }
-      })
-
-      val info = BiometricPrompt.PromptInfo.Builder()
-        .setTitle("Authorize BIDEX payment")
-        .setSubtitle(reason.ifBlank { "Confirm this payment with your fingerprint" })
-        .setNegativeButtonText("Use PIN instead")
-        .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
-        .build()
-
-      prompt.authenticate(info, BiometricPrompt.CryptoObject(signature))
+      }
     } catch (error: Exception) {
       promise.reject("E_KEYSTORE", error.message ?: "Secure payment key is unavailable.", error)
     }
