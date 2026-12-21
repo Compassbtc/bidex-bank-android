@@ -97,12 +97,37 @@ export default function Deposit() {
   }
 
   if (loading) return <Loading />;
+  if (isCrypto) return (
+    <ScrollView contentContainerStyle={s.screen} keyboardShouldPersistTaps="handled">
+      <Card style={{ backgroundColor: "#052E16", padding: 20, gap: 12 }}>
+        <Text style={{ color: "#FFFFFF", fontSize: 11, letterSpacing: 2, fontWeight: "700" }}>SOLANA (SPL) NETWORK</Text>
+        <Text selectable style={{ color: "#FFFFFF", fontFamily: "monospace", fontSize: 13, lineHeight: 21 }}>{walletLoading ? "Creating your wallet address…" : walletAddress ?? walletError ?? "Wallet address unavailable"}</Text>
+        <Button title="Share / copy wallet address" variant="outline" disabled={!walletAddress} onPress={() => walletAddress && Share.share({ message: walletAddress })} />
+      </Card>
+      <Card>
+        <Text style={s.label}>How to deposit</Text>
+        <Text style={s.muted}>1. Copy or share the Solana wallet address above.</Text>
+        <Text style={s.muted}>2. Send $BIDEX or $USDT on the Solana network only.</Text>
+        <Text style={s.muted}>3. Your deposit is added to your USD balance after confirmations.</Text>
+      </Card>
+      <Card>
+        <Text style={s.label}>$BIDEX BANK Contract Address</Text>
+        <Text selectable style={{ color: colors.text, fontFamily: "monospace", fontSize: 13 }}>{BIDEX_TOKEN_CONTRACT}</Text>
+        <Text style={s.muted}>Buy $BIDEX on Solana decentralized exchanges. Do not send crypto assets to the contract address.</Text>
+      </Card>
+      <ErrorText>{walletError}</ErrorText>
+    </ScrollView>
+  );
   if (data?.settings?.deposit_enabled === false) return <View style={s.screen}><Text style={s.muted}>Deposits are currently disabled.</Text></View>;
   return (
     <ScrollView contentContainerStyle={s.screen} keyboardShouldPersistTaps="handled">
       <ErrorText>{error}</ErrorText>
       <Text style={s.label}>Pay with</Text>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+        {["BIDEX", "USDT"].map((code) => {
+          const on = currency === code;
+          return <Pressable key={code} onPress={() => { setCurrency(code); setNgnDetails(null); setStatus(null); }} style={{ paddingVertical: 8, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: on ? colors.primary : colors.border, backgroundColor: on ? colors.primary : "transparent" }}><Text style={{ color: on ? "#fff" : colors.primary, fontWeight: "600" }}>{code}</Text></Pressable>;
+        })}
         {currencies.map((c) => {
           const on = c.code === selected?.code;
           return <Pressable key={c.code} onPress={() => { setCurrency(c.code); setNgnDetails(null); setStatus(null); }} style={{ paddingVertical: 8, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: colors.primary, backgroundColor: on ? colors.primary : "transparent" }}><Text style={{ color: on ? "#fff" : colors.primary, fontWeight: "600" }}>{c.code}</Text></Pressable>;
