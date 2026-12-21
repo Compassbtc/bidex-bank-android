@@ -1,0 +1,62 @@
+import { useEffect, useState } from "react";
+import { Modal, Pressable, Text, View } from "react-native";
+import { Button, ErrorText, s } from "@/components/ui";
+import { PinField } from "@/components/pickers";
+import { colors } from "@/lib/theme";
+
+type Props = {
+  visible: boolean;
+  biometricEnabled: boolean;
+  busy: boolean;
+  pin: string;
+  onPinChange: (value: string) => void;
+  onBiometric: () => void | Promise<void>;
+  onConfirmPin: () => void;
+  onUsePin: () => void;
+  onBackToBiometrics: () => void;
+  onClose: () => void;
+  error?: string | null;
+  title?: string;
+};
+
+export default function PaymentAuthorizationModal({
+  visible, biometricEnabled, busy, pin, onPinChange, onBiometric,
+  onConfirmPin, onUsePin, onBackToBiometrics, onClose, error, title = "Authorize transaction",
+}: Props) {
+  const [method, setMethod] = useState<"choice" | "pin">("choice");
+
+  useEffect(() => {
+    if (!visible) setMethod("choice");
+  }, [visible]);
+
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={() => { if (!busy) onClose(); }}>
+      <View style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.55)", justifyContent: "center", padding: 24 }}>
+        <View style={{ backgroundColor: colors.card, borderRadius: 18, padding: 20, gap: 14, borderWidth: 1, borderColor: colors.border }}>
+          <Text style={[s.h2, { textAlign: "center" }]}>{method === "choice" ? title : "Authorize with Transaction PIN"}</Text>
+          {method === "choice" ? (
+            <>
+              <Text style={[s.muted, { textAlign: "center" }]}>Choose how you want to authorize this transaction.</Text>
+              {biometricEnabled && <Button title="Authorize with Biometrics" onPress={onBiometric} loading={busy} disabled={busy} />}
+              {!biometricEnabled && <Text style={[s.muted, { textAlign: "center" }]}>Biometrics are unavailable. You can use your Transaction PIN.</Text>}
+              <Button title="Use PIN instead" variant="outline" onPress={() => { onUsePin(); setMethod("pin"); }} disabled={busy} />
+            </>
+          ) : (
+            <>
+              <Text style={[s.muted, { textAlign: "center" }]}>Enter your 4-digit Transaction PIN to continue.</Text>
+              <PinField value={pin} onChange={onPinChange} />
+              <Button title="Confirm" onPress={onConfirmPin} loading={busy} disabled={busy || pin.length !== 4} />
+              <Pressable onPress={() => { onBackToBiometrics(); setMethod("choice"); }} disabled={busy} style={{ padding: 8 }}>
+                <Text style={{ color: colors.primary, fontWeight: "700", textAlign: "center" }}>Back to authorization options</Text>
+              </Pressable>
+            </>
+          )}
+          <ErrorText>{error}</ErrorText>
+          <Pressable onPress={onClose} disabled={busy} style={{ padding: 6 }}>
+            <Text style={{ color: colors.muted, textAlign: "center" }}>Cancel</Text>
+          </Pressable>
+        </View>
+      </View>
+    </Modal>
+  );
+}
