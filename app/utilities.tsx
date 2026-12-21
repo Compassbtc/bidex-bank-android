@@ -5,6 +5,7 @@ import { useAsync } from "@/lib/useAsync";
 import { Button, Card, ErrorText, Field, s } from "@/components/ui";
 import { Chips, PinField, Select } from "@/components/pickers";
 import { usd } from "@/lib/theme";
+import { authorizeNativePayment, isNativePaymentEnabled } from "@/lib/native-payment";
 
 type Country = { code: string; name: string; prefix?: string };
 type PType = { id: number; name: string };
@@ -27,8 +28,13 @@ export default function Utilities() {
   const [phone, setPhone] = useState("");
   const [amount, setAmount] = useState("");
   const [pin, setPin] = useState("");
+  const [biometricEnabled, setBiometricEnabled] = useState(false);
+  const [biometricReady, setBiometricReady] = useState(false);
+  const [usePin, setUsePin] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => { isNativePaymentEnabled().then(setBiometricEnabled).catch(() => setBiometricEnabled(false)).finally(() => setBiometricReady(true)); }, []);
 
   const countries = useAsync(() => nativeAction<Country[]>("utility.countries"));
   const types = useAsync(() => nativeAction<PType[]>("utility.product-types", { country }), [country]);
@@ -62,15 +68,30 @@ export default function Utilities() {
     if (type === null || !selected) return;
     setBusy(true); setError(null);
     try {
-      const r = await nativeAction<{ ok: boolean; error?: string; pins?: string }>("utility.purchase", {
-        pin, requestId: uuid(), country, productType: type, productName: typeName.slice(0, 60), operator: op, operatorName: opName.slice(0, 80),
+      const requestId = uuid();
+      const purchase = {
+        requestId, country, productType: type, productName: typeName.slice(0, 60), operator: op, operatorName: opName.slice(0, 80),
         variation, phone: phone.trim(), ...(flexible ? { amountUsd: baseUsd } : {}), expectedUsd: price,
-      });
+      };
+      let r: { ok: boolean; error?: string; pins?: string; authorizationId?: string };
+      if (biometricEnabled && !usePin) {
+        try {
+          const prepared = await nativeAction<{ ok: boolean; error?: string; authorizationId?: string }>("utility.purchase", { ...purchase, prepareAuthorization: true });
+          if (!prepared.ok || !prepared.authorizationId) throw new Error(prepared.error ?? "Could not prepare biometric authorization.");
+          await authorizeNativePayment(prepared.authorizationId, `Utility payment · ${price.toFixed(2)}`);
+          r = await nativeAction("utility.purchase", { ...purchase, authorizationId: prepared.authorizationId });
+        } catch (e) {
+          if (e instanceof Error && e.message === "USE_PIN_INSTEAD") { setUsePin(true); setError("Enter your transaction PIN to continue."); return; }
+          throw e;
+        }
+      } else {
+        r = await nativeAction("utility.purchase", { ...purchase, pin });
+      }
       if (!r.ok) throw new Error(r.error ?? "Purchase failed.");
       Alert.alert("Purchase successful", r.pins ? `Your PIN: ${r.pins}` : `${typeName} for ${phone.trim()} is on its way.`);
-      setPin(""); setAmount(""); setVariation("");
+      setPin(""); setUsePin(false); setAmount(""); setVariation("");
     } catch (e) { setError(e instanceof Error ? e.message : String(e)); vars.reload(); }
-    setBusy(false);
+    finally { setBusy(false); }
   }
 
   return (
@@ -88,7 +109,9 @@ export default function Utilities() {
       {selected && price > 0 && (
         <Card><View style={s.row}><Text style={s.muted}>You pay</Text><Text style={s.h2}>{usd(price)}</Text></View></Card>
       )}
-      <PinField value={pin} onChange={setPin} />
+      {(!biometricEnabled || usePin) && <PinField value={pin} onChange={setPin} />}
+      {biometricEnabled && !usePin && <Text style={s.muted}>Fingerprint verification will open when you purchase. You can choose Use PIN instead.</Text>}
+      {biometricEnabled && usePin && <Pressable onPress={() => { setUsePin(false); setPin(""); setError(null); }}><Text style={{ color: colors.primary, fontWeight: "700" }}>Use fingerprint instead</Text></Pressable>}
       <ErrorText>{error}</ErrorText>
       <Button title="Buy now" onPress={buy} loading={busy} disabled={!selected || !(price > 0) || phone.trim().length < 6 || pin.length !== 4} />
     </ScrollView>
