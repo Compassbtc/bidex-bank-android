@@ -11,13 +11,11 @@ import FootballLivescore from "@/components/FootballLivescore";
 type Biller = { biller_id: string; biller_name: string; min_amount?: number; max_amount?: number };
 type Item = { item_id: string; item_name: string };
 type Quote = { usd: number; accountName: string; validationRef: string | null; billerName: string };
-type Order = { id: string; biller_name: string; account: string; account_name: string | null; amount_ngn: number; charged_usd: number; status: string; created_at: string };
 
 // Fund betting wallets (betting.* actions). Amounts are in naira, charged in USD.
 export default function Betting() {
   const [tab, setTab] = useState("fund");
   const billers = useAsync(() => nativeAction<{ provider: "bigisub" | "payvessel"; billers: Biller[]; error: string | null }>("betting.billers"));
-  const orders = useAsync(() => nativeAction<Order[]>("betting.orders"), [tab]);
   const [billerId, setBillerId] = useState("");
   const [itemId, setItemId] = useState("");
   const [account, setAccount] = useState("");
@@ -82,14 +80,14 @@ export default function Betting() {
       }
       if (r.error && r.status === "failed") throw new Error(r.error);
       Alert.alert(r.status === "completed" ? "Account funded" : "Payment processing", r.error ?? `₦${ngn.toLocaleString()} to ${quote.accountName} (${quote.billerName}) is ${r.status}.`);
-      setQuote(null); setPin(""); setUsePin(false); setAmount(""); setTab("orders");
+      setQuote(null); setPin(""); setUsePin(false); setAmount(""); setTab("fund");
     } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
     finally { setBusy(false); }
   }
 
   return (
     <ScrollView contentContainerStyle={s.screen} keyboardShouldPersistTaps="handled">
-      <Chips options={[{ value: "fund", label: "Fund account" }, { value: "orders", label: "My orders" }, { value: "livescore", label: "Livescore" }]} value={tab} onChange={setTab} />
+      <Chips options={[{ value: "fund", label: "Fund account" }, { value: "livescore", label: "Livescore" }]} value={tab} onChange={setTab} />
       {tab === "livescore" ? <FootballLivescore /> : tab === "fund" ? (
         <>
           <ErrorText>{billers.data?.error ?? billers.error}</ErrorText>
@@ -116,16 +114,6 @@ export default function Betting() {
             </>
           )}
         </>
-      ) : (
-        <Card>
-          {orders.loading && !orders.data ? <Empty>Loading…</Empty> : (orders.data ?? []).length === 0 ? <Empty>No betting orders yet.</Empty> : orders.data!.map((o) => (
-            <Pressable key={o.id} onPress={async () => { try { const r = await nativeAction<{ status: string }>("betting.refresh", { id: o.id }); Alert.alert("Status", r.status); orders.reload(); } catch (e) { Alert.alert("Couldn't refresh", (e as Error).message); } }} style={{ paddingVertical: 10, borderBottomWidth: 1, borderColor: colors.border }}>
-              <View style={s.row}><Text style={s.label}>{o.biller_name}</Text><Text style={s.label}>₦{Number(o.amount_ngn).toLocaleString()}</Text></View>
-              <View style={s.row}><Text style={s.muted}>{o.account_name ?? o.account} · {new Date(o.created_at).toLocaleDateString()}</Text><Text style={{ color: o.status === "completed" ? colors.success : o.status === "failed" ? colors.danger : colors.muted }}>{o.status}</Text></View>
-            </Pressable>
-          ))}
-          {(orders.data ?? []).length > 0 && <Text style={[s.muted, { fontSize: 12 }]}>Tap an order to refresh its status.</Text>}
-        </Card>
       )}
     </ScrollView>
   );
