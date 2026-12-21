@@ -4,7 +4,7 @@ import { assertOk, nativeAction } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
 import { useAsync } from "@/lib/useAsync";
 import { Button, Card, ErrorText, s } from "@/components/ui";
-import { Chips, Empty, PinField, Select } from "@/components/pickers";
+import { Empty, PinField, Select } from "@/components/pickers";
 import { colors, usd } from "@/lib/theme";
 import { createNativePaymentAuthorization, isNativePaymentEnabled } from "@/lib/native-payment";
 
@@ -58,7 +58,14 @@ export default function Marketplace() {
   return (
     <ScrollView contentContainerStyle={s.screen} keyboardShouldPersistTaps="handled">
       <Text style={s.h1}>Marketplace</Text>
-      <Chips options={[{ value: "media", label: "MEDIA STORE" }, { value: "numbers", label: "VIRTUAL NUMBER" }]} value={tab} onChange={setTab} />
+      <View style={{ flexDirection: "row", height: 40, borderRadius: 9, backgroundColor: colors.accent, padding: 4, gap: 4 }}>
+        <Pressable onPress={() => setTab("media")} style={{ flex: 1, borderRadius: 7, backgroundColor: tab === "media" ? "#14532D" : "transparent", alignItems: "center", justifyContent: "center" }}>
+          <Text style={{ color: tab === "media" ? "#fff" : colors.primary, fontSize: 14, fontWeight: "700" }}>MEDIA STORE</Text>
+        </Pressable>
+        <Pressable onPress={() => setTab("numbers")} style={{ flex: 1, borderRadius: 7, backgroundColor: tab === "numbers" ? "#14532D" : "transparent", alignItems: "center", justifyContent: "center" }}>
+          <Text style={{ color: tab === "numbers" ? "#fff" : colors.primary, fontSize: 14, fontWeight: "700" }}>VIRTUAL NUMBER</Text>
+        </Pressable>
+      </View>
       {tab === "media" ? <MediaStore /> : <VirtualNumbers />}
     </ScrollView>
   );
