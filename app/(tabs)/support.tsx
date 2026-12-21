@@ -1,5 +1,6 @@
-import { Linking, Pressable, ScrollView, Text, View } from "react-native";
-import * as WebBrowser from "expo-web-browser";
+import { useState } from "react";
+import { Linking, Modal, Pressable, ScrollView, Text, View } from "react-native";
+import { WebView } from "react-native-webview";
 import { Card, s } from "@/components/ui";
 import { colors } from "@/lib/theme";
 
@@ -16,33 +17,61 @@ const LINKS = [
 ];
 
 export default function Support() {
+  const [liveChatVisible, setLiveChatVisible] = useState(false);
+
   return (
-    <ScrollView contentContainerStyle={[s.screen, { transform: [{ translateY: -8 }] }]}>
-      <Text style={s.h2}>BIDEX Support</Text>
-      <Text style={s.muted}>Need help with your account or a transaction? Contact our team, or follow BIDEX for updates and announcements.</Text>
-      <Card style={{ padding: 0, gap: 0 }}>
-        {LINKS.map((l, i) => (
-          <Pressable
-            key={l.label}
-            onPress={() => {
-              if (l.liveChat) {
-                void WebBrowser.openBrowserAsync(l.href).catch(() => Linking.openURL(l.href));
-              } else {
-                void Linking.openURL(l.href);
-              }
-            }}
-            style={({ pressed }) => [{ padding: 16, borderTopWidth: i ? 1 : 0, borderColor: colors.border }, pressed && { backgroundColor: colors.accent }]}
-          >
-            <View style={s.row}>
-              <View style={{ flex: 1 }}>
-                <Text style={s.label}>{l.label}</Text>
-                <Text style={s.muted}>{l.handle}</Text>
+    <>
+      <ScrollView contentContainerStyle={[s.screen, { transform: [{ translateY: -8 }] }]}>
+        <Text style={s.h2}>BIDEX Support</Text>
+        <Text style={s.muted}>Need help with your account or a transaction? Contact our team, or follow BIDEX for updates and announcements.</Text>
+        <Card style={{ padding: 0, gap: 0 }}>
+          {LINKS.map((l, i) => (
+            <Pressable
+              key={l.label}
+              onPress={() => {
+                if (l.liveChat) {
+                  setLiveChatVisible(true);
+                } else {
+                  void Linking.openURL(l.href);
+                }
+              }}
+              style={({ pressed }) => [{ padding: 16, borderTopWidth: i ? 1 : 0, borderColor: colors.border }, pressed && { backgroundColor: colors.accent }]}
+            >
+              <View style={s.row}>
+                <View style={{ flex: 1 }}>
+                  <Text style={s.label}>{l.label}</Text>
+                  <Text style={s.muted}>{l.handle}</Text>
+                </View>
+                <Text style={{ color: colors.primary, fontSize: 18 }}>›</Text>
               </View>
-              <Text style={{ color: colors.primary, fontSize: 18 }}>›</Text>
-            </View>
-          </Pressable>
-        ))}
-      </Card>
-    </ScrollView>
+            </Pressable>
+          ))}
+        </Card>
+      </ScrollView>
+
+      <Modal
+        visible={liveChatVisible}
+        animationType="slide"
+        presentationStyle="fullScreen"
+        onRequestClose={() => setLiveChatVisible(false)}
+      >
+        <View style={{ flex: 1, backgroundColor: colors.background }}>
+          <View style={{ minHeight: 56, paddingHorizontal: 16, flexDirection: "row", alignItems: "center", justifyContent: "space-between", borderBottomWidth: 1, borderColor: colors.border }}>
+            <Text style={{ color: colors.text, fontSize: 17, fontWeight: "600" }}>BIDEX Live Chat</Text>
+            <Pressable onPress={() => setLiveChatVisible(false)} hitSlop={12} style={{ padding: 8 }}>
+              <Text style={{ color: colors.primary, fontSize: 16, fontWeight: "600" }}>Close</Text>
+            </Pressable>
+          </View>
+          <WebView
+            source={{ uri: "https://tawk.to/chat/6b03db477939353cb51537c3/default" }}
+            style={{ flex: 1, backgroundColor: colors.background }}
+            javaScriptEnabled
+            domStorageEnabled
+            startInLoadingState
+            setSupportMultipleWindows={false}
+          />
+        </View>
+      </Modal>
+    </>
   );
 }
