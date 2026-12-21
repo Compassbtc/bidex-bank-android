@@ -31,7 +31,9 @@ export default function Deposit() {
   const [walletLoading, setWalletLoading] = useState(false);
   const [walletError, setWalletError] = useState<string | null>(null);
 
-  useEffect(() => { isNativePaymentEnabled().then(setBiometricEnabled).catch(() => setBiometricEnabled(false)).finally(() => setBiometricReady(true)); }, []);\n\n  const currencies = (data?.rates ?? []).filter((r) => r.deposit_enabled);
+  useEffect(() => { isNativePaymentEnabled().then(setBiometricEnabled).catch(() => setBiometricEnabled(false)).finally(() => setBiometricReady(true)); }, []);
+
+  const currencies = (data?.rates ?? []).filter((r) => r.deposit_enabled);
   const isCrypto = currency === "BIDEX" || currency === "USDT";
   const selected = currencies.find((c) => c.code === currency) ?? currencies[0];
   const isNgn = selected?.code === "NGN";
@@ -173,7 +175,9 @@ export default function Deposit() {
         {quote.fee > 0 && <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}><Text style={[s.muted, { flex: 1, flexShrink: 1 }]}>Fee</Text><Text style={[s.label, { flexShrink: 0, textAlign: "right" }]}>{usd(quote.fee)}</Text></View>}
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}><Text style={[s.muted, { flex: 1, flexShrink: 1 }]}>You pay</Text><Text style={[s.label, { flexShrink: 0, textAlign: "right" }]}>{selected?.symbol ?? ""}{quote.pay.toLocaleString("en-US", { maximumFractionDigits: 2 })} {selected?.code}</Text></View>
       </Card>}
-      {(!biometricEnabled || usePin) && <PinField value={pin} onChange={setPin} />}\n      {biometricEnabled && !usePin && <Text style={s.muted}>Fingerprint verification will open when you proceed. You can choose Use PIN instead.</Text>}\n      {biometricEnabled && usePin && <Pressable onPress={() => { setUsePin(false); setPin(""); setFormError(null); }}><Text style={{ color: colors.primary, fontWeight: "700" }}>Use fingerprint instead</Text></Pressable>}
+      {(!biometricEnabled || usePin) && <PinField value={pin} onChange={setPin} />}
+      {biometricEnabled && !usePin && <Text style={s.muted}>Fingerprint verification will open when you proceed. You can choose Use PIN instead.</Text>}
+      {biometricEnabled && usePin && <Pressable onPress={() => { setUsePin(false); setPin(""); setFormError(null); }}><Text style={{ color: colors.primary, fontWeight: "700" }}>Use fingerprint instead</Text></Pressable>}
       <ErrorText>{formError}</ErrorText>
       <Button title="Proceed to payment" onPress={start} loading={busy} disabled={!biometricReady || !valid || !selected || ((!biometricEnabled || usePin) && pin.length !== 4)} />
       {status && <Text style={{ color: colors.text }}>{status}</Text>}
