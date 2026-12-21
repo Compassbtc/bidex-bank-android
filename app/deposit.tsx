@@ -16,6 +16,8 @@ const BIDEX_TOKEN_CONTRACT = "3DZkJb2jCSLkqXBZJvVGohzXg6CNeRq7mMfq2pADzQsZ";
 export default function Deposit() {
   const { data, error, loading } = useAsync(getDepositSetup);
   const [currency, setCurrency] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<"fiat" | "crypto">("fiat");
+  const [cryptoCurrency, setCryptoCurrency] = useState<"BIDEX" | "USDT">("BIDEX");
   const [value, setValue] = useState("");
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -30,7 +32,7 @@ export default function Deposit() {
 
 
   const currencies = (data?.rates ?? []).filter((r) => r.deposit_enabled);
-  const isCrypto = currency === "BIDEX" || currency === "USDT";
+  const isCrypto = activeTab === "crypto";
   const selected = currencies.find((c) => c.code === currency) ?? currencies[0];
   const isNgn = selected?.code === "NGN";
 
@@ -138,16 +140,21 @@ export default function Deposit() {
   );
   if (isCrypto) return (
     <ScrollView contentContainerStyle={s.screen} keyboardShouldPersistTaps="handled">
-      <Text style={s.label}>Pay with</Text>
+      <Text style={s.h2}>DEPOSIT</Text>
+      <Text style={s.muted}>Fund your USD balance, with fiat and crypto.</Text>
+      <View style={{ flexDirection: "row", gap: 8, marginTop: 12, marginBottom: 8 }}>
+        <Pressable onPress={() => setActiveTab("fiat")} style={{ flex: 1, minHeight: 40, alignItems: "center", justifyContent: "center", borderRadius: 8, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border }}>
+          <Text style={{ color: colors.text, fontWeight: "700", fontSize: 12 }}>BANK DEPOSIT</Text>
+        </Pressable>
+        <Pressable onPress={() => setActiveTab("crypto")} style={{ flex: 1, minHeight: 40, alignItems: "center", justifyContent: "center", borderRadius: 8, backgroundColor: colors.primary, borderWidth: 1, borderColor: colors.primary }}>
+          <Text style={{ color: "#fff", fontWeight: "700", fontSize: 12 }}>CRYPTO</Text>
+        </Pressable>
+      </View>
+      <Text style={s.label}>Select crypto</Text>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-        {["BIDEX", "USDT"].map((code) => (
-          <Pressable key={code} onPress={() => setCurrency(code)} style={{ paddingVertical: 8, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: currency === code ? colors.primary : colors.border, backgroundColor: currency === code ? colors.primary : "transparent" }}>
-            <Text style={{ color: currency === code ? "#fff" : colors.primary, fontWeight: "600" }}>{code}</Text>
-          </Pressable>
-        ))}
-        {currencies.map((c) => (
-          <Pressable key={c.code} onPress={() => setCurrency(c.code)} style={{ paddingVertical: 8, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: colors.border, backgroundColor: currency === c.code ? colors.primary : "transparent" }}>
-            <Text style={{ color: currency === c.code ? "#fff" : colors.primary, fontWeight: "600" }}>{c.code}</Text>
+        {(["BIDEX", "USDT"] as const).map((code) => (
+          <Pressable key={code} onPress={() => setCryptoCurrency(code)} style={{ paddingVertical: 8, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: cryptoCurrency === code ? colors.primary : colors.border, backgroundColor: cryptoCurrency === code ? colors.primary : "transparent" }}>
+            <Text style={{ color: cryptoCurrency === code ? "#fff" : colors.primary, fontWeight: "600" }}>{code}</Text>
           </Pressable>
         ))}
       </View>
@@ -174,12 +181,18 @@ export default function Deposit() {
   return (
     <ScrollView contentContainerStyle={s.screen} keyboardShouldPersistTaps="handled">
       <ErrorText>{error}</ErrorText>
-      <Text style={s.label}>Pay with</Text>
+      <Text style={s.h2}>DEPOSIT</Text>
+      <Text style={s.muted}>Fund your USD balance, with fiat and crypto.</Text>
+      <View style={{ flexDirection: "row", gap: 8, marginTop: 12, marginBottom: 8 }}>
+        <Pressable onPress={() => setActiveTab("fiat")} style={{ flex: 1, minHeight: 40, alignItems: "center", justifyContent: "center", borderRadius: 8, backgroundColor: colors.primary, borderWidth: 1, borderColor: colors.primary }}>
+          <Text style={{ color: "#fff", fontWeight: "700", fontSize: 12 }}>BANK DEPOSIT</Text>
+        </Pressable>
+        <Pressable onPress={() => setActiveTab("crypto")} style={{ flex: 1, minHeight: 40, alignItems: "center", justifyContent: "center", borderRadius: 8, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border }}>
+          <Text style={{ color: colors.text, fontWeight: "700", fontSize: 12 }}>CRYPTO</Text>
+        </Pressable>
+      </View>
+      <Text style={s.label}>Select currency</Text>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-        {["BIDEX", "USDT"].map((code) => {
-          const on = currency === code;
-          return <Pressable key={code} onPress={() => { setCurrency(code); setNgnDetails(null); setStatus(null); }} style={{ paddingVertical: 8, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: on ? colors.primary : colors.border, backgroundColor: on ? colors.primary : "transparent" }}><Text style={{ color: on ? "#fff" : colors.primary, fontWeight: "600" }}>{code}</Text></Pressable>;
-        })}
         {currencies.map((c) => {
           const on = !isCrypto && c.code === selected?.code;
           return <Pressable key={c.code} onPress={() => { setCurrency(c.code); setNgnDetails(null); setStatus(null); }} style={{ paddingVertical: 8, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: colors.primary, backgroundColor: on ? colors.primary : "transparent" }}><Text style={{ color: on ? "#fff" : colors.primary, fontWeight: "600" }}>{c.code}</Text></Pressable>;
