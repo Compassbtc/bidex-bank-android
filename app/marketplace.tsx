@@ -3,7 +3,7 @@ import { Alert, Pressable, ScrollView, Text, View } from "react-native";
 import { assertOk, nativeAction } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
 import { useAsync } from "@/lib/useAsync";
-import { Button, Card, ErrorText, Field, s } from "@/components/ui";
+import { Button, Card, ErrorText, s } from "@/components/ui";
 import { Chips, Empty, PinField, Select } from "@/components/pickers";
 import { colors, usd } from "@/lib/theme";
 import { createNativePaymentAuthorization, isNativePaymentEnabled } from "@/lib/native-payment";
