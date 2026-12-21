@@ -196,7 +196,6 @@ export default function FootballLivescore() {
       <FlatList
         data={items}
         keyExtractor={(m, i) => m.slug || [m.time, m.home, m.away, i].join("|")}
-        scrollEnabled={false}
         initialNumToRender={8}
         maxToRenderPerBatch={8}
         windowSize={7}
