@@ -166,11 +166,11 @@ export default function Account() {
 
           <View style={{ marginTop: 12, borderRadius: 16, borderWidth: 1, borderColor: colors.primary, backgroundColor: colors.primary, padding: 16 }}>
             <Button
-              title="Sign out"
+              title="SIGN OUT"
               variant="primary"
               onPress={() => Alert.alert("Sign out?", "", [
                 { text: "Cancel", style: "cancel" },
-                { text: "Sign out", style: "destructive", onPress: async () => {
+                { text: "SIGN OUT", style: "destructive", onPress: async () => {
                   await supabase.auth.signOut();
                   router.replace("/auth");
                 } },
