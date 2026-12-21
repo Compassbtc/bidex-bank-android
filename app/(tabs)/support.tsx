@@ -55,7 +55,7 @@ export default function Support() {
         presentationStyle="fullScreen"
         onRequestClose={() => setLiveChatVisible(false)}
       >
-        <View style={{ flex: 1, backgroundColor: colors.background }}>
+        <View style={{ flex: 1, backgroundColor: colors.background, paddingTop: 36 }}>
           <WebView
             source={{ uri: "https://tawk.to/chat/6b03db477939353cb51537c3/default" }}
             style={{ flex: 1, backgroundColor: colors.background }}
