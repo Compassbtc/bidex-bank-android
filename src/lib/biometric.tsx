@@ -46,18 +46,19 @@ export async function biometricLogin() {
   if (!(await isBiometricLoginEnabled())) throw new Error("Fingerprint login is not enabled yet.");
   const result = await LocalAuthentication.authenticateAsync({ promptMessage: "Sign in to BIDEX", fallbackLabel: "Use device passcode" });
   if (!result.success) throw new Error("Fingerprint verification was cancelled.");
-  const saved = await SecureStore.getItemAsync(LOGIN_SESSION_KEY);
+  const saved = await SecureStore.getItemAsync(LOGIN_CREDENTIALS_KEY);
   if (!saved) throw new Error("Please sign in with your password to set up fingerprint login again.");
-  const tokens = JSON.parse(saved) as { access_token: string; refresh_token: string };
-  const { data, error } = await supabase.auth.setSession(tokens);
+  const credentials = JSON.parse(saved) as { email: string; password: string };
+  const { data, error } = await supabase.auth.signInWithPassword({ email: credentials.email, password: credentials.password });
   if (error || !data.session) throw new Error(error?.message ?? "Fingerprint sign-in failed. Please use your password.");
   return data.session;
 }
 
 export async function syncBiometricSession(session: Session | null, event: string) {
   if (event === "SIGNED_OUT") {
+    // Keep biometric login enabled and its securely stored credentials after logout.
+    // The next fingerprint check will authenticate with those credentials again.
     await SecureStore.deleteItemAsync(LOGIN_SESSION_KEY);
-    await SecureStore.deleteItemAsync(LOGIN_ENABLED_KEY);
     return;
   }
   if (session && await isBiometricLoginEnabled()) {
