@@ -7,6 +7,7 @@ import { colors } from "@/lib/theme";
 type Props = {
   visible: boolean;
   biometricEnabled: boolean;
+  usePin: boolean;
   busy: boolean;
   pin: string;
   onPinChange: (value: string) => void;
@@ -20,14 +21,14 @@ type Props = {
 };
 
 export default function PaymentAuthorizationModal({
-  visible, biometricEnabled, busy, pin, onPinChange, onBiometric,
+  visible, biometricEnabled, usePin, busy, pin, onPinChange,
   onConfirmPin, onUsePin, onBackToBiometrics, onClose, error, title = "Authorize transaction",
 }: Props) {
   const [method, setMethod] = useState<"choice" | "pin">("choice");
 
   useEffect(() => {
-    if (!visible) setMethod("choice");
-  }, [visible]);
+    setMethod(visible && usePin ? "pin" : "choice");
+  }, [visible, usePin]);
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={() => { if (!busy) onClose(); }}>
