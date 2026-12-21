@@ -8,6 +8,7 @@ import { Button, Card, ErrorText, Field, Loading, s } from "@/components/ui";
 import { Chips, PinField, Select } from "@/components/pickers";
 import { FLW_PAYOUT_COUNTRY, countriesForCurrency } from "@/lib/payout";
 import { colors, usd } from "@/lib/theme";
+import { createNativePaymentAuthorization, isNativePaymentEnabled } from "@/lib/native-payment";
 
 type Rate = { code: string; name: string; symbol: string | null; withdraw_rate: number; withdraw_enabled: boolean };
 type Beneficiary = { id: string; label: string | null; account_name: string; account_number: string; bank_name: string; bank_code: string; swift_code: string; routing_number: string; country: string; currency: string };
@@ -34,11 +35,15 @@ export default function Withdraw() {
   const [routing, setRouting] = useState("");
   const [amount, setAmount] = useState("");
   const [pin, setPin] = useState("");
+  const [biometricEnabled, setBiometricEnabled] = useState(false);
+  const [biometricReady, setBiometricReady] = useState(false);
+  const [usePin, setUsePin] = useState(false);
   const [save, setSave] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const currency = rates.data?.find((r) => r.code === code) ?? rates.data?.[0];
+  useEffect(() => { isNativePaymentEnabled().then(setBiometricEnabled).catch(() => setBiometricEnabled(false)).finally(() => setBiometricReady(true)); }, []);
   useEffect(() => { if (!code && rates.data?.[0]) setCode(rates.data[0].code); }, [rates.data, code]);
   const isNgn = currency?.code === "NGN";
   const bankCountry = currency ? FLW_PAYOUT_COUNTRY[currency.code] ?? "" : "";
@@ -77,7 +82,7 @@ export default function Withdraw() {
   const finalName = isNgn ? verified?.name ?? "" : accountName.trim();
   const selectedBank = banks.data?.find((b) => b.code === bankCode);
 
-  const ready = Boolean(currency) && valid && pin.length === 4 && accountNumber.trim() && finalName &&
+  const ready = Boolean(currency) && valid && (biometricEnabled && !usePin || pin.length === 4) && accountNumber.trim() && finalName &&
     (bankCountry ? bankCode : bankName.trim() && swift.trim()) && (!isNgn || perUsd > 0);
 
   function pickBeneficiary(b: Beneficiary) {
@@ -102,11 +107,23 @@ export default function Withdraw() {
       payout_rate: perUsd,
     };
     try {
-      const r = await nativeAction<{ transactionId: string; payout: { ok: boolean; error?: string } }>("transfer.bank", {
-        amount: debit, pin, meta,
-        saveBeneficiary: save,
-        beneficiary: { label: finalName, account_name: finalName, account_number: meta.account_number, bank_name: meta.bank_name, bank_code: bankCode, swift_code: meta.swift_code, routing_number: meta.routing_number, country: meta.country },
-      });
+      const beneficiary = { label: finalName, account_name: finalName, account_number: meta.account_number, bank_name: meta.bank_name, bank_code: bankCode, swift_code: meta.swift_code, routing_number: meta.routing_number, country: meta.country };
+      let r: { transactionId: string; payout: { ok: boolean; error?: string } };
+      if (biometricEnabled && !usePin) {
+        try {
+          const authorizationId = await createNativePaymentAuthorization("bank_transfer", { amount: debit, meta });
+          r = await nativeAction("transfer.bank-biometric", { amount: debit, meta, authorizationId, saveBeneficiary: save, beneficiary });
+        } catch (e) {
+          if (e instanceof Error && e.message === "USE_PIN_INSTEAD") {
+            setUsePin(true);
+            setError("Enter your transaction PIN to continue.");
+            return;
+          }
+          throw e;
+        }
+      } else {
+        r = await nativeAction("transfer.bank", { amount: debit, pin, meta, saveBeneficiary: save, beneficiary });
+      }
       const msg = r.payout?.ok
         ? `Your withdrawal to ${finalName} was submitted and is awaiting bank confirmation.`
         : `${r.payout?.error ?? "The payout provider didn't confirm yet."} Your withdrawal is pending review.`;
@@ -160,10 +177,12 @@ export default function Withdraw() {
           <View style={s.row}><Text style={s.muted}>Rate</Text><Text style={s.muted}>1 USD = {perUsd.toLocaleString()} {currency?.code}</Text></View>
         </Card>
       )}
-      <PinField value={pin} onChange={setPin} />
+      {(!biometricEnabled || usePin) && <PinField value={pin} onChange={setPin} />}
+      {biometricEnabled && !usePin && <Text style={s.muted}>Fingerprint verification will open when you withdraw. You can choose Use PIN instead.</Text>}
+      {biometricEnabled && usePin && <Pressable onPress={() => { setUsePin(false); setPin(""); setError(null); }}><Text style={{ color: colors.primary, fontWeight: "700" }}>Use fingerprint instead</Text></Pressable>}
       <View style={s.row}><Text style={s.label}>Save this account</Text><Switch value={save} onValueChange={setSave} trackColor={{ true: colors.primary }} /></View>
       <ErrorText>{error}</ErrorText>
-      <Button title="Withdraw" onPress={submit} loading={busy} disabled={!ready} />
+      <Button title="Withdraw" onPress={submit} loading={busy} disabled={!biometricReady || !ready} />
     </ScrollView>
   );
 }
