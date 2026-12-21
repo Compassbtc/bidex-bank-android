@@ -5,7 +5,8 @@ import { nativeAction } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
 import { useAsync } from "@/lib/useAsync";
 import { Button, Card, ErrorText, Field, Loading, s } from "@/components/ui";
-import { PinField, Select } from "@/components/pickers";
+import { Select } from "@/components/pickers";
+import PaymentAuthorizationModal from "@/components/PaymentAuthorizationModal";
 import { FLW_PAYOUT_COUNTRY, countriesForCurrency } from "@/lib/payout";
 import { colors, usd } from "@/lib/theme";
 import { createNativePaymentAuthorization, isNativePaymentEnabled } from "@/lib/native-payment";
@@ -38,6 +39,7 @@ export default function Withdraw() {
   const [biometricEnabled, setBiometricEnabled] = useState(false);
   const [biometricReady, setBiometricReady] = useState(false);
   const [usePin, setUsePin] = useState(false);
+  const [authorizationOpen, setAuthorizationOpen] = useState(false);
   const [save, setSave] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -82,7 +84,7 @@ export default function Withdraw() {
   const finalName = isNgn ? verified?.name ?? "" : accountName.trim();
   const selectedBank = banks.data?.find((b) => b.code === bankCode);
 
-  const ready = Boolean(currency) && valid && (biometricEnabled && !usePin || pin.length === 4) && accountNumber.trim() && finalName &&
+  const ready = Boolean(currency) && valid && accountNumber.trim() && finalName &&
     (bankCountry ? bankCode : bankName.trim() && swift.trim()) && (!isNgn || perUsd > 0);
 
   function pickBeneficiary(b: Beneficiary) {
@@ -127,6 +129,7 @@ export default function Withdraw() {
       const msg = r.payout?.ok
         ? `Your withdrawal to ${finalName} was submitted and is awaiting bank confirmation.`
         : `${r.payout?.error ?? "The payout provider didn't confirm yet."} Your withdrawal is pending review.`;
+      setAuthorizationOpen(false);
       Alert.alert(r.payout?.ok ? "Withdrawal submitted" : "Withdrawal pending", msg, [{ text: "Done", onPress: () => router.back() }]);
     } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
     setBusy(false);
@@ -188,12 +191,10 @@ export default function Withdraw() {
           <View style={s.row}><Text style={s.muted}>Rate</Text><Text style={s.muted}>1 USD = {perUsd.toLocaleString()} {currency?.code}</Text></View>
         </Card>
       )}
-      {(!biometricEnabled || usePin) && <PinField value={pin} onChange={setPin} />}
-      {biometricEnabled && !usePin && <Text style={s.muted}>Fingerprint verification will open when you withdraw. You can choose Use PIN instead.</Text>}
-      {biometricEnabled && usePin && <Pressable onPress={() => { setUsePin(false); setPin(""); setError(null); }}><Text style={{ color: colors.primary, fontWeight: "700" }}>Use fingerprint instead</Text></Pressable>}
       <View style={s.row}><Text style={s.label}>Save this account</Text><Switch value={save} onValueChange={setSave} trackColor={{ true: colors.primary }} /></View>
       <ErrorText>{error}</ErrorText>
-      <Button title="Withdraw" onPress={submit} loading={busy} disabled={!biometricReady || !ready} />
+      <Button title="Withdraw" onPress={() => { setError(null); setAuthorizationOpen(true); }} disabled={!biometricReady || !ready} />
+      <PaymentAuthorizationModal visible={authorizationOpen} biometricEnabled={biometricEnabled} usePin={usePin} busy={busy} pin={pin} onPinChange={setPin} onBiometric={submit} onConfirmPin={submit} onUsePin={() => setUsePin(true)} onBackToBiometrics={() => { setUsePin(false); setPin(""); setError(null); }} onClose={() => { setAuthorizationOpen(false); setUsePin(false); setPin(""); setError(null); }} error={error} title="Authorize withdrawal" />
     </ScrollView>
   );
 }
