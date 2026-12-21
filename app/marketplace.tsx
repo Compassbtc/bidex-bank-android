@@ -11,6 +11,7 @@ import { createNativePaymentAuthorization, isNativePaymentEnabled } from "@/lib/
 type SmsOrder = { id: string; service_name: string; number: string | null; code: string | null; state: string; price_usd: number; created_at: string; ends_at?: string | null; refunded?: boolean };
 type SmsService = { name: string; label: string };
 type SocialLog = { id: string; name: string; description: string; platform: string; available: number; stock: number; priceKobo: number; priceNgn: number; priceUsd: number };
+type SocialOrder = { id: string; kind: string; service_name: string; platform: string | null; charged_usd: number; status: string; delivery: unknown; created_at: string };
 
 const deliveryText = (value: unknown): string[] => {
   if (Array.isArray(value)) return value.flatMap((item) => typeof item === "string" ? [item] : item && typeof item === "object" ? [Object.entries(item as Record<string, unknown>).map(([k, v]) => `${k}: ${String(v ?? "")}`).join("\n")] : []);
@@ -65,7 +66,7 @@ export default function Marketplace() {
 
 function MediaStore() {
   const catalogue = useAsync(() => nativeAction<{ logs: SocialLog[]; boost?: unknown[]; catalogueError: string | null }>("marketplace.social.catalogue"));
-
+  const orders = useAsync(async () => ((await supabase.from("social_orders").select("*").order("created_at", { ascending: false }).limit(20)).data ?? []) as SocialOrder[]);
   const [pickedId, setPickedId] = useState("");
   const [pin, setPin] = useState("");
   const [busy, setBusy] = useState(false);
@@ -73,6 +74,7 @@ function MediaStore() {
   const [biometricEnabled, setBiometricEnabled] = useState(false);
   const [biometricReady, setBiometricReady] = useState(false);
   const [usePin, setUsePin] = useState(false);
+  const [openOrders, setOpenOrders] = useState<Record<string, boolean>>({});
   const logs = catalogue.data?.logs ?? [];
   const selected = logs.find((x) => x.id === pickedId);
   const options = useMemo(() => logs.map((x) => ({ value: x.id, label: `${x.name} (${usd(x.priceUsd)})`, hint: x.description || `${x.stock} in stock` })), [logs]);
@@ -113,9 +115,18 @@ function MediaStore() {
       if (result.error) throw new Error(result.error);
       const credentials = deliveryText(result.delivery).join("\n\n");
       Alert.alert("Account purchased", credentials ? `Your login details:\n\n${credentials}` : "Your details will appear in Your Social Orders.");
-      setPin(""); setUsePin(false); setPickedId("");
+      setPin(""); setUsePin(false); setPickedId(""); orders.reload();
     } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
     finally { setBusy(false); }
+  }
+
+  async function refreshOrder(order: SocialOrder) {
+    try {
+      const result = assertOk(await nativeAction<{ error?: string; status?: string; delivery?: unknown }>("marketplace.social.refresh", { orderId: order.id }));
+      const credentials = deliveryText(result.delivery).join("\n\n");
+      Alert.alert(order.service_name, credentials || `Status: ${result.status ?? order.status}`);
+      orders.reload();
+    } catch (e) { Alert.alert("Couldn't refresh order", e instanceof Error ? e.message : String(e)); }
   }
 
   if (catalogue.loading && !catalogue.data) return <Empty>Loading marketplace catalogue…</Empty>;
@@ -139,7 +150,36 @@ function MediaStore() {
         <ErrorText>{catalogue.error ?? catalogue.data?.catalogueError ?? error}</ErrorText>
         <Button title={selected ? `Confirm Purchase · ${usd(selected.priceUsd)}` : "Confirm Purchase"} onPress={buy} loading={busy} disabled={!selected || selected.stock <= 0 || !biometricReady || ((!biometricEnabled || usePin) && pin.length !== 4)} />
       </Card>
-
+      <Card>
+        <View style={s.row}><Text style={s.h2}>Your Social Orders</Text><Pressable onPress={orders.reload}><Text style={{ color: colors.primary }}>Refresh</Text></Pressable></View>
+        {(orders.data ?? []).length === 0 ? <Empty>No social orders placed yet.</Empty> : (orders.data ?? []).map((order) => {
+          const batches = deliveryText(order.delivery);
+          const opened = Boolean(openOrders[order.id]);
+          return (
+            <View key={order.id} style={{ paddingVertical: 10, borderBottomWidth: 1, borderColor: colors.border, gap: 8 }}>
+              <View style={s.row}>
+                <View style={{ flex: 1, gap: 3 }}><Text style={s.label}>{order.service_name}</Text><Text style={s.muted}>Account Purchase · {new Date(order.created_at).toLocaleDateString()}</Text></View>
+                <View style={{ alignItems: "flex-end", gap: 3 }}><Text style={s.label}>{usd(order.charged_usd)}</Text><Text style={{ color: colors.primary, fontSize: 11, fontWeight: "700" }}>{order.status.toUpperCase()}</Text></View>
+              </View>
+              <View style={s.row}>
+                <Button title={opened ? "Close credentials" : batches.length ? "Open credentials" : "Refresh details"} variant="outline" onPress={() => batches.length ? setOpenOrders((v) => ({ ...v, [order.id]: !v[order.id] })) : refreshOrder(order)} style={{ flex: 1 }} />
+                {batches.length > 0 && <Button title="Refresh" variant="outline" onPress={() => refreshOrder(order)} style={{ flex: 1 }} />}
+              </View>
+              {opened && batches.map((batch, i) => (
+                <View key={i} style={{ backgroundColor: colors.accent, borderRadius: 10, padding: 10, gap: 8 }}>
+                  <Text style={{ color: colors.primary, fontWeight: "700" }}>Account Batch {i + 1}</Text>
+                  {credentialFields(batch).map((field, j) => (
+                    <View key={j} style={{ gap: 3 }}>
+                      <Text style={[s.muted, { fontSize: 11, textTransform: "uppercase" }]}>{field.label}</Text>
+                      <Text selectable style={{ color: colors.text, fontFamily: "monospace" }}>{field.value}</Text>
+                    </View>
+                  ))}
+                </View>
+              ))}
+            </View>
+          );
+        })}
+      </Card>
     </>
   );
 }
@@ -164,6 +204,7 @@ function VirtualNumbers() {
     if (Date.now() - new Date(order.created_at).getTime() > 15 * 60 * 1000) return null;
     return order;
   });
+  const history = useAsync(async () => ((await supabase.from("sms_orders").select("*").order("created_at", { ascending: false }).limit(20)).data ?? []) as SmsOrder[]);
 
   useEffect(() => { isNativePaymentEnabled().then(setBiometricEnabled).catch(() => setBiometricEnabled(false)).finally(() => setBiometricReady(true)); }, []);
   useEffect(() => {
@@ -177,8 +218,8 @@ function VirtualNumbers() {
     const timer = setInterval(async () => {
       try {
         const result = await nativeAction<{ code: string | null; sms?: string | null; state: string; refunded?: boolean }>("marketplace.sms.poll", { orderId });
-        if (result.code || result.sms) { setCode(result); active.reload(); }
-        else if (result.state === "cancelled" || result.refunded) { active.reload(); Alert.alert("Number expired", "No code arrived. Your payment was refunded."); }
+        if (result.code || result.sms) { setCode(result); active.reload(); history.reload(); }
+        else if (result.state === "cancelled" || result.refunded) { active.reload(); history.reload(); Alert.alert("Number expired", "No code arrived. Your payment was refunded."); }
       } catch { /* Poll quietly; manual refresh remains available. */ }
     }, 3000);
     return () => clearInterval(timer);
@@ -199,7 +240,7 @@ function VirtualNumbers() {
       } else {
         assertOk(await nativeAction<{ error?: string | null }>("marketplace.sms.create", { serviceName: service, amount: price.data, pin }));
       }
-      setPin(""); setUsePin(false); setCode(null); active.reload();
+      setPin(""); setUsePin(false); setCode(null); active.reload(); history.reload();
     } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
     finally { setBusy(false); }
   }
@@ -210,7 +251,7 @@ function VirtualNumbers() {
     try {
       const result = await nativeAction<{ code: string | null; sms?: string | null; state: string; refunded?: boolean }>("marketplace.sms.poll", { orderId: active.data.id });
       if (result.code || result.sms) setCode(result);
-      active.reload();
+      active.reload(); history.reload();
       if (!result.code && !result.sms && result.state !== "cancelled") Alert.alert("Still waiting", "No verification code has arrived yet.");
     } catch (e) { Alert.alert("Couldn't check status", e instanceof Error ? e.message : String(e)); }
     finally { setBusy(false); }
@@ -221,7 +262,7 @@ function VirtualNumbers() {
     setBusy(true);
     try {
       assertOk(await nativeAction<{ error?: string | null }>("marketplace.sms.cancel", { orderId: active.data.id }));
-      setCode(null); active.reload();
+      setCode(null); active.reload(); history.reload();
       Alert.alert("Cancelled", "The number was cancelled and the payment refunded.");
     } catch (e) { Alert.alert("Couldn't cancel", e instanceof Error ? e.message : String(e)); }
     finally { setBusy(false); }
@@ -262,7 +303,15 @@ function VirtualNumbers() {
           </>}
         </Card>
       )}
-
+      <Card>
+        <View style={s.row}><Text style={s.h2}>Your Number History</Text><Pressable onPress={history.reload}><Text style={{ color: colors.primary }}>Refresh</Text></Pressable></View>
+        {(history.data ?? []).length === 0 ? <Empty>No SMS numbers ordered yet.</Empty> : (history.data ?? []).map((order) => (
+          <View key={order.id} style={{ paddingVertical: 10, borderBottomWidth: 1, borderColor: colors.border, gap: 4 }}>
+            <View style={s.row}><View style={{ flex: 1 }}><Text style={s.label}>{order.service_name}</Text><Text selectable style={s.muted}>{formatPhone(order.number) || "No number"}</Text></View><View style={{ alignItems: "flex-end" }}><Text style={s.label}>{usd(order.price_usd)}</Text><Text style={{ color: order.refunded ? colors.danger : order.state === "completed" ? colors.success : colors.primary, fontSize: 11, fontWeight: "700" }}>{order.refunded ? "REFUNDED" : order.state.toUpperCase()}</Text></View></View>
+            {order.code ? <Text selectable style={{ color: colors.success, fontWeight: "700" }}>Code: {order.code}</Text> : null}
+          </View>
+        ))}
+      </Card>
     </>
   );
 }
