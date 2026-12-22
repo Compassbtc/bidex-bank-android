@@ -141,12 +141,12 @@ export default function Deposit() {
     <ScrollView contentContainerStyle={s.screen} keyboardShouldPersistTaps="handled">
       <Text style={s.h2}>DEPOSIT</Text>
       <Text style={s.muted}>Fund your USD balance, with fiat and crypto.</Text>
-      <View style={{ flexDirection: "row", gap: 8, marginTop: 12, marginBottom: 8 }}>
-        <Pressable onPress={() => setActiveTab("fiat")} style={{ flex: 1, minHeight: 40, alignItems: "center", justifyContent: "center", borderRadius: 8, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border }}>
-          <Text style={{ color: colors.text, fontWeight: "700", fontSize: 12 }}>BANK DEPOSIT</Text>
+      <View style={{ flexDirection: "row", gap: 8, marginTop: 16, marginBottom: 18, padding: 4, borderRadius: 12, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border }}>
+        <Pressable onPress={() => setActiveTab("fiat")} style={{ flex: 1, minHeight: 40, alignItems: "center", justifyContent: "center", borderRadius: 9, backgroundColor: "transparent", borderWidth: 1, borderColor: "transparent" }}>
+          <Text style={{ color: colors.text, fontWeight: "700", fontSize: 13 }}>BANK DEPOSIT</Text>
         </Pressable>
-        <Pressable onPress={() => setActiveTab("crypto")} style={{ flex: 1, minHeight: 40, alignItems: "center", justifyContent: "center", borderRadius: 8, backgroundColor: colors.primary, borderWidth: 1, borderColor: colors.primary }}>
-          <Text style={{ color: "#fff", fontWeight: "700", fontSize: 12 }}>CRYPTO</Text>
+        <Pressable onPress={() => setActiveTab("crypto")} style={{ flex: 1, minHeight: 40, alignItems: "center", justifyContent: "center", borderRadius: 9, backgroundColor: colors.primary, borderWidth: 1, borderColor: colors.primary }}>
+          <Text style={{ color: "#fff", fontWeight: "700", fontSize: 13 }}>CRYPTO</Text>
         </Pressable>
       </View>
       <Card style={{ backgroundColor: "#052E16", padding: 20, gap: 12 }}>
@@ -175,30 +175,37 @@ export default function Deposit() {
       <Text style={s.h2}>DEPOSIT</Text>
       <Text style={s.muted}>Fund your USD balance, with fiat and crypto.</Text>
       <View style={{ transform: [{ translateY: 8 }] }}>
-      <View style={{ flexDirection: "row", gap: 8, marginTop: 12, marginBottom: 8 }}>
-        <Pressable onPress={() => setActiveTab("fiat")} style={{ flex: 1, minHeight: 40, alignItems: "center", justifyContent: "center", borderRadius: 8, backgroundColor: colors.primary, borderWidth: 1, borderColor: colors.primary }}>
-          <Text style={{ color: "#fff", fontWeight: "700", fontSize: 12 }}>BANK DEPOSIT</Text>
+      <View style={{ flexDirection: "row", gap: 8, marginTop: 16, marginBottom: 18, padding: 4, borderRadius: 12, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border }}>
+        <Pressable onPress={() => setActiveTab("fiat")} style={{ flex: 1, minHeight: 40, alignItems: "center", justifyContent: "center", borderRadius: 9, backgroundColor: colors.primary, borderWidth: 1, borderColor: colors.primary }}>
+          <Text style={{ color: "#fff", fontWeight: "700", fontSize: 13 }}>BANK DEPOSIT</Text>
         </Pressable>
-        <Pressable onPress={() => setActiveTab("crypto")} style={{ flex: 1, minHeight: 40, alignItems: "center", justifyContent: "center", borderRadius: 8, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border }}>
-          <Text style={{ color: colors.text, fontWeight: "700", fontSize: 12 }}>CRYPTO</Text>
+        <Pressable onPress={() => setActiveTab("crypto")} style={{ flex: 1, minHeight: 40, alignItems: "center", justifyContent: "center", borderRadius: 9, backgroundColor: "transparent", borderWidth: 1, borderColor: "transparent" }}>
+          <Text style={{ color: colors.text, fontWeight: "700", fontSize: 13 }}>CRYPTO</Text>
         </Pressable>
       </View>
-      <Text style={s.label}>Select currency</Text>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-        {currencies.map((c) => {
-          const on = !isCrypto && c.code === selected?.code;
-          return <Pressable key={c.code} onPress={() => { setCurrency(c.code); setNgnDetails(null); setStatus(null); }} style={{ paddingVertical: 8, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: colors.primary, backgroundColor: on ? colors.primary : "transparent" }}><Text style={{ color: on ? "#fff" : colors.primary, fontWeight: "600" }}>{c.code}</Text></Pressable>;
-        })}
-      </View>
+      <Card style={{ gap: 12 }}>
+        <Text style={s.label}>Select currency</Text>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+          {currencies.map((c) => {
+            const on = c.code === selected?.code;
+            return <Pressable key={c.code} onPress={() => { setCurrency(c.code); setNgnDetails(null); setStatus(null); }} style={{ paddingVertical: 10, paddingHorizontal: 16, borderRadius: 10, borderWidth: 1, borderColor: on ? colors.primary : colors.border, backgroundColor: on ? colors.primary : colors.background }}><Text style={{ color: on ? "#fff" : colors.text, fontWeight: "700" }}>{c.code}</Text></Pressable>;
+          })}
+        </View>
+        <View style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 10, gap: 4 }}>
+          <Text style={{ color: colors.muted, fontSize: 12 }}>Live deposit rate</Text>
+          <Text style={{ color: colors.text, fontSize: 14, fontWeight: "600" }}>1 USD = {rate.toLocaleString("en-US", { maximumFractionDigits: 4 })} {selected?.code ?? ""}</Text>
+        </View>
+      </Card>
       <Field label={isNgn ? "Amount (NGN)" : "Amount to receive (USD)"} value={value} onChangeText={setValue} keyboardType="decimal-pad" />
-      {valid && <Card>
-        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}><Text style={[s.muted, { flex: 1, flexShrink: 1 }]}>You receive</Text><Text style={[s.label, { flexShrink: 0, textAlign: "right" }]}>{usd(quote.creditUsd)}</Text></View>
+      {valid && <Card style={{ borderWidth: 1, borderColor: colors.border, gap: 12 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}><Text style={[s.muted, { flex: 1, flexShrink: 1 }]}>You receive</Text><Text style={[s.label, { flexShrink: 0, textAlign: "right", fontSize: 16 }]}>{usd(quote.creditUsd)}</Text></View>
         {quote.fee > 0 && <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}><Text style={[s.muted, { flex: 1, flexShrink: 1 }]}>Fee</Text><Text style={[s.label, { flexShrink: 0, textAlign: "right" }]}>{usd(quote.fee)}</Text></View>}
-        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}><Text style={[s.muted, { flex: 1, flexShrink: 1 }]}>You pay</Text><Text style={[s.label, { flexShrink: 0, textAlign: "right" }]}>{selected?.symbol ?? ""}{quote.pay.toLocaleString("en-US", { maximumFractionDigits: 2 })} {selected?.code}</Text></View>
+        <View style={{ height: 1, backgroundColor: colors.border }} />
+        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}><Text style={[s.label, { flex: 1, flexShrink: 1 }]}>You pay</Text><Text style={[s.label, { flexShrink: 0, textAlign: "right", fontSize: 16 }]}>{selected?.symbol ?? ""}{quote.pay.toLocaleString("en-US", { maximumFractionDigits: 2 })} {selected?.code}</Text></View>
       </Card>}
       <ErrorText>{formError}</ErrorText>
       <View style={{ transform: [{ translateY: 8 }] }}>
-        <Button title="Proceed to payment" onPress={start} loading={busy} disabled={!valid || !selected} />
+        <Button title="Continue to payment" onPress={start} loading={busy} disabled={!valid || !selected} />
       </View>
       </View>
       {status && <Text style={{ color: colors.text }}>{status}</Text>}
