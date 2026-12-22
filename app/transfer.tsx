@@ -160,7 +160,7 @@ export default function Transfer() {
 
   const finalAccountName = isNgn ? verifiedAccountName : accountName;
   const canSubmitBank = Boolean(accountNumber && bankAmount && debitAmount > 0 && debitAmount <= availableBalance && (needsWire ? bankName && accountName && swiftCode : bankCode && finalAccountName) && (!isNgn || verifiedAccountName) && (!isNgn || Number(selectedCurrency?.withdraw_rate) > 0));
-  const heading = <View style={{ gap: 4 }}><Text style={s.h1}>TRANSFER</Text><Text style={s.muted}>Send money to a bank account or another BIDEX user.</Text></View>;
+  const heading = <Text style={s.muted}>Send money to a bank account or another BIDEX user.</Text>;
 
   if (dashboard.loading && !dashboard.data) return <Loading />;
 
