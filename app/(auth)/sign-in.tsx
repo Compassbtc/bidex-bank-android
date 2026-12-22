@@ -43,11 +43,9 @@ export default function SignIn() {
             <Pressable onPress={() => setShowPassword((v) => !v)} accessibilityRole="button" accessibilityLabel={showPassword ? "Hide password" : "Show password"} style={{ position: "absolute", right: 48, top: 35, padding: 8 }}>
               <Text style={{ fontSize: 20, color: "#777" }}>{showPassword ? "◉" : "◎"}</Text>
             </Pressable>
-            {fingerprintEnabled ? (
-              <Pressable onPress={async () => { setBusy(true); setError(null); try { await biometricLogin(); } catch (e) { setError(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); } }} disabled={busy} accessibilityRole="button" accessibilityLabel="Sign in with fingerprint" style={{ position: "absolute", right: 14, top: 35, padding: 7 }}>
-                <Text style={{ fontSize: 21, color: colors.primary, transform: [{ rotate: "90deg" }] }}>🫆</Text>
-              </Pressable>
-            ) : null}
+            <Pressable onPress={async () => { setBusy(true); setError(null); try { if (!fingerprintEnabled) throw new Error("Enable fingerprint login first by signing in with your email and password."); await biometricLogin(); } catch (e) { setError(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); } }} disabled={busy} accessibilityRole="button" accessibilityLabel="Sign in with fingerprint" style={{ position: "absolute", right: 14, top: 35, padding: 7 }}>
+              <Text style={{ fontSize: 21, color: colors.primary, transform: [{ rotate: "90deg" }] }}>🫆</Text>
+            </Pressable>
           </View>
           <ErrorText>{error}</ErrorText>
           <View style={{ marginTop: 12, gap: 12, transform: [{ translateY: 4 }] }}>
