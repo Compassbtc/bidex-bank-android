@@ -46,7 +46,7 @@ export default function SignUp() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
-      <ScrollView contentContainerStyle={[s.screen, { transform: [{ translateY: -8 }] }]} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={[s.screen, { transform: [{ translateY: -24 }] }]} keyboardShouldPersistTaps="handled">
         <AuthHeader />
         {step === "details" ? (
           <>
