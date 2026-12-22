@@ -139,7 +139,7 @@ export default function Deposit() {
   );
   if (isCrypto) return (
     <ScrollView contentContainerStyle={s.screen} keyboardShouldPersistTaps="handled">
-      <View style={{ flexDirection: "row", gap: 8, marginTop: 16, marginBottom: 18, padding: 4, borderRadius: 12, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, transform: [{ translateY: -12 }] }}>
+      <View style={{ flexDirection: "row", gap: 8, marginTop: 16, marginBottom: 18, padding: 4, borderRadius: 12, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, transform: [{ translateY: -16 }] }}>
         <Pressable onPress={() => setActiveTab("fiat")} style={{ flex: 1, minHeight: 40, alignItems: "center", justifyContent: "center", borderRadius: 9, backgroundColor: "transparent", borderWidth: 1, borderColor: "transparent" }}>
           <Text style={{ color: colors.text, fontWeight: "700", fontSize: 13 }}>BANK DEPOSIT</Text>
         </Pressable>
@@ -171,7 +171,7 @@ export default function Deposit() {
     <ScrollView contentContainerStyle={s.screen} keyboardShouldPersistTaps="handled">
       <ErrorText>{error}</ErrorText>
       <View style={{ transform: [{ translateY: 8 }] }}>
-      <View style={{ flexDirection: "row", gap: 8, marginTop: 16, marginBottom: 18, padding: 4, borderRadius: 12, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, transform: [{ translateY: -12 }] }}>
+      <View style={{ flexDirection: "row", gap: 8, marginTop: 16, marginBottom: 18, padding: 4, borderRadius: 12, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, transform: [{ translateY: -16 }] }}>
         <Pressable onPress={() => setActiveTab("fiat")} style={{ flex: 1, minHeight: 40, alignItems: "center", justifyContent: "center", borderRadius: 9, backgroundColor: colors.primary, borderWidth: 1, borderColor: colors.primary }}>
           <Text style={{ color: "#fff", fontWeight: "700", fontSize: 13 }}>BANK DEPOSIT</Text>
         </Pressable>
