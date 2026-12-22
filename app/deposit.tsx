@@ -185,10 +185,10 @@ export default function Deposit() {
       </View>
       <Card style={{ gap: 12 }}>
         <Text style={s.label}>Select currency</Text>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+        <View style={{ flexDirection: "row", flexWrap: "nowrap", gap: 6 }}>
           {currencies.map((c) => {
             const on = c.code === selected?.code;
-            return <Pressable key={c.code} onPress={() => { setCurrency(c.code); setNgnDetails(null); setStatus(null); }} style={{ paddingVertical: 10, paddingHorizontal: 16, borderRadius: 10, borderWidth: 1, borderColor: on ? colors.primary : colors.border, backgroundColor: on ? colors.primary : colors.background }}><Text style={{ color: on ? "#fff" : colors.text, fontWeight: "700" }}>{c.code}</Text></Pressable>;
+            return <Pressable key={c.code} onPress={() => { setCurrency(c.code); setNgnDetails(null); setStatus(null); }} style={{ flex: 1, minWidth: 0, alignItems: "center", paddingVertical: 10, paddingHorizontal: 2, borderRadius: 10, borderWidth: 1, borderColor: on ? colors.primary : colors.border, backgroundColor: on ? colors.primary : colors.background }}><Text style={{ color: on ? "#fff" : colors.text, fontWeight: "700", fontSize: 12 }}>{c.code}</Text></Pressable>;
           })}
         </View>
         <View style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 10, gap: 4 }}>
