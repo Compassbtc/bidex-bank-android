@@ -150,7 +150,7 @@ export default function Transfer() {
           throw e;
         }
       } else {
-        await nativeAction("transfer.bank", { amount: debitAmount, pin, meta, saveBeneficiary: saveBank, beneficiary: { label: saveBankLabel || accountName, account_name: accountName, account_number: accountNumber, bank_name: banks.find((b) => b.code === bankCode)?.name ?? bankName, bank_code: bankCode, swift_code: swiftCode, routing_number: routingNumber, country: country?.name ?? "International", currency: bankCurrency } });
+        await nativeAction("transfer.bank", { amount: debitAmount, pin, meta, saveBeneficiary: saveBank, beneficiary: { label: saveBankLabel || finalAccountName, account_name: finalAccountName, account_number: accountNumber, bank_name: banks.find((b) => b.code === bankCode)?.name ?? bankName, bank_code: bankCode, swift_code: swiftCode, routing_number: routingNumber, country: country?.name ?? "International", currency: bankCurrency } });
       }
       setAuthorizationOpen(false);
       Alert.alert("Transfer submitted", "Your bank transfer has been submitted for processing.", [{ text: "Done", onPress: () => router.back() }]);
@@ -186,9 +186,9 @@ export default function Transfer() {
           <Field label={bankCurrency === "EUR" ? "Account number / IBAN" : "Account number"} value={accountNumber} onChangeText={(v) => setAccountNumber(bankCurrency === "EUR" ? v.replace(/[^a-zA-Z0-9]/g, "").slice(0, 34).toUpperCase() : v.replace(/\D/g, "").slice(0, 34))} keyboardType="default" autoCapitalize="characters" />
           {bankCurrency === "USD" ? <Field label="Routing number" value={routingNumber} onChangeText={setRoutingNumber} keyboardType="number-pad" /> : null}
           {country && banks.length > 0 ? (
-            <View style={{ gap: 8 }}><Text style={s.label}>Bank {banksLoading ? "· Loading…" : ""}</Text><View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{banks.slice(0, 40).map((b) => <Pressable key={b.code} onPress={() => setBankCode(b.code)} style={{ padding: 9, borderRadius: 9, borderWidth: 1, borderColor: bankCode === b.code ? colors.primary : colors.border, backgroundColor: bankCode === b.code ? colors.accent : "#fff" }}><Text style={{ color: colors.text, fontSize: 12 }}>{b.name}</Text></Pressable>)}</View></View>
+            <View style={{ gap: 8 }}><Text style={s.label}>Bank {banksLoading ? "· Loading…" : ""}</Text><Field label="Search bank" value={bankSearch} onChangeText={setBankSearch} /><View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{banks.filter((b) => b.name.toLowerCase().includes(bankSearch.toLowerCase())).slice(0, 40).map((b) => <Pressable key={b.code} onPress={() => { setBankCode(b.code); setBankSearch(b.name); }} style={{ padding: 9, borderRadius: 9, borderWidth: 1, borderColor: bankCode === b.code ? colors.primary : colors.border, backgroundColor: bankCode === b.code ? colors.accent : "#fff" }}><Text style={{ color: colors.text, fontSize: 12 }}>{b.name}</Text></Pressable>)}</View></View>
           ) : <Field label="Bank name" value={bankName} onChangeText={setBankName} />}
-          {isNgn ? <Field label="Account name" value={accountName} onChangeText={setAccountName} /> : <Field label="Account name" value={accountName} onChangeText={setAccountName} />}
+          {isNgn ? <View style={{ gap: 6 }}><Text style={s.label}>Verified account name</Text><Text style={{ color: colors.text, paddingVertical: 12 }}>{accountChecking ? "Verifying account…" : verifiedAccountName || "Enter account number and select bank"}</Text></View> : <Field label="Account name" value={accountName} onChangeText={setAccountName} />}
           {needsWire ? <Field label="SWIFT / BIC code" value={swiftCode} onChangeText={setSwiftCode} autoCapitalize="characters" /> : null}
           <Field label={isNgn ? "Amount (NGN)" : `Amount (${bankCurrency})`} value={bankAmount} onChangeText={(v) => setBankAmount(v.replace(/[^0-9.]/g, ""))} keyboardType="decimal-pad" />
           <Text style={s.muted}>Available USD balance: {usd(availableBalance)}</Text>
