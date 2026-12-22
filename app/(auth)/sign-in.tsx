@@ -35,7 +35,7 @@ export default function SignIn() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-        <ScrollView contentContainerStyle={[s.screen, { justifyContent: "center", transform: [{ translateY: -32 }] }]} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={[s.screen, { justifyContent: "center", transform: [{ translateY: -24 }] }]} keyboardShouldPersistTaps="handled">
           <AuthHeader />
           <Field label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" />
           <View style={{ position: "relative", justifyContent: "center" }}>
@@ -50,7 +50,7 @@ export default function SignIn() {
             ) : null}
           </View>
           <ErrorText>{error}</ErrorText>
-          <View style={{ marginTop: 12, gap: 12, transform: [{ translateY: 12 }] }}>
+          <View style={{ marginTop: 12, gap: 12, transform: [{ translateY: 4 }] }}>
             <Button title="Sign in" onPress={submit} loading={busy} disabled={!email || !password} />
             <View style={{ height: 41, marginTop: 8 }} />
             <Link href="/(auth)/forgot-password" style={{ color: colors.primary, textAlign: "center", padding: 8 }}>Forget PIN or Password?</Link>
