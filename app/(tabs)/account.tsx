@@ -110,7 +110,6 @@ export default function Account() {
     return () => { active = false; };
   }, []);
 
-  if (loading && !data) return <Loading />;
   const p = data?.profile;
 
   return (
