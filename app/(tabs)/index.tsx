@@ -56,9 +56,9 @@ export default function Home() {
 
         <View style={{ paddingHorizontal: 16, paddingTop: 17 }}>
           <View style={{ backgroundColor: "#14532D", borderRadius: 12, paddingHorizontal: 20, paddingTop: 22, paddingBottom: 20, marginHorizontal: 1, transform: [{ translateY: -8 }] }}>
-            <Text style={{ color: colors.primary, fontSize: 24, lineHeight: 21, fontWeight: "900", letterSpacing: -0.7, transform: [{ translateY: -8 }] }}>USD BALANCE</Text>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 4, marginTop: 5 }}>
-              <Text style={{ color: "#FFFFFF", fontSize: 29, fontWeight: "900", letterSpacing: -0.8, flexShrink: 1 }} numberOfLines={1}>
+            <Text style={{ color: "rgba(255,255,255,0.8)", fontSize: 24, lineHeight: 24, fontWeight: "800", letterSpacing: -0.7 }}>USD BALANCE</Text>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 4, marginTop: 4, transform: [{ translateY: -2 }] }}>
+              <Text style={{ color: "#FFFFFF", fontSize: 29, fontWeight: "800", letterSpacing: -0.8, flexShrink: 1, transform: [{ translateY: 4 }] }} numberOfLines={1}>
                 {hidden ? "••••••" : "$" + displayUsd(p?.balance)}
               </Text>
               <Pressable
@@ -66,22 +66,22 @@ export default function Home() {
                 accessibilityRole="button"
                 accessibilityLabel={hidden ? "Show balance" : "Hide balance"}
                 hitSlop={10}
-                style={{ padding: 4 }}
+                style={{ padding: 4, transform: [{ translateY: 5 }] }}
               >
                 <MaterialCommunityIcons name={hidden ? "eye-off" : "eye"} size={26} color="#FFFFFF" />
               </Pressable>
             </View>
-            <View style={{ flexDirection: "row", alignItems: "center", marginTop: 12 }}>
-              <Text style={{ color: "#FFFFFF", fontSize: 27, fontWeight: "900", letterSpacing: -0.7 }} numberOfLines={1}>
+            <View style={{ flexDirection: "row", alignItems: "center", marginTop: 12, transform: [{ translateY: -2 }] }}>
+              <Text style={{ color: "#FFFFFF", fontSize: 27, fontWeight: "800", letterSpacing: -0.8 }} numberOfLines={1}>
                 {hidden ? "••••••" : "$" + displayUsd(locked)}
               </Text>
-              <MaterialCommunityIcons name="lock" size={23} color="#FFFFFF" style={{ marginLeft: 2 }} />
+              <Text style={{ fontSize: 24, lineHeight: 27, marginLeft: 0 }}>🔒</Text>
             </View>
             <Pressable
               onPress={() => router.push("/deposit")}
               accessibilityRole="button"
               style={({ pressed }) => ({
-                marginTop: 16,
+                marginTop: 18,
                 minHeight: 48,
                 alignItems: "center",
                 justifyContent: "center",
@@ -97,7 +97,7 @@ export default function Home() {
               })}
             >
               <MaterialCommunityIcons name="plus" size={19} color="#FFFFFF" />
-              <Text style={{ color: "#FFFFFF", fontSize: 20, fontWeight: "900" }}>Add Money</Text>
+              <Text style={{ color: "#FFFFFF", fontSize: 20, fontWeight: "800" }}>Add Money</Text>
             </Pressable>
             {p?.frozen && <Text style={{ color: "#FECACA", fontWeight: "600", marginTop: 10 }}>Your account is frozen. Contact support.</Text>}
           </View>
