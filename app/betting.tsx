@@ -110,7 +110,7 @@ export default function Betting() {
       {tab === "fund" ? (
         <>
           <ErrorText>{billers.data?.error ?? billers.error}</ErrorText>
-          <View style={{ transform: [{ translateY: 12 }] }}>
+          <View>
           <Select label="Betting platform" loading={billers.loading} value={billerId} onChange={(v) => { setBillerId(v); setItemId(""); }} options={(billers.data?.billers ?? []).map((b) => ({ value: b.biller_id, label: b.biller_name }))} />
           {(items.data?.length ?? 0) > 1 && <Select label="Product" loading={items.loading} value={itemId} onChange={setItemId} options={(items.data ?? []).map((i) => ({ value: i.item_id, label: i.item_name }))} />}
           <Field label="Betting account / user ID" value={account} onChangeText={setAccount} autoCapitalize="none" maxLength={30} />
