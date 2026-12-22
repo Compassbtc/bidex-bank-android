@@ -133,7 +133,7 @@ export default function Home() {
           ))}
         </View>
 
-        <View style={{ marginTop: 8, paddingHorizontal: 20 }}>
+        <View style={{ marginTop: 12, paddingHorizontal: 20 }}>
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
             <Text style={{ color: colors.text, fontSize: 18, fontWeight: "900" }}>Recent activity</Text>
             <Pressable onPress={() => router.push("/(tabs)/history")}>
