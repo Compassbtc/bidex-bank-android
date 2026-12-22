@@ -160,13 +160,10 @@ export default function Transfer() {
 
   const finalAccountName = isNgn ? verifiedAccountName : accountName;
   const canSubmitBank = Boolean(accountNumber && bankAmount && debitAmount > 0 && debitAmount <= availableBalance && (needsWire ? bankName && accountName && swiftCode : bankCode && finalAccountName) && (!isNgn || verifiedAccountName) && (!isNgn || Number(selectedCurrency?.withdraw_rate) > 0));
-  const heading = <Text style={s.muted}>Send money to a bank account or another BIDEX user.</Text>;
-
   if (dashboard.loading && !dashboard.data) return <Loading />;
 
   return (
     <ScrollView contentContainerStyle={s.screen} keyboardShouldPersistTaps="handled">
-      {heading}
       <View style={{ flexDirection: "row", padding: 4, borderRadius: 12, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, gap: 6 }}>
         <Pressable onPress={() => { setTab("bank"); setError(null); }} style={{ flex: 1, minHeight: 40, justifyContent: "center", alignItems: "center", borderRadius: 9, backgroundColor: tab === "bank" ? colors.primary : "transparent" }}>
           <Text style={{ color: tab === "bank" ? "#fff" : colors.text, fontSize: 13, fontWeight: "700" }}>BANK TRANSFER</Text>
