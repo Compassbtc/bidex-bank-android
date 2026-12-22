@@ -114,7 +114,7 @@ export default function Account() {
   const p = data?.profile;
 
   return (
-    <ScrollView contentContainerStyle={s.screen}>
+    <ScrollView contentContainerStyle={[s.screen, { transform: [{ translateY: -12 }] }]} >
       <View style={{ flexDirection: "row", marginBottom: 16, borderRadius: 12, padding: 4, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border }}>
         {(["account", "rates"] as const).map((tab) => {
           const selected = activeTab === tab;
