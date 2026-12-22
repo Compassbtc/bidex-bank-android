@@ -82,7 +82,7 @@ export default function Home() {
               accessibilityRole="button"
               style={({ pressed }) => ({
                 marginTop: 18,
-                minHeight: 48,
+                minHeight: 44,
                 alignItems: "center",
                 justifyContent: "center",
                 flexDirection: "row",
