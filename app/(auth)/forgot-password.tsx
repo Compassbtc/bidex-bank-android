@@ -36,7 +36,7 @@ export default function ForgotPassword() {
           </View>
         ) : (
           <View style={{ marginTop: 28, gap: 14, transform: [{ translateY: 16 }] }}>
-            <View style={{ transform: [{ translateY: -16 }] }}>
+            <View style={{ transform: [{ translateY: -32 }] }}>
               <Field label="Email address" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" />
             </View>
             <ErrorText>{error}</ErrorText>
