@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { Alert, Pressable, ScrollView, Switch, Text, View } from "react-native";
 import { supabase } from "@/lib/supabase";
 import { Button, Card, ErrorText, Field, s } from "@/components/ui";
-import { PinField } from "@/components/pickers";
 import { nativeBiometricStatus, registerNativePaymentDevice, revokeNativePaymentDevice, deleteNativePaymentKey } from "@/lib/native-payment";
 import { setLockEnabled } from "@/lib/biometric";
 
@@ -84,36 +83,9 @@ function FingerprintSetting() {
   );
 }
 
-function ChangePin() {
-  const [oldPin, setOldPin] = useState("");
-  const [newPin, setNewPin] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  async function save() {
-    setBusy(true); setError(null);
-    try {
-      const { error } = await supabase.rpc("change_pin", { _old_pin: oldPin, _new_pin: newPin });
-      if (error) throw error;
-      Alert.alert("PIN changed", "Use your new PIN for payments.");
-      setOldPin(""); setNewPin("");
-    } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
-    setBusy(false);
-  }
-  return (
-    <Card>
-      <Text style={s.h2}>Change transaction PIN</Text>
-      <PinField label="Current PIN" value={oldPin} onChange={setOldPin} />
-      <PinField label="New PIN" value={newPin} onChange={setNewPin} />
-      <ErrorText>{error}</ErrorText>
-      <Button title="Update PIN" onPress={save} loading={busy} disabled={oldPin.length !== 4 || newPin.length !== 4} />
-    </Card>
-  );
-}
-
 
 function ChangeEmail() {
   const [email, setEmail] = useState("");
-  const [pin, setPin] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [currentEmail, setCurrentEmail] = useState("");
@@ -128,8 +100,6 @@ function ChangeEmail() {
       const next = email.trim().toLowerCase();
       if (!/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(next)) throw new Error("Enter a valid email address.");
       if (next === currentEmail.toLowerCase()) throw new Error("That is already your email.");
-      const { data: ok, error: pinError } = await supabase.rpc("verify_pin", { _pin: pin });
-      if (pinError || !ok) throw new Error("That transaction PIN is incorrect.");
       const { data: taken, error: takenError } = await supabase.rpc("email_taken", { _email: next });
       if (takenError) throw takenError;
       if (taken) throw new Error("That email is already in use.");
@@ -139,7 +109,7 @@ function ChangeEmail() {
       if (authError) throw authError;
       const { error: profileError } = await supabase.from("profiles").update({ email: next }).eq("id", userData.user.id);
       if (profileError) throw profileError;
-      setCurrentEmail(next); setEmail(""); setPin("");
+      setCurrentEmail(next); setEmail("");
       Alert.alert("Email updated", "Check your inbox if email confirmation is required.");
     } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
     finally { setBusy(false); }
@@ -149,37 +119,33 @@ function ChangeEmail() {
     <Card>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 8 }}>
         <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: "#EAF3EC", alignItems: "center", justifyContent: "center" }}><Text style={{ color: "#14532D", fontSize: 20 }}>@</Text></View>
-        <View style={{ flex: 1, gap: 2 }}><Text style={s.h2}>Change email</Text><Text style={s.muted}>Confirmed with your transaction PIN</Text></View>
+        <View style={{ flex: 1, gap: 2 }}><Text style={s.h2}>Change email</Text></View>
       </View>
       <Text style={s.label}>Current email</Text>
       <Text style={{ color: "#64748B", paddingVertical: 10 }}>{currentEmail || "Loading..."}</Text>
       <Field label="New email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" />
-      <PinField label="Transaction PIN" value={pin} onChange={setPin} />
       <ErrorText>{error}</ErrorText>
-      <Button title="Update email" onPress={save} loading={busy} disabled={!email.trim() || pin.length !== 4} />
+      <Button title="Update email" onPress={save} loading={busy} disabled={!email.trim()} />
     </Card>
   );
 }
 
 function ChangePassword() {
   const [pw, setPw] = useState("");
-  const [pin, setPin] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   async function save() {
     setBusy(true);
-    const { data: ok, error: pinError } = await supabase.rpc("verify_pin", { _pin: pin });
-    if (pinError || !ok) { setBusy(false); return Alert.alert("Couldn't change password", "That transaction PIN is incorrect."); }
     const { error } = await supabase.auth.updateUser({ password: pw });
     setBusy(false);
     if (error) return Alert.alert("Couldn't change password", error.message);
-    setPw(""); setPin(""); Alert.alert("Password changed");
+    setPw(""); Alert.alert("Password changed");
   }
   return (
     <Card>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 8 }}>
         <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: "#EAF3EC", alignItems: "center", justifyContent: "center" }}><Text style={{ color: "#14532D", fontSize: 20 }}>▣</Text></View>
-        <View style={{ flex: 1, gap: 2 }}><Text style={s.h2}>Change password</Text><Text style={s.muted}>Confirmed with your transaction PIN</Text></View>
+        <View style={{ flex: 1, gap: 2 }}><Text style={s.h2}>Change password</Text></View>
       </View>
       <View style={{ position: "relative", justifyContent: "center" }}>
         <Field label="New password" value={pw} onChangeText={setPw} secureTextEntry={!showPassword} autoComplete="new-password" />
@@ -192,8 +158,7 @@ function ChangePassword() {
           <Text style={{ fontSize: 20, color: "#777" }}>{showPassword ? "◉" : "◎"}</Text>
         </Pressable>
       </View>
-      <PinField label="Transaction PIN" value={pin} onChange={setPin} />
-      <Button title="Update password" onPress={save} loading={busy} disabled={pw.length < 6 || pin.length !== 4} />
+      <Button title="Update password" onPress={save} loading={busy} disabled={pw.length < 6} />
     </Card>
   );
 }
