@@ -35,7 +35,7 @@ export default function SignIn() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-        <ScrollView contentContainerStyle={[s.screen, { justifyContent: "center", transform: [{ translateY: -16 }] }]} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={[s.screen, { justifyContent: "center", transform: [{ translateY: -32 }] }]} keyboardShouldPersistTaps="handled">
           <AuthHeader />
           <Text style={[s.h2, { textAlign: "center", marginBottom: 2 }]}>Sign in to your account</Text>
           <Field label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" />
