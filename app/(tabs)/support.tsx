@@ -41,7 +41,7 @@ export default function Socials() {
 
   return (
     <>
-      <ScrollView contentContainerStyle={[s.screen, { transform: [{ translateY: -19 }] }]}>
+      <ScrollView contentContainerStyle={[s.screen, { transform: [{ translateY: -27 }] }]}>
         <View style={{ paddingHorizontal: 5 }}>
           <Text style={[s.muted, { marginTop: 5 }]}>Follow us for updates, market news and announcements — contact support directly.</Text>
         </View>
