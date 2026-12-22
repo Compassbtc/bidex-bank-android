@@ -56,6 +56,7 @@ export default function Home() {
 
         <View style={{ paddingHorizontal: 16, paddingTop: 17 }}>
           <View style={{ backgroundColor: "#052E16", borderRadius: 12, paddingHorizontal: 20, paddingTop: 22, paddingBottom: 20, marginHorizontal: 1 }}>
+            <View style={{ transform: [{ translateY: -12 }] }}>
             <Text style={{ color: colors.primary, fontSize: 24, lineHeight: 21, fontWeight: "900", letterSpacing: -0.7, transform: [{ translateY: -8 }] }}>USD BALANCE</Text>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 4, marginTop: 5 }}>
               <Text style={{ color: "#FFFFFF", fontSize: 29, fontWeight: "900", letterSpacing: -0.8, flexShrink: 1 }} numberOfLines={1}>
@@ -100,6 +101,7 @@ export default function Home() {
               <Text style={{ color: "#FFFFFF", fontSize: 20, fontWeight: "900" }}>Add Money</Text>
             </Pressable>
             {p?.frozen && <Text style={{ color: "#FECACA", fontWeight: "600", marginTop: 10 }}>Your account is frozen. Contact support.</Text>}
+            </View>
           </View>
         </View>
 
