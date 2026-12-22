@@ -76,9 +76,11 @@ function FingerprintSetting() {
         <View style={{ flex: 1, gap: 4 }}>
           <Text style={s.h2}>Enable Biometrics</Text>
           <Text style={s.muted}>Use your biometrics to login and approve payments.</Text>
-          <Text style={{ color: enabled ? "#16A34A" : "#777", fontSize: 12, fontWeight: "600" }}>{ready ? (enabled ? "ON" : "OFF") : "Loading..."}</Text>
         </View>
-        <Switch value={enabled} onValueChange={toggle} disabled={!ready || busy} accessibilityLabel="Enable Biometrics" />
+        <View style={{ alignItems: "center", gap: 2 }}>
+          <Text style={{ color: enabled ? "#16A34A" : "#777", fontSize: 12, fontWeight: "600" }}>{ready ? (enabled ? "ON" : "OFF") : "Loading..."}</Text>
+          <Switch value={enabled} onValueChange={toggle} disabled={!ready || busy} accessibilityLabel="Enable Biometrics" />
+        </View>
       </View>
     </Card>
   );
