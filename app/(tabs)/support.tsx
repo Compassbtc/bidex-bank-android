@@ -43,7 +43,6 @@ export default function Socials() {
     <>
       <ScrollView contentContainerStyle={[s.screen, { transform: [{ translateY: -27 }] }]}>
         <View style={{ paddingHorizontal: 5 }}>
-          <Text style={{ color: colors.text, fontSize: 24, fontWeight: "900", letterSpacing: -0.5 }}>SOCIALS</Text>
           <Text style={[s.muted, { marginTop: 5 }]}>Follow us for updates, market news and announcements — contact support directly.</Text>
         </View>
 
