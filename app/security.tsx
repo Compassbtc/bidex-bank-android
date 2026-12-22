@@ -64,7 +64,7 @@ function FingerprintSetting() {
         setEnabled(false);
       }
     } catch (e) {
-      Alert.alert("Fingerprint payments", e instanceof Error ? e.message : String(e));
+      Alert.alert("Enable Biometrics", e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
     }
@@ -74,11 +74,11 @@ function FingerprintSetting() {
     <Card>
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
         <View style={{ flex: 1, gap: 4 }}>
-          <Text style={s.h2}>Fingerprint payments</Text>
+          <Text style={s.h2}>Enable Biometrics</Text>
           <Text style={s.muted}>Use your biometrics to login and approve payments.</Text>
           <Text style={{ color: enabled ? "#16A34A" : "#777", fontSize: 12, fontWeight: "600" }}>{ready ? (enabled ? "ON" : "OFF") : "Loading..."}</Text>
         </View>
-        <Switch value={enabled} onValueChange={toggle} disabled={!ready || busy} accessibilityLabel="Fingerprint payments" />
+        <Switch value={enabled} onValueChange={toggle} disabled={!ready || busy} accessibilityLabel="Enable Biometrics" />
       </View>
     </Card>
   );
