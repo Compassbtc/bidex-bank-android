@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useEffect } from "react";
 import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from "react-native";
 import { Link } from "expo-router";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { supabase } from "@/lib/supabase";
 import { Button, ErrorText, Field, s } from "@/components/ui";
@@ -41,10 +42,10 @@ export default function SignIn() {
           <View style={{ position: "relative", justifyContent: "center" }}>
             <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry={!showPassword} autoComplete="password" />
             <Pressable onPress={() => setShowPassword((v) => !v)} accessibilityRole="button" accessibilityLabel={showPassword ? "Hide password" : "Show password"} style={{ position: "absolute", right: 48, top: 35, padding: 8 }}>
-              <Text style={{ fontSize: 20, color: "#777" }}>{showPassword ? "◉" : "◎"}</Text>
+              <MaterialCommunityIcons name={showPassword ? "eye" : "eye-off"} size={23} color="#4B4B4B" />
             </Pressable>
             <Pressable onPress={async () => { setBusy(true); setError(null); try { if (!fingerprintEnabled) throw new Error("Enable fingerprint login first by signing in with your email and password."); await biometricLogin(); } catch (e) { setError(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); } }} disabled={busy} accessibilityRole="button" accessibilityLabel="Sign in with fingerprint" style={{ position: "absolute", right: 14, top: 35, padding: 7 }}>
-              <Text style={{ fontSize: 21, color: colors.primary, transform: [{ rotate: "90deg" }] }}>🫆</Text>
+              <Text style={{ fontSize: 21, color: "#000000" }}>🫆</Text>
             </Pressable>
           </View>
           <ErrorText>{error}</ErrorText>
