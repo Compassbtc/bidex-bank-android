@@ -14,7 +14,7 @@ export function AuthHeader() {
           <Text style={{ color: "#fff", fontSize: 42, fontWeight: "900", lineHeight: 48 }}>B</Text>
         </View>
         <Text style={{ color: colors.primary, fontSize: 27, fontWeight: "900", letterSpacing: 1.1 }}>BIDEX APP</Text>
-        <Text style={{ color: colors.muted, fontSize: 13, marginTop: 4 }}>Empowering Finance</Text>
+        <Text style={{ color: colors.muted, fontSize: 13, marginTop: 4 }}>EMPOWERING FINANCE</Text>
       </View>
 
       <View style={{ width: "100%", flexDirection: "row", padding: 3, borderRadius: 10, backgroundColor: "#F1F5F2", borderWidth: 1, borderColor: "#E2E8F0" }}>
