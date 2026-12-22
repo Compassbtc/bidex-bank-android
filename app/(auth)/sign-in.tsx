@@ -37,7 +37,6 @@ export default function SignIn() {
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView contentContainerStyle={[s.screen, { justifyContent: "center", transform: [{ translateY: -32 }] }]} keyboardShouldPersistTaps="handled">
           <AuthHeader />
-          <Text style={[s.h2, { textAlign: "center", marginBottom: 2 }]}>Sign in to your account</Text>
           <Field label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" />
           <View style={{ position: "relative", justifyContent: "center" }}>
             <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry={!showPassword} autoComplete="password" />
@@ -53,7 +52,7 @@ export default function SignIn() {
           <ErrorText>{error}</ErrorText>
           <View style={{ marginTop: 12, gap: 12, transform: [{ translateY: 12 }] }}>
             <Button title="Sign in" onPress={submit} loading={busy} disabled={!email || !password} />
-            <Link href="/(auth)/sign-up" style={{ color: colors.primary, textAlign: "center", padding: 8, marginTop: 8 }}>New to BIDEX? Create an account</Link>
+            <View style={{ height: 41, marginTop: 8 }} />
             <Link href="/(auth)/forgot-password" style={{ color: colors.primary, textAlign: "center", padding: 8 }}>Forget PIN or Password?</Link>
           </View>
         </ScrollView>
