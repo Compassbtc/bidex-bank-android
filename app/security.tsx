@@ -166,14 +166,17 @@ function ChangeEmail() {
 
 function ChangePassword() {
   const [pw, setPw] = useState("");
+  const [pin, setPin] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   async function save() {
     setBusy(true);
+    const { data: ok, error: pinError } = await supabase.rpc("verify_pin", { _pin: pin });
+    if (pinError || !ok) { setBusy(false); return Alert.alert("Couldn't change password", "That transaction PIN is incorrect."); }
     const { error } = await supabase.auth.updateUser({ password: pw });
     setBusy(false);
     if (error) return Alert.alert("Couldn't change password", error.message);
-    setPw(""); Alert.alert("Password changed");
+    setPw(""); setPin(""); Alert.alert("Password changed");
   }
   return (
     <Card>
@@ -192,7 +195,8 @@ function ChangePassword() {
           <Text style={{ fontSize: 20, color: "#777" }}>{showPassword ? "◉" : "◎"}</Text>
         </Pressable>
       </View>
-      <Button title="Update password" onPress={save} loading={busy} disabled={pw.length < 6} />
+      <PinField label="Transaction PIN" value={pin} onChange={setPin} />
+      <Button title="Update password" onPress={save} loading={busy} disabled={pw.length < 6 || pin.length !== 4} />
     </Card>
   );
 }
