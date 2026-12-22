@@ -158,7 +158,8 @@ export default function Transfer() {
     finally { setBusy(false); }
   }
 
-  const finalAccountName = isNgn ? verifiedAccountName : accountName;\n  const canSubmitBank = Boolean(accountNumber && bankAmount && debitAmount > 0 && debitAmount <= availableBalance && (needsWire ? bankName && accountName && swiftCode : bankCode && finalAccountName) && (!isNgn || verifiedAccountName));
+  const finalAccountName = isNgn ? verifiedAccountName : accountName;
+  const canSubmitBank = Boolean(accountNumber && bankAmount && debitAmount > 0 && debitAmount <= availableBalance && (needsWire ? bankName && accountName && swiftCode : bankCode && finalAccountName) && (!isNgn || verifiedAccountName) && (!isNgn || Number(selectedCurrency?.withdraw_rate) > 0));
   const heading = <View style={{ gap: 4 }}><Text style={s.h1}>TRANSFER</Text><Text style={s.muted}>Send money to a bank account or another BIDEX user.</Text></View>;
 
   if (dashboard.loading && !dashboard.data) return <Loading />;
@@ -178,7 +179,6 @@ export default function Transfer() {
       {tab === "bank" ? (
         <View style={{ gap: 14 }}>
           <Text style={s.h2}>Bank transfer</Text>
-          <Field label="Recipient Currency" value={bankCurrency} onChangeText={(v) => { setBankCurrency(v); setAccountName(""); setBankCode(""); }} />
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
             {currencyOptions.map((r: AccountRate) => <Pressable key={r.code} onPress={() => { setBankCurrency(r.code); setAccountName(""); setBankCode(""); }} style={{ paddingVertical: 8, paddingHorizontal: 12, borderRadius: 9, borderWidth: 1, borderColor: bankCurrency === r.code ? colors.primary : colors.border, backgroundColor: bankCurrency === r.code ? colors.accent : "#fff" }}><Text style={{ color: colors.primary, fontWeight: "700" }}>{r.code}</Text></Pressable>)}
           </View>
