@@ -105,7 +105,7 @@ export default function Home() {
 
         <ErrorText>{error}</ErrorText>
 
-        <View style={{ marginTop: 24, paddingHorizontal: 20, flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 12 }}>
+        <View style={{ marginTop: 24, paddingHorizontal: 20, flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 12, transform: [{ translateY: -12 }] }}>
           {ACTIONS.map((action) => (
             <Pressable
               key={action.href}
