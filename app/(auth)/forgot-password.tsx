@@ -36,7 +36,9 @@ export default function ForgotPassword() {
           </View>
         ) : (
           <View style={{ marginTop: 28, gap: 14, transform: [{ translateY: 16 }] }}>
-            <Field label="Email address" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" />
+            <View style={{ transform: [{ translateY: -16 }] }}>
+              <Field label="Email address" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" />
+            </View>
             <ErrorText>{error}</ErrorText>
             <Button title={busy ? "Sending…" : "SEND RECOVERY LINK"} onPress={submit} loading={busy} disabled={!email.trim()} />
           </View>
