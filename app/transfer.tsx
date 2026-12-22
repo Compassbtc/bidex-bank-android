@@ -197,7 +197,6 @@ export default function Transfer() {
         </View>
       ) : (
         <View style={{ gap: 14 }}>
-          {(recipients.data ?? []).length > 0 && <Card><Text style={s.label}>Saved users</Text><View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{recipients.data!.map((r) => <Pressable key={r.id} onPress={() => setEmail(r.recipient_email)} style={{ paddingVertical: 6, paddingHorizontal: 12, borderRadius: 999, backgroundColor: colors.accent }}><Text style={{ color: colors.primary }}>{r.label || r.recipient_email}</Text></Pressable>)}</View></Card>}
           <Field label="Recipient email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" />
           <Field label="Amount (USD)" value={amount} onChangeText={(v) => setAmount(v.replace(/[^0-9.]/g, ""))} keyboardType="decimal-pad" />
           <Text style={s.muted}>Available USD balance: {availableBalance.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</Text>
@@ -206,6 +205,7 @@ export default function Transfer() {
           {save ? <Field label="Nickname (optional)" value={saveLabel} onChangeText={setSaveLabel} /> : null}
           <ErrorText>{error}</ErrorText>
           <Button title="Send instantly" onPress={() => { setError(null); setUsePin(false); setAuthorizationOpen(true); }} disabled={!biometricReady || !email.trim() || !(internalValue > 0) || internalValue > availableBalance} />
+          {(recipients.data ?? []).length > 0 && <Card><Text style={s.label}>Saved users</Text><View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{recipients.data!.map((r) => <Pressable key={r.id} onPress={() => setEmail(r.recipient_email)} style={{ paddingVertical: 6, paddingHorizontal: 12, borderRadius: 999, backgroundColor: colors.accent }}><Text style={{ color: colors.primary }}>{r.label || r.recipient_email}</Text></Pressable>)}</View></Card>}
         </View>
       )}
       <PaymentAuthorizationModal visible={authorizationOpen} biometricEnabled={biometricEnabled} usePin={usePin} busy={busy} pin={pin} onPinChange={setPin} onBiometric={tab === "bank" ? submitBank : submitInternal} onConfirmPin={tab === "bank" ? submitBank : submitInternal} onUsePin={() => setUsePin(true)} onBackToBiometrics={() => { setUsePin(false); setPin(""); setError(null); }} onClose={() => { setAuthorizationOpen(false); setUsePin(false); setPin(""); setError(null); }} error={error} title={tab === "bank" ? `Authorize ${usd(debitAmount)} bank transfer` : "Authorize transfer"} />
