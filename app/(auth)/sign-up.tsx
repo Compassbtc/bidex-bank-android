@@ -61,7 +61,7 @@ export default function SignUp() {
             </View>
             <PinField label="Choose a 4-digit transaction PIN" value={pin} onChange={setPin} showToggle />
             <ErrorText>{error}</ErrorText>
-            <View style={{ marginTop: 4 }}>
+            <View style={{ marginTop: 4, transform: [{ translateY: 8 }] }}>
               <Button title="Send verification code" onPress={sendCode} loading={busy} disabled={!fullName || !email || !password || pin.length !== 4} />
             </View>
           </>
