@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { FlatList, Modal, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { colors } from "@/lib/theme";
 import { s } from "./ui";
 
@@ -76,7 +77,7 @@ export function PinField({ value, onChange, label = "Transaction PIN", showToggl
         <TextInput value={value} onChangeText={(t) => onChange(t.replace(/\D/g, "").slice(0, 4))} keyboardType="number-pad" secureTextEntry={!showPin} maxLength={4} placeholder="••••" placeholderTextColor={colors.muted} style={[s.input, { letterSpacing: 8, textAlign: "center", paddingRight: showToggle ? 48 : undefined }]} />
         {showToggle ? (
           <Pressable onPress={() => setShowPin((v) => !v)} accessibilityRole="button" accessibilityLabel={showPin ? "Hide transaction PIN" : "Show transaction PIN"} style={{ position: "absolute", right: 10, padding: 8 }}>
-            <Text style={{ fontSize: 20, color: "#777" }}>{showPin ? "◉" : "◎"}</Text>
+            <MaterialCommunityIcons name={showPin ? "eye" : "eye-off"} size={23} color="#4B4B4B" />
           </Pressable>
         ) : null}
       </View>
