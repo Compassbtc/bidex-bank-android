@@ -167,10 +167,12 @@ function MediaStore() {
                 <View style={{ flex: 1, gap: 3 }}><Text style={s.label}>{order.service_name}</Text><Text style={s.muted}>Account Purchase · {new Date(order.created_at).toLocaleDateString()}</Text></View>
                 <View style={{ alignItems: "flex-end", gap: 3 }}><Text style={s.label}>{usd(order.charged_usd)}</Text><Text style={{ color: colors.primary, fontSize: 11, fontWeight: "700" }}>{order.status.toUpperCase()}</Text></View>
               </View>
-              <View style={s.row}>
-                <Button title={opened ? "Close credentials" : batches.length ? "Open credentials" : "Refresh details"} variant="outline" onPress={() => batches.length ? setOpenOrders((v) => ({ ...v, [order.id]: !v[order.id] })) : refreshOrder(order)} style={{ flex: 1 }} />
-                {batches.length > 0 && <Button title="Refresh" variant="outline" onPress={() => refreshOrder(order)} style={{ flex: 1 }} />}
-              </View>
+              {batches.length > 0 && (
+                <View style={s.row}>
+                  <Button title={opened ? "Close credentials" : "Open credentials"} variant="outline" onPress={() => setOpenOrders((v) => ({ ...v, [order.id]: !v[order.id] }))} style={{ flex: 1, paddingVertical: 12 }} />
+                  <Button title="Refresh" variant="outline" onPress={() => refreshOrder(order)} style={{ flex: 1 }} />
+                </View>
+              )}
               {opened && batches.map((batch, i) => (
                 <View key={i} style={{ backgroundColor: colors.accent, borderRadius: 10, padding: 10, gap: 8 }}>
                   <Text style={{ color: colors.primary, fontWeight: "700" }}>Account Batch {i + 1}</Text>
