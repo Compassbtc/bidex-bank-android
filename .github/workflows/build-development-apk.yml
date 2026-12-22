@@ -1,0 +1,64 @@
+name: Build BIDEX Development APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install JavaScript dependencies
+        run: npm ci
+
+      - name: Install Expo development client and OTA updates
+        run: npx expo install expo-dev-client expo-updates
+
+      - name: Generate Android project
+        run: npx expo prebuild --platform android --clean --no-install
+
+      - name: Set development application ID
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          path = Path("android/app/build.gradle")
+          source = path.read_text()
+          pattern = r'(buildTypes\\s*\\{\\s*debug\\s*\\{)'
+          if not re.search(pattern, source):
+              raise SystemExit("Could not find Android debug build type")
+          source = re.sub(pattern, r'\\1\\n            applicationIdSuffix ".dev"', source, count=1)
+          path.write_text(source)
+          PY
+
+      - name: Build development APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug -PreactNativeArchitectures=arm64-v8a
+
+      - name: Upload development APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: bidex-development-apk
+          path: android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 7
