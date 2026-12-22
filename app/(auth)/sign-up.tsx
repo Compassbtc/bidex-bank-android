@@ -6,6 +6,7 @@ import { signupAction } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
 import { Button, ErrorText, Field, s } from "@/components/ui";
 import { colors } from "@/lib/theme";
+import { AuthHeader } from "@/components/AuthHeader";
 import { PinField } from "@/components/pickers";
 
 // Two steps, matching /api/native/v1/signup: "send" emails a 6-digit code,
@@ -47,7 +48,8 @@ export default function SignUp() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
       <ScrollView contentContainerStyle={[s.screen, { justifyContent: "center", transform: [{ translateY: -8 }] }]} keyboardShouldPersistTaps="handled">
-        <Text style={s.h1}>Create your account</Text>
+        <AuthHeader />
+        <Text style={[s.h1, { textAlign: "center" }]}>Create your account</Text>
         {step === "details" ? (
           <>
             <Field label="Full name" value={fullName} onChangeText={setFullName} autoComplete="name" />
