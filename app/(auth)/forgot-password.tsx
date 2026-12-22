@@ -35,7 +35,7 @@ export default function ForgotPassword() {
             <Text style={{ color: colors.text }}>Recovery link sent to {email}. Check your inbox and spam folder.</Text>
           </View>
         ) : (
-          <View style={{ marginTop: 28, gap: 14, transform: [{ translateY: 0 }] }}>
+          <View style={{ marginTop: 28, gap: 14, transform: [{ translateY: 16 }] }}>
             <Field label="Email address" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" />
             <ErrorText>{error}</ErrorText>
             <Button title={busy ? "Sending…" : "SEND RECOVERY LINK"} onPress={submit} loading={busy} disabled={!email.trim()} />
