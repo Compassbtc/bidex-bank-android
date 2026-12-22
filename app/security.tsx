@@ -10,7 +10,6 @@ export default function Security() {
   return (
     <ScrollView contentContainerStyle={[s.screen, { transform: [{ translateY: -8 }] }]} keyboardShouldPersistTaps="handled">
       <View style={{ gap: 4, marginBottom: 8 }}>
-        <Text style={{ color: "#0F172A", fontSize: 24, fontWeight: "900", letterSpacing: -0.5 }}>SECURITY</Text>
       </View>
       <FingerprintSetting />
       <ChangePassword />
