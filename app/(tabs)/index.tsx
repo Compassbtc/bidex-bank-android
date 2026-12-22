@@ -1,19 +1,25 @@
 import { useCallback, useRef, useState } from "react";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
 import { router, useFocusEffect } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { getDashboard } from "@/lib/api";
 import { useAsync } from "@/lib/useAsync";
-import { Button, Card, ErrorText, Loading, s } from "@/components/ui";
+import { ErrorText, Loading, s } from "@/components/ui";
 import { TxnRow } from "@/components/TxnRow";
 import { colors, usd } from "@/lib/theme";
 
-const SERVICES = [
-  { href: "/utilities", icon: "📱", title: "Airtime & data", sub: "Top up any network, pay bills" },
-  { href: "/betting", icon: "⚽", title: "Football", sub: "Fund bet and check livescores" },
-  { href: "/marketplace", icon: "🛒", title: "Marketplace", sub: "SMS numbers, social accounts" },
-  { href: "/(tabs)/invest", icon: "📈", title: "Invest", sub: "Create and manage fixed deposits" },
+const ACTIONS = [
+  { href: "/deposit", icon: "arrow-down-left", title: "Deposit" },
+  { href: "/transfer", icon: "arrow-up-right", title: "Transfer" },
+  { href: "/(tabs)/invest", icon: "chart-line", title: "Investment", highlight: true },
+  { href: "/marketplace", icon: "storefront-outline", title: "Marketplace" },
+  { href: "/utilities", icon: "cellphone", title: "Utility" },
+  { href: "/betting", icon: "soccer", title: "Football" },
 ] as const;
+
+const displayUsd = (value: number | string | null | undefined) =>
+  usd(value).replace("$", "").replace(/,/g, ".");
 
 export default function Home() {
   const { data, error, loading, reload } = useAsync(getDashboard);
@@ -28,52 +34,121 @@ export default function Home() {
 
   if (loading && !data) return <Loading />;
   const p = data?.profile;
-  const locked = (data?.investments ?? []).filter((i) => i.status === "active").reduce((a, i) => a + Number(i.amount), 0);
+  const locked = (data?.investments ?? [])
+    .filter((i) => i.status === "active")
+    .reduce((total, i) => total + Number(i.amount), 0);
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={["top"]}>
-      <ScrollView contentContainerStyle={[s.screen, { transform: [{ translateY: 2 }] }]} refreshControl={<RefreshControl refreshing={loading} onRefresh={reload} />}>
-        <Text style={s.muted}>Welcome back{p?.full_name ? `, ${p.full_name.split(" ")[0]}` : ""}</Text>
-        <ErrorText>{error}</ErrorText>
-        <View style={{ backgroundColor: colors.primary, borderRadius: 20, paddingVertical: 26, paddingHorizontal: 20, gap: 6 }}>
-          <View style={s.row}>
-            <Text style={{ color: "#D1FAE5", paddingVertical: 4, fontSize: 14 }}>USD BALANCE</Text>
-            <Pressable onPress={() => setHidden((h) => !h)} accessibilityLabel={hidden ? "Show balance" : "Hide balance"} hitSlop={12}>
-              <Text style={{ color: "#fff" }}>{hidden ? "Show" : "Hide"}</Text>
-            </Pressable>
+      <ScrollView
+        contentContainerStyle={{ paddingBottom: 28 }}
+        refreshControl={<RefreshControl refreshing={loading} onRefresh={reload} />}
+      >
+        <View style={{ paddingHorizontal: 20, paddingTop: 14, paddingBottom: 8, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+          <Text style={{ color: colors.primary, fontSize: 24, fontWeight: "900", letterSpacing: -1.2 }}>BIDEX APP</Text>
+          <View style={{ alignItems: "flex-end", flexShrink: 1, paddingLeft: 12 }}>
+            <Text style={{ color: colors.text, fontSize: 16, fontWeight: "600" }} numberOfLines={1}>
+              {p?.full_name?.split(" ")[0] ?? ""}
+            </Text>
+            {!!p?.country && <Text style={{ color: colors.muted, fontSize: 11 }}>{p.country}</Text>}
           </View>
-          <Text style={{ color: "#fff", fontSize: 34, fontWeight: "700" }}>{hidden ? "••••••" : usd(p?.balance)}</Text>
-          {locked > 0 && <Text style={{ color: "#D1FAE5", fontSize: 16 }}>Fixed deposits: {hidden ? "••••" : usd(locked)}</Text>}
-          {p?.frozen && <Text style={{ color: "#FECACA", fontWeight: "600" }}>Your account is frozen. Contact support.</Text>}
         </View>
-        <View style={{ flexDirection: "row", gap: 12 }}>
-          <Button title="Deposit" onPress={() => router.push("/deposit")} style={{ flex: 1 }} />
-          <Button title="Withdraw" variant="outline" onPress={() => router.push("/withdraw")} style={{ flex: 1 }} />
-          <Button title="Send" variant="outline" onPress={() => router.push("/transfer")} style={{ flex: 1 }} />
+
+        <View style={{ paddingHorizontal: 16, paddingTop: 17 }}>
+          <View style={{ backgroundColor: "#052E16", borderRadius: 12, paddingHorizontal: 20, paddingTop: 22, paddingBottom: 20, marginHorizontal: 1 }}>
+            <Text style={{ color: "#FFFFFF", fontSize: 24, fontWeight: "900", letterSpacing: -0.7 }}>USD BALANCE</Text>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 4, marginTop: 5 }}>
+              <Text style={{ color: "#FFFFFF", fontSize: 29, fontWeight: "900", letterSpacing: -0.8, flexShrink: 1 }} numberOfLines={1}>
+                {hidden ? "••••••" : "$" + displayUsd(p?.balance)}
+              </Text>
+              <Pressable
+                onPress={() => setHidden((value) => !value)}
+                accessibilityRole="button"
+                accessibilityLabel={hidden ? "Show balance" : "Hide balance"}
+                hitSlop={10}
+                style={{ padding: 4 }}
+              >
+                <MaterialCommunityIcons name={hidden ? "eye-off" : "eye"} size={26} color="#FFFFFF" />
+              </Pressable>
+            </View>
+            <View style={{ flexDirection: "row", alignItems: "center", marginTop: 12 }}>
+              <Text style={{ color: "#FFFFFF", fontSize: 27, fontWeight: "900", letterSpacing: -0.7 }} numberOfLines={1}>
+                {hidden ? "••••••" : "$" + displayUsd(locked)}
+              </Text>
+              <MaterialCommunityIcons name="lock" size={23} color="#FFFFFF" style={{ marginLeft: 2 }} />
+            </View>
+            <Pressable
+              onPress={() => router.push("/deposit")}
+              accessibilityRole="button"
+              style={({ pressed }) => ({
+                marginTop: 16,
+                minHeight: 48,
+                alignItems: "center",
+                justifyContent: "center",
+                flexDirection: "row",
+                gap: 7,
+                borderRadius: 7,
+                borderWidth: 1,
+                borderColor: "rgba(255,255,255,0.25)",
+                backgroundColor: "rgba(255,255,255,0.10)",
+                paddingHorizontal: 12,
+                paddingVertical: 9,
+                opacity: pressed ? 0.8 : 1,
+              })}
+            >
+              <MaterialCommunityIcons name="plus" size={19} color="#FFFFFF" />
+              <Text style={{ color: "#FFFFFF", fontSize: 20, fontWeight: "900" }}>Add Money</Text>
+            </Pressable>
+            {p?.frozen && <Text style={{ color: "#FECACA", fontWeight: "600", marginTop: 10 }}>Your account is frozen. Contact support.</Text>}
+          </View>
         </View>
-        <View style={{ transform: [{ translateY: 2 }] }}>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
-          {SERVICES.map((x) => (
-            <Pressable key={x.href} onPress={() => router.push(x.href)} style={({ pressed }) => [{ width: "47%", flexGrow: 1, backgroundColor: colors.accent, borderRadius: 16, padding: 14, gap: 4 }, pressed && { opacity: 0.8 }]}>
-              <Text style={{ fontSize: 22 }}>{x.icon}</Text>
-              <Text style={{ color: colors.primary, fontWeight: "700" }}>{x.title}</Text>
-              <Text style={[s.muted, { fontSize: 12 }]}>{x.sub}</Text>
+
+        <ErrorText>{error}</ErrorText>
+
+        <View style={{ marginTop: 24, paddingHorizontal: 20, flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 12 }}>
+          {ACTIONS.map((action) => (
+            <Pressable
+              key={action.href}
+              onPress={() => router.push(action.href)}
+              style={({ pressed }) => ({
+                width: "31.5%",
+                minHeight: 104,
+                alignItems: "center",
+                justifyContent: "center",
+                gap: 8,
+                paddingVertical: 14,
+                paddingHorizontal: 4,
+                borderRadius: 12,
+                borderWidth: 1,
+                borderColor: colors.border,
+                backgroundColor: "#FFFFFF",
+                opacity: pressed ? 0.8 : 1,
+              })}
+            >
+              <View style={{ width: 40, height: 40, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: colors.primary }}>
+                <MaterialCommunityIcons name={action.icon} size={22} color="#FFFFFF" />
+              </View>
+              <Text style={{ color: colors.text, fontSize: 13, fontWeight: "600", textAlign: "center" }}>{action.title}</Text>
             </Pressable>
           ))}
         </View>
-        <View style={{ transform: [{ translateY: 12 }] }}>
-        <Card>
-          <View style={s.row}>
-            <Text style={s.h2}>Recent activity</Text>
-            <Pressable onPress={() => router.push("/(tabs)/history")}><Text style={{ color: colors.primary }}>See all</Text></Pressable>
+
+        <View style={{ marginTop: 20, paddingHorizontal: 20 }}>
+          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
+            <Text style={{ color: colors.text, fontSize: 18, fontWeight: "900" }}>Recent activity</Text>
+            <Pressable onPress={() => router.push("/(tabs)/history")}>
+              <Text style={{ color: colors.primary, fontSize: 15, fontWeight: "600" }}>View all</Text>
+            </Pressable>
           </View>
-          {(data?.transactions ?? []).length === 0 ? (
-            <Text style={s.muted}>No transactions yet. Fund your USD balance to get started.</Text>
-          ) : (
-            data!.transactions.slice(0, 5).map((t) => <TxnRow key={t.id} t={t} />)
-          )}
-        </Card>
-        </View>
+          <View style={{ borderTopWidth: 1, borderTopColor: colors.border }}>
+            {(data?.transactions ?? []).length === 0 ? (
+              <Text style={{ color: colors.muted, marginTop: 18, borderWidth: 1, borderColor: colors.border, borderRadius: 12, backgroundColor: colors.surface, padding: 16, fontSize: 14 }}>
+                No transactions yet. Fund your USD balance to get started.
+              </Text>
+            ) : (
+              data!.transactions.slice(0, 6).map((transaction) => <TxnRow key={transaction.id} t={transaction} />)
+            )}
+          </View>
         </View>
       </ScrollView>
     </SafeAreaView>
