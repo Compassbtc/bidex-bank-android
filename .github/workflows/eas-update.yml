@@ -1,0 +1,42 @@
+name: Publish BIDEX OTA Update
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  publish-update:
+    name: Publish Android update to Expo
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Authenticate with Expo
+        uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Install project dependencies
+        run: npm ci
+
+      - name: Install Expo Updates
+        run: npx expo install expo-updates
+
+      - name: Ensure development update channel exists
+        run: |
+          if ! eas channel:view development --json >/dev/null 2>&1; then
+            eas channel:create development --non-interactive
+          fi
+
+      - name: Publish Android OTA update
+        run: eas update --channel development --environment production --platform android --message "GitHub commit ${GITHUB_SHA}" --non-interactive
