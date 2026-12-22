@@ -35,13 +35,13 @@ export default function ForgotPassword() {
             <Text style={{ color: colors.text }}>Recovery link sent to {email}. Check your inbox and spam folder.</Text>
           </View>
         ) : (
-          <View style={{ marginTop: 28, gap: 14, transform: [{ translateY: 16 }] }}>
+          <View style={{ marginTop: 28, gap: 14, transform: [{ translateY: 32 }] }}>
             <Field label="Email address" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" />
             <ErrorText>{error}</ErrorText>
             <Button title={busy ? "Sending…" : "SEND RECOVERY LINK"} onPress={submit} loading={busy} disabled={!email.trim()} />
           </View>
         )}
-        <Link href="/(auth)/sign-in" style={{ color: colors.text, textAlign: "center", fontSize: 17, fontWeight: "600", marginTop: 28, padding: 8, transform: [{ translateY: 16 }] }}>BACK TO LOGIN</Link>
+        <Link href="/(auth)/sign-in" style={{ color: colors.text, textAlign: "center", fontSize: 17, fontWeight: "600", marginTop: 28, padding: 8, transform: [{ translateY: 32 }] }}>BACK TO LOGIN</Link>
       </ScrollView>
     </SafeAreaView>
   );
