@@ -50,7 +50,9 @@ export default function SignIn() {
           </View>
           <ErrorText>{error}</ErrorText>
           <View style={{ marginTop: 12, gap: 12, transform: [{ translateY: 4 }] }}>
-            <Button title="Sign in" onPress={submit} loading={busy} disabled={!email || !password} />
+            <View style={{ transform: [{ translateY: 12 }] }}>
+              <Button title="Sign in" onPress={submit} loading={busy} disabled={!email || !password} />
+            </View>
             <View style={{ height: 41, marginTop: 8 }} />
             <Link href="/(auth)/forgot-password" style={{ color: colors.primary, textAlign: "center", padding: 8 }}>FORGET PIN OR PASSWORD</Link>
           </View>
