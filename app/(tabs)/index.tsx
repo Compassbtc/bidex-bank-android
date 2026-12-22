@@ -56,7 +56,7 @@ export default function Home() {
 
         <View style={{ paddingHorizontal: 16, paddingTop: 17 }}>
           <View style={{ backgroundColor: "#14532D", borderRadius: 12, paddingHorizontal: 20, paddingTop: 22, paddingBottom: 20, marginHorizontal: 1, transform: [{ translateY: -8 }] }}>
-            <Text style={{ color: "#FFFFFF", fontSize: 24, lineHeight: 20, fontWeight: "800", letterSpacing: -0.7 }}>USD BALANCE</Text>
+            <Text style={{ color: "#FFFFFF", fontSize: 24, lineHeight: 24, fontWeight: "800", letterSpacing: -0.7 }}>USD BALANCE</Text>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 4, marginTop: 4, transform: [{ translateY: -2 }] }}>
               <Text style={{ color: "#FFFFFF", fontSize: 29, fontWeight: "800", letterSpacing: -0.8, flexShrink: 1, transform: [{ translateY: 4 }] }} numberOfLines={1}>
                 {hidden ? "••••••" : "$" + displayUsd(p?.balance)}
