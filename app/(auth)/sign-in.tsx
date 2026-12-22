@@ -50,7 +50,7 @@ export default function SignIn() {
           </View>
           <ErrorText>{error}</ErrorText>
           <View style={{ marginTop: 12, gap: 12, transform: [{ translateY: 4 }] }}>
-            <View style={{ transform: [{ translateY: 24 }] }}>
+            <View style={{ transform: [{ translateY: 16 }] }}>
               <Button title="Sign in" onPress={submit} loading={busy} disabled={!email || !password} />
             </View>
             <View style={{ height: 41, marginTop: 8 }} />
