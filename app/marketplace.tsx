@@ -58,7 +58,6 @@ export default function Marketplace() {
   const [tab, setTab] = useState("media");
   return (
     <ScrollView contentContainerStyle={[s.screen, { transform: [{ translateY: -12 }] }]} keyboardShouldPersistTaps="handled">
-      <Text style={s.h1}>Marketplace</Text>
       <View style={{ flexDirection: "row", height: 40, borderRadius: 9, backgroundColor: colors.accent, padding: 4, gap: 4, transform: [{ translateY: -4 }] }}>
         <Pressable onPress={() => setTab("media")} style={{ flex: 1, borderRadius: 7, backgroundColor: tab === "media" ? "#14532D" : "transparent", alignItems: "center", justifyContent: "center" }}>
           <Text style={{ color: tab === "media" ? "#fff" : colors.primary, fontSize: 14, fontWeight: "700" }}>MEDIA STORE</Text>
