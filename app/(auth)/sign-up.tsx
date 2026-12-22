@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
-import { Link } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { signupAction } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
@@ -31,7 +30,7 @@ export default function SignUp() {
 
   const sendCode = () => run(async () => {
     if (password.length < 6) throw new Error("Use at least 6 characters for your password.");
-    if (!/^\d{4}$/.test(pin)) throw new Error("Choose a 4-digit transaction PIN.");
+    if (!/^\\d{4}$/.test(pin)) throw new Error("Choose a 4-digit transaction PIN.");
     const r = await signupAction({ action: "send", email: email.trim() });
     setInfo(r.message ?? "We sent a code to your email."); setStep("code");
   });
@@ -49,7 +48,6 @@ export default function SignUp() {
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
       <ScrollView contentContainerStyle={[s.screen, { justifyContent: "center", transform: [{ translateY: -24 }] }]} keyboardShouldPersistTaps="handled">
         <AuthHeader />
-        <Text style={[s.h1, { textAlign: "center" }]}>Create your account</Text>
         {step === "details" ? (
           <>
             <Field label="Full name" value={fullName} onChangeText={setFullName} autoComplete="name" />
@@ -75,7 +73,6 @@ export default function SignUp() {
             <Button title="Resend code" variant="outline" onPress={sendCode} disabled={busy} />
           </>
         )}
-        <Link href="/(auth)/sign-in" style={{ color: colors.primary, textAlign: "center", padding: 8, marginTop: 4 }}>Already have an account? Sign in</Link>
       </ScrollView>
     </SafeAreaView>
   );
