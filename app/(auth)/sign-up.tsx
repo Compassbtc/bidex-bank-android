@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { signupAction } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
@@ -55,7 +56,7 @@ export default function SignUp() {
             <View style={{ position: "relative", justifyContent: "center" }}>
               <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry={!showPassword} autoComplete="new-password" />
               <Pressable onPress={() => setShowPassword((v) => !v)} accessibilityRole="button" accessibilityLabel={showPassword ? "Hide password" : "Show password"} style={{ position: "absolute", right: 14, top: 35, padding: 8 }}>
-                <Text style={{ fontSize: 20, color: "#777" }}>{showPassword ? "◉" : "◎"}</Text>
+                <MaterialCommunityIcons name={showPassword ? "eye" : "eye-off"} size={23} color="#4B4B4B" />
               </Pressable>
             </View>
             <PinField label="Choose a 4-digit transaction PIN" value={pin} onChange={setPin} showToggle />
