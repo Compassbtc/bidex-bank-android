@@ -170,7 +170,7 @@ function MediaStore() {
               {batches.length > 0 && (
                 <View style={s.row}>
                   <Button title={opened ? "Close credentials" : "Open credentials"} variant="outline" onPress={() => setOpenOrders((v) => ({ ...v, [order.id]: !v[order.id] }))} style={{ flex: 1, paddingVertical: 12 }} />
-                  <Button title="Refresh" variant="outline" onPress={() => refreshOrder(order)} style={{ flex: 1 }} />
+                  <Button title="Refresh" variant="outline" onPress={() => refreshOrder(order)} style={{ flex: 1, paddingVertical: 12 }} />
                 </View>
               )}
               {opened && batches.map((batch, i) => (
