@@ -46,6 +46,9 @@ export default function Transfer() {
   const [saveBankLabel, setSaveBankLabel] = useState("");
   const [banks, setBanks] = useState<Bank[]>([]);
   const [banksLoading, setBanksLoading] = useState(false);
+  const [verifiedAccountName, setVerifiedAccountName] = useState("");
+  const [accountChecking, setAccountChecking] = useState(false);
+  const [bankSearch, setBankSearch] = useState("");
   const [pin, setPin] = useState("");
   const [biometricEnabled, setBiometricEnabled] = useState(false);
   const [biometricReady, setBiometricReady] = useState(false);
@@ -86,6 +89,22 @@ export default function Transfer() {
     return () => { active = false; };
   }, [bankCurrency]);
 
+  useEffect(() => {
+    let active = true;
+    setVerifiedAccountName("");
+    if (!isNgn || !/^\\d{10}$/.test(accountNumber) || !/^\\d+$/.test(bankCode)) return;
+    setAccountChecking(true);
+    nativeAction<{ ok: boolean; accountName?: string; accountNumber?: string; error?: string }>("payout.resolve-ngn-account", { accountNumber, bankCode })
+      .then((r) => {
+        if (!active) return;
+        if (r.ok && r.accountNumber === accountNumber && r.accountName) setVerifiedAccountName(r.accountName);
+        else setError(r.error || "Could not verify this Nigerian bank account.");
+      })
+      .catch((e) => { if (active) setError(e instanceof Error ? e.message : String(e)); })
+      .finally(() => { if (active) setAccountChecking(false); });
+    return () => { active = false; };
+  }, [isNgn, accountNumber, bankCode]);
+
   function chooseBeneficiary(b: Beneficiary) {
     setAccountName(b.account_name); setAccountNumber(b.account_number); setBankName(b.bank_name);
     setBankCode(b.bank_code); setSwiftCode(b.swift_code ?? ""); setRoutingNumber(b.routing_number ?? "");
@@ -117,7 +136,7 @@ export default function Transfer() {
     setBusy(true); setError(null);
     try {
       const meta = {
-        account_name: accountName, account_number: accountNumber, bank_name: banks.find((b) => b.code === bankCode)?.name ?? bankName,
+        account_name: finalAccountName, account_number: accountNumber, bank_name: banks.find((b) => b.code === bankCode)?.name ?? bankName,
         bank_code: bankCode || swiftCode || bankName, swift_code: swiftCode, routing_number: routingNumber,
         country: country?.name ?? "International", country_code: country?.code ?? "",
         payout_currency: bankCurrency, payout_amount: localAmount, payout_rate: Number(selectedCurrency?.withdraw_rate) || 1,
@@ -125,7 +144,7 @@ export default function Transfer() {
       if (biometricEnabled && !usePin) {
         try {
           const authorizationId = await createNativePaymentAuthorization("bank_transfer", { amount: debitAmount, meta });
-          await nativeAction("transfer.bank-biometric", { amount: debitAmount, meta, authorizationId, saveBeneficiary: saveBank, beneficiary: { label: saveBankLabel || accountName, account_name: accountName, account_number: accountNumber, bank_name: banks.find((b) => b.code === bankCode)?.name ?? bankName, bank_code: bankCode, swift_code: swiftCode, routing_number: routingNumber, country: country?.name ?? "International", currency: bankCurrency } });
+          await nativeAction("transfer.bank-biometric", { amount: debitAmount, meta, authorizationId, saveBeneficiary: saveBank, beneficiary: { label: saveBankLabel || finalAccountName, account_name: finalAccountName, account_number: accountNumber, bank_name: banks.find((b) => b.code === bankCode)?.name ?? bankName, bank_code: bankCode, swift_code: swiftCode, routing_number: routingNumber, country: country?.name ?? "International", currency: bankCurrency } });
         } catch (e) {
           if (e instanceof Error && e.message === "USE_PIN_INSTEAD") { setUsePin(true); setError("Enter your transaction PIN to continue."); return; }
           throw e;
@@ -139,7 +158,7 @@ export default function Transfer() {
     finally { setBusy(false); }
   }
 
-  const canSubmitBank = Boolean(accountNumber && bankAmount && debitAmount > 0 && debitAmount <= availableBalance && (needsWire ? bankName && accountName && swiftCode : bankCode && (isNgn ? true : accountName)));
+  const finalAccountName = isNgn ? verifiedAccountName : accountName;\n  const canSubmitBank = Boolean(accountNumber && bankAmount && debitAmount > 0 && debitAmount <= availableBalance && (needsWire ? bankName && accountName && swiftCode : bankCode && finalAccountName) && (!isNgn || verifiedAccountName));
   const heading = <View style={{ gap: 4 }}><Text style={s.h1}>TRANSFER</Text><Text style={s.muted}>Send money to a bank account or another BIDEX user.</Text></View>;
 
   if (dashboard.loading && !dashboard.data) return <Loading />;
