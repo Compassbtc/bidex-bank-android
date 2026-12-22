@@ -164,7 +164,7 @@ export default function Transfer() {
 
   return (
     <ScrollView contentContainerStyle={s.screen} keyboardShouldPersistTaps="handled">
-      <View style={{ flexDirection: "row", padding: 4, borderRadius: 12, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, gap: 6, transform: [{ translateY: -8 }] }}>
+      <View style={{ flexDirection: "row", padding: 4, borderRadius: 12, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, gap: 6, transform: [{ translateY: -12 }] }}>
         <Pressable onPress={() => { setTab("bank"); setError(null); }} style={{ flex: 1, minHeight: 40, justifyContent: "center", alignItems: "center", borderRadius: 9, backgroundColor: tab === "bank" ? colors.primary : "transparent" }}>
           <Text style={{ color: tab === "bank" ? "#fff" : colors.text, fontSize: 13, fontWeight: "700" }}>BANK TRANSFER</Text>
         </Pressable>
