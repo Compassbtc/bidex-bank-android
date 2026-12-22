@@ -1,0 +1,151 @@
+import { useEffect, useMemo, useState } from "react";
+import { Alert, Pressable, ScrollView, Text, View } from "react-native";
+import { nativeAction, uuid } from "@/lib/api";
+import { useAsync } from "@/lib/useAsync";
+import { Button, Card, ErrorText, Field, s } from "@/components/ui";
+import { Chips, Select } from "@/components/pickers";
+import PaymentAuthorizationModal from "@/components/PaymentAuthorizationModal";
+import { usd } from "@/lib/theme";
+import { authorizeNativePayment, isNativePaymentEnabled } from "@/lib/native-payment";
+
+type Country = { code: string; name: string; prefix?: string };
+type PType = { id: number; name: string };
+type Operator = { id: string; name: string };
+type Variation = { code: string; name: string; ngn: number; usd: number; baseUsd: number; markupUsd: number; markupPercent: number; fixed: boolean };
+
+// Same rounding as the web app (src/lib/vtpass-pricing.ts) so the server accepts expectedUsd.
+function vtPrice(baseUsd: number, markupPercent: number) {
+  const base = Math.round(baseUsd * 100) / 100;
+  const markup = Math.round(base * markupPercent) / 100;
+  return Math.round((base + markup) * 100) / 100;
+}
+
+// Airtime, data and bill payments via VTpass (utility.* actions).
+export default function Utilities() {
+  const [activeTab, setActiveTab] = useState<"data" | "airtime">("data");
+  const [country, setCountry] = useState("NG");
+  const [type, setType] = useState<number | null>(null);
+  const [op, setOp] = useState("");
+  const [variation, setVariation] = useState("");
+  const [phone, setPhone] = useState("");
+  const [amount, setAmount] = useState("");
+  const [pin, setPin] = useState("");
+  const [biometricEnabled, setBiometricEnabled] = useState(false);
+  const [biometricReady, setBiometricReady] = useState(false);
+  const [usePin, setUsePin] = useState(false);
+  const [authorizationOpen, setAuthorizationOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => { isNativePaymentEnabled().then(setBiometricEnabled).catch(() => setBiometricEnabled(false)).finally(() => setBiometricReady(true)); }, []);
+
+  const countries = useAsync(() => nativeAction<Country[]>("utility.countries"));
+  const types = useAsync(() => nativeAction<PType[]>("utility.product-types", { country }), [country]);
+  const ops = useAsync(async () => (type === null ? [] : nativeAction<Operator[]>("utility.operators", { country, productType: type })), [country, type]);
+  const vars = useAsync(async () => (type === null || !op ? null : nativeAction<{ rate: number; items: Variation[] }>("utility.variations", { operator: op, productType: type, country })), [country, type, op]);
+
+  const availableTypes = (types.data ?? []).filter((t) => !/mobile\s*pin|voucher/i.test(t.name));
+  useEffect(() => {
+    const pattern = activeTab === "data" ? /mobile\s*data|\bdata\b/i : /airtime|top.?up|recharge/i;
+    const matching = availableTypes.find((t) => pattern.test(t.name));
+    if (matching && type !== matching.id) {
+      setType(matching.id);
+      setOp("");
+      setVariation("");
+    }
+  }, [activeTab, availableTypes, type]);
+  useEffect(() => { if (!op && ops.data?.length) setOp((ops.data.find((o) => /mtn/i.test(o.name)) ?? ops.data[0]).id); }, [ops.data, op]);
+
+  const plans = useMemo(() => {
+    const items = vars.data?.items ?? [];
+    const flex = items.find((v) => !v.fixed);
+    const fixed = items.filter((v) => v.fixed);
+    return flex ? [{ ...flex, name: "Enter an amount" }, ...fixed] : fixed;
+  }, [vars.data]);
+  useEffect(() => { if (!variation && plans.length === 1) setVariation(plans[0].code); }, [plans, variation]);
+
+  const selected = plans.find((v) => v.code === variation);
+  const flexible = Boolean(selected && !selected.fixed);
+  const isNg = country === "NG";
+  const ngnRate = vars.data?.rate ?? 0;
+  const input = Math.max(0, Number(amount) || 0);
+  const baseUsd = flexible ? (isNg ? (input > 0 && ngnRate > 0 ? Math.round((input / ngnRate) * 100) / 100 : 0) : input) : selected?.baseUsd ?? 0;
+  const price = selected ? vtPrice(baseUsd, selected.markupPercent) : 0;
+  const typeName = types.data?.find((t) => t.id === type)?.name ?? "Top up";
+  const opName = ops.data?.find((o) => o.id === op)?.name ?? "";
+  const prefix = countries.data?.find((c) => c.code === country)?.prefix;
+
+  async function buy() {
+    if (type === null || !selected) return;
+    setBusy(true); setError(null);
+    try {
+      const requestId = uuid();
+      const purchase = {
+        requestId, country, productType: type, productName: typeName.slice(0, 60), operator: op, operatorName: opName.slice(0, 80),
+        variation, phone: phone.trim(), ...(flexible ? { amountUsd: baseUsd } : {}), expectedUsd: price,
+      };
+      let r: { ok: boolean; error?: string; pins?: string; authorizationId?: string };
+      if (biometricEnabled && !usePin) {
+        try {
+          const prepared = await nativeAction<{ ok: boolean; error?: string; authorizationId?: string }>("utility.purchase", { ...purchase, prepareAuthorization: true });
+          if (!prepared.ok || !prepared.authorizationId) throw new Error(prepared.error ?? "Could not prepare biometric authorization.");
+          await authorizeNativePayment(prepared.authorizationId, `Utility payment · ${price.toFixed(2)}`);
+          r = await nativeAction<{ ok: boolean; error?: string; pins?: string; authorizationId?: string }>("utility.purchase", { ...purchase, authorizationId: prepared.authorizationId });
+        } catch (e) {
+          if (e instanceof Error && e.message === "USE_PIN_INSTEAD") { setUsePin(true); setError("Enter your transaction PIN to continue."); return; }
+          throw e;
+        }
+      } else {
+        r = await nativeAction<{ ok: boolean; error?: string; pins?: string; authorizationId?: string }>("utility.purchase", { ...purchase, pin });
+      }
+      if (!r.ok) throw new Error(r.error ?? "Purchase failed.");
+      setAuthorizationOpen(false);
+      Alert.alert("Purchase successful", r.pins ? `Your PIN: ${r.pins}` : `${typeName} for ${phone.trim()} is on its way.`);
+      setPin(""); setUsePin(false); setAmount(""); setVariation("");
+    } catch (e) { setError(e instanceof Error ? e.message : String(e)); vars.reload(); }
+    finally { setBusy(false); }
+  }
+
+  return (
+    <ScrollView contentContainerStyle={s.screen} keyboardShouldPersistTaps="handled">
+      <View style={{ flexDirection: "row", borderRadius: 12, padding: 4, backgroundColor: "#E5E7EB", marginBottom: 16, transform: [{ translateY: -4 }] }}>
+        {(["data", "airtime"] as const).map((tab) => {
+          const active = activeTab === tab;
+          return (
+            <Pressable
+              key={tab}
+              onPress={() => {
+                if (activeTab === tab) return;
+                setActiveTab(tab);
+                setType(null);
+                setOp("");
+                setVariation("");
+                setAmount("");
+              }}
+              style={{ flex: 1, minHeight: 40, alignItems: "center", justifyContent: "center", borderRadius: 9, backgroundColor: active ? "#14532D" : "transparent" }}
+            >
+              <Text style={{ color: active ? "#FFFFFF" : "#374151", fontSize: 14, fontWeight: "700" }}>
+                {tab === "data" ? "DATA" : "AIRTIME"}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      <Select label="Country" loading={countries.loading} value={country} onChange={(c) => { setCountry(c); setType(null); setOp(""); setVariation(""); }}
+        options={(countries.data ?? [{ code: "NG", name: "Nigeria" }]).map((c) => ({ value: c.code, label: c.name }))} />
+      {types.loading && <Text style={s.muted}>Loading services…</Text>}
+      <ErrorText>{types.error ?? ops.error ?? vars.error}</ErrorText>
+      <Select label="Network / provider" loading={ops.loading} value={op} onChange={(v) => { setOp(v); setVariation(""); }} modalTopOffset={16} options={(ops.data ?? []).map((o) => ({ value: o.id, label: o.name }))} />
+      <Select label="Plan" loading={vars.loading} value={variation} onChange={setVariation} modalTopOffset={activeTab === "airtime" ? 16 : 0}
+        options={plans.map((p) => ({ value: p.code, label: p.name, hint: p.fixed ? usd(p.usd) : undefined }))} />
+      {flexible && <Field label={isNg ? "Amount (NGN)" : "Amount (USD)"} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" />}
+      <Field label={`Phone number${prefix ? ` (+${prefix})` : ""}`} value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
+      {selected && price > 0 && (
+        <Card><View style={s.row}><Text style={s.muted}>You pay</Text><Text style={s.h2}>{usd(price)}</Text></View></Card>
+      )}
+      <ErrorText>{error}</ErrorText>
+      <Button title="Buy now" onPress={() => { setError(null); setAuthorizationOpen(true); }} disabled={!biometricReady || !selected || !(price > 0) || phone.trim().length < 6} />
+      <PaymentAuthorizationModal visible={authorizationOpen} biometricEnabled={biometricEnabled} usePin={usePin} busy={busy} pin={pin} onPinChange={setPin} onBiometric={buy} onConfirmPin={buy} onUsePin={() => setUsePin(true)} onBackToBiometrics={() => { setUsePin(false); setPin(""); setError(null); }} onClose={() => { setAuthorizationOpen(false); setUsePin(false); setPin(""); setError(null); }} error={error} title="Authorize purchase" />
+    </ScrollView>
+  );
+}
