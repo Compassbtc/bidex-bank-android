@@ -1,5 +1,6 @@
 // Copied from the web app (src/lib/flutterwave.ts) so payouts match exactly.
 export const FLW_PAYOUT_COUNTRY: Record<string, string> = {
+  USD: "US",
   NGN: "NG",
   GHS: "GH",
   KES: "KE",
