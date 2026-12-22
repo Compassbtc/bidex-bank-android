@@ -108,3 +108,31 @@ workflows:
     artifacts:
       - android/app/build/outputs/apk/debug/*.apk
       - android/app/build/outputs/apk/debug/output-metadata.json
+
+  android-standalone-ota-apk:
+    name: BIDEX - Standalone OTA Android APK
+    max_build_duration: 120
+    instance_type: mac_mini_m2
+
+    environment:
+      node: 22
+
+    scripts:
+      - name: Install JavaScript dependencies
+        script: npm ci
+
+      - name: Install Expo Updates (without development launcher)
+        script: npx expo install expo-updates
+
+      - name: Generate standalone Android project
+        script: npx expo prebuild --platform android --clean --no-install
+
+      - name: Build standalone installable APK
+        script: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a
+
+    artifacts:
+      - android/app/build/outputs/apk/release/*.apk
+      - android/app/build/outputs/apk/release/output-metadata.json
