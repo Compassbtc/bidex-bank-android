@@ -139,7 +139,6 @@ function MediaStore() {
     } catch (e) { Alert.alert("Couldn't refresh order", e instanceof Error ? e.message : String(e)); }
   }
 
-  if (catalogue.loading && !catalogue.data) return <Empty>Loading marketplace catalogue…</Empty>;
   return (
     <>
       <Card>
