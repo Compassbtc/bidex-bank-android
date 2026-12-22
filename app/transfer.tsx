@@ -92,7 +92,7 @@ export default function Transfer() {
   useEffect(() => {
     let active = true;
     setVerifiedAccountName("");
-    if (!isNgn || !/^\\d{10}$/.test(accountNumber) || !/^\\d+$/.test(bankCode)) return;
+    if (!isNgn || !/^\d{10}$/.test(accountNumber) || !/^\d+$/.test(bankCode)) return;
     setAccountChecking(true);
     nativeAction<{ ok: boolean; accountName?: string; accountNumber?: string; error?: string }>("payout.resolve-ngn-account", { accountNumber, bankCode })
       .then((r) => {
