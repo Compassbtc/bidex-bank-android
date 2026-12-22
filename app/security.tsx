@@ -14,7 +14,6 @@ export default function Security() {
       <FingerprintSetting />
       <ChangePassword />
       <ChangeEmail />
-      <ChangePin />
     </ScrollView>
   );
 }
