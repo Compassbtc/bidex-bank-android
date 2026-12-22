@@ -13,21 +13,7 @@ const accountIcon = ({ color }: { color: ColorValue }) => (
 
 export default function TabsLayout() {
   return (
-    <Tabs screenOptions={{
-      tabBarActiveTintColor: "#14532D",
-      tabBarInactiveTintColor: "#14532D",
-      tabBarStyle: {
-        backgroundColor: colors.card,
-        borderTopColor: colors.border,
-        borderTopWidth: 1,
-        height: 72,
-        paddingTop: 5,
-        paddingBottom: 20,
-      },
-      tabBarLabelStyle: { fontSize: 11, fontWeight: "600" },
-      headerShadowVisible: false,
-      headerTintColor: colors.text,
-    }}>
+    <Tabs screenOptions={{ tabBarActiveTintColor: colors.primary, headerShadowVisible: false, headerTintColor: colors.text }}>
       <Tabs.Screen name="index" options={{ title: "Home", headerShown: false, tabBarIcon: icon("⌂") }} />
       <Tabs.Screen name="history" options={{ title: "History", tabBarIcon: icon("☰") }} />
       <Tabs.Screen name="invest" options={{ href: null, headerShown: false }} />
