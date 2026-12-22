@@ -13,8 +13,8 @@ export function AuthHeader() {
         <View style={{ width: 76, height: 76, borderRadius: 24, backgroundColor: colors.primary, alignItems: "center", justifyContent: "center", marginBottom: 10 }}>
           <Text style={{ color: "#fff", fontSize: 42, fontWeight: "900", lineHeight: 48 }}>B</Text>
         </View>
-        <Text style={{ color: colors.primary, fontSize: 27, fontWeight: "900", letterSpacing: 1.1 }}>BIDEX BANK</Text>
-        <Text style={{ color: colors.muted, fontSize: 13, marginTop: 4 }}>Secure digital banking</Text>
+        <Text style={{ color: colors.primary, fontSize: 27, fontWeight: "900", letterSpacing: 1.1 }}>BIDEX APP</Text>
+        <Text style={{ color: colors.muted, fontSize: 13, marginTop: 4 }}>Empowering Finance</Text>
       </View>
 
       <View style={{ width: "100%", flexDirection: "row", padding: 3, borderRadius: 10, backgroundColor: "#F1F5F2", borderWidth: 1, borderColor: "#E2E8F0" }}>
