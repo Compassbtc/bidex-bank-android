@@ -15,7 +15,7 @@ export default function History() {
   return (
     <FlatList
       style={{ backgroundColor: colors.background }}
-      contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 24, transform: [{ translateY: -16 }] }}
+      contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 24, transform: [{ translateY: -12 }] }}
       data={successfulTransactions}
       keyExtractor={(t) => t.id}
       renderItem={({ item }) => <TxnRow t={item} />}
