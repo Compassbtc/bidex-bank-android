@@ -21,10 +21,37 @@ jobs:
         run: |
           test -s assets/login-logo-green.svg
           grep -q '<svg' assets/login-logo-green.svg
-      - name: Convert SVG to static WebP
+      - name: Rasterize and recolor every grayscale black element
         run: |
           npm install --no-save sharp
-          node -e "require('sharp')('assets/login-logo-green.svg').resize(480,480,{fit:'contain'}).webp({quality:95,effort:6}).toFile('assets/login-logo.webp').then(()=>console.log('Created green WebP asset'))"
+          node <<'NODE'
+          const sharp = require('sharp');
+          (async () => {
+            const { data, info } = await sharp('assets/login-logo-green.svg')
+              .resize(480, 480, { fit: 'contain' })
+              .ensureAlpha()
+              .raw()
+              .toBuffer({ resolveWithObject: true });
+
+            const green = [20, 83, 45]; // #14532D
+            for (let i = 0; i < data.length; i += info.channels) {
+              const r = data[i], g = data[i + 1], b = data[i + 2];
+              const max = Math.max(r, g, b), min = Math.min(r, g, b);
+              // Recolor neutral dark pixels only; preserve whites, colored details and transparency.
+              if (max < 245 && max - min < 18) {
+                const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+                for (let c = 0; c < 3; c++) {
+                  data[i + c] = Math.round(green[c] + (255 - green[c]) * luminance / 255);
+                }
+              }
+            }
+
+            await sharp(data, { raw: info })
+              .webp({ quality: 98, effort: 6 })
+              .toFile('assets/login-logo.webp');
+            console.log('Recolored grayscale dark artwork to #14532D');
+          })().catch(error => { console.error(error); process.exit(1); });
+          NODE
       - name: Commit converted asset
         run: |
           if git diff --quiet -- assets/login-logo.webp; then
@@ -34,5 +61,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add assets/login-logo.webp
-          git commit -m "Replace auth logo with green static artwork"
+          git commit -m "Recolor all black auth artwork to BIDEX green"
           git push
