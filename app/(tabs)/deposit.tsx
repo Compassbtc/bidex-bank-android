@@ -201,6 +201,7 @@ export default function Deposit() {
           <Text style={{ color: colors.text, fontWeight: "700", fontSize: 13 }}>CRYPTO</Text>
         </Pressable>
       </View>
+      <View style={{ transform: [{ translateY: -8 }] }}>
       <Card style={{ gap: 12 }}>
         <Text style={s.label}>Select currency</Text>
         <View style={{ flexDirection: "row", flexWrap: "nowrap", gap: 6 }}>
@@ -226,6 +227,7 @@ export default function Deposit() {
       <ErrorText>{formError}</ErrorText>
       <View style={{ transform: [{ translateY: 60 }] }}>
         <Button title="Continue to payment" onPress={start} loading={busy} disabled={!valid || !selected} />
+      </View>
       </View>
       </View>
       {status && <Text style={{ color: colors.text }}>{status}</Text>}
