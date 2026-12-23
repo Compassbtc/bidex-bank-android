@@ -136,7 +136,7 @@ export default function Home() {
           ))}
         </View>
 
-        <View style={{ marginTop: 24, paddingHorizontal: 20, transform: [{ translateY: 4 }] }}>
+        <View style={{ marginTop: 24, paddingHorizontal: 20, transform: [{ translateY: 0 }] }}>
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 8, transform: [{ translateY: -8 }] }}>
             <Text style={{ color: colors.text, fontSize: 18, fontWeight: "900" }}>Recent activity</Text>
             <Pressable onPress={() => router.push("/(tabs)/history")}>
@@ -149,7 +149,7 @@ export default function Home() {
                 No transactions yet. Fund your USD balance to get started.
               </Text>
             ) : (
-              <View style={{ transform: [{ translateY: 4 }] }}>
+              <View style={{ transform: [{ translateY: 0 }] }}>
                 {data!.transactions.slice(0, 2).map((transaction) => <TxnRow key={transaction.id} t={transaction} />)}
               </View>
             )}
