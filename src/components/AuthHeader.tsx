@@ -11,7 +11,7 @@ export function AuthHeader() {
     <View style={{ width: "100%", alignItems: "center", gap: 14, marginBottom: 8 }}>
       <View style={{ alignItems: "center", justifyContent: "center", paddingVertical: 8 }}>
         <Image
-          source={{ uri: "https://raw.githubusercontent.com/Compassbtc/bidex-bank/main/public/login-logo.webp" }}
+          source={require("../../assets/login-logo.webp")}
           style={{ width: 124, height: 124 }}
           resizeMode="contain"
           accessibilityLabel="BIDEX Bank logo"
