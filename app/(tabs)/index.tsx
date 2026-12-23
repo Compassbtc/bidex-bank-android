@@ -112,7 +112,7 @@ export default function Home() {
               onPress={() => router.push(action.href)}
               style={({ pressed }) => ({
                 width: "31.5%",
-                minHeight: 104,
+                minHeight: 112,
                 alignItems: "center",
                 justifyContent: "center",
                 gap: 8,
