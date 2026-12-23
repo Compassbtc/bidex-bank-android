@@ -118,18 +118,18 @@ export function TxnRow({ t }: { t: Txn }) {
             <Pressable
               onPress={() => { setShareOptions((value) => !value); }}
               disabled={busy}
-              style={{ backgroundColor: "#FFFFFF", borderColor: "#D1D5DB", borderWidth: 1, borderRadius: 9, minHeight: 48, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 8, marginTop: 9, opacity: busy ? 0.7 : 1 }}
+              style={{ backgroundColor: colors.primary, borderColor: colors.primary, borderWidth: 1, borderRadius: 9, minHeight: 48, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 8, marginTop: 9, opacity: busy ? 0.7 : 1 }}
             >
-              <MaterialCommunityIcons name="share-variant" size={19} color="#111111" />
-              <Text style={{ color: "#111111", fontWeight: "700" }}>Share receipt</Text>
+              <MaterialCommunityIcons name="share-variant" size={19} color="#FFFFFF" />
+              <Text style={{ color: "#FFFFFF", fontWeight: "700" }}>Share receipt</Text>
             </Pressable>
             {shareOptions && (
               <View style={{ flexDirection: "row", gap: 9, marginTop: 8 }}>
-                <Pressable onPress={() => share("pdf")} disabled={busy} style={{ flex: 1, borderWidth: 1, borderColor: "#D1D5DB", borderRadius: 8, minHeight: 42, alignItems: "center", justifyContent: "center" }}>
-                  <Text style={{ color: "#111111", fontWeight: "700" }}>PDF</Text>
+                <Pressable onPress={() => share("pdf")} disabled={busy} style={{ flex: 1, backgroundColor: colors.primary, borderWidth: 1, borderColor: colors.primary, borderRadius: 8, minHeight: 42, alignItems: "center", justifyContent: "center" }}>
+                  <Text style={{ color: "#FFFFFF", fontWeight: "700" }}>PDF</Text>
                 </Pressable>
                 <Pressable onPress={() => share("png")} disabled={busy} style={{ flex: 1, borderWidth: 1, borderColor: "#D1D5DB", borderRadius: 8, minHeight: 42, alignItems: "center", justifyContent: "center" }}>
-                  <Text style={{ color: "#111111", fontWeight: "700" }}>Image (PNG)</Text>
+                  <Text style={{ color: "#FFFFFF", fontWeight: "700" }}>Image (PNG)</Text>
                 </Pressable>
               </View>
             )}
