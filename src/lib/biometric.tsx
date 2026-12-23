@@ -8,6 +8,7 @@ import type { Session } from "@supabase/supabase-js";
 
 const LOGIN_ENABLED_KEY = "bidex.biometric-login-enabled";
 const LOGIN_CREDENTIALS_KEY = "bidex.biometric-login-credentials";
+const LOGIN_SESSION_KEY = "bidex.biometric-login-session";
 
 export async function isBiometricLoginEnabled() {
   return (await SecureStore.getItemAsync(LOGIN_ENABLED_KEY)) === "on";
