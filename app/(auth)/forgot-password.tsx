@@ -31,7 +31,7 @@ export default function ForgotPassword() {
         <Text style={[s.h1, { fontSize: 25 }]}>RECOVER ACCESS</Text>
         <Text style={[s.muted, { marginTop: 8, fontSize: 15 }]}>We’ll email you a secure recovery link. Follow it to set a new password or a new 4-digit transaction PIN.</Text>
         {sent ? (
-          <View style={{ marginTop: 28, borderWidth: 1, borderColor: colors.border, borderRadius: 12, backgroundColor: colors.card, padding: 18 }}>
+          <View style={{ marginTop: 28, borderWidth: 1, borderColor: colors.border, borderRadius: 12, backgroundColor: colors.surface, padding: 18 }}>
             <Text style={{ color: colors.text }}>Recovery link sent to {email}. Check your inbox and spam folder.</Text>
           </View>
         ) : (
