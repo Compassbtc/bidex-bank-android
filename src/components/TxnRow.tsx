@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, Share, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, Text, View } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import * as FileSystem from "expo-file-system/legacy";
 import * as Print from "expo-print";
@@ -61,16 +61,21 @@ export function TxnRow({ t }: { t: Txn }) {
   };
 
   const share = async () => {
-    const message = [
-      "BIDEX APP · TRANSACTION RECEIPT",
-      title,
-      "",
-      ...details.map(([key, value]) => `${key}: ${value}`),
-    ].join("\\n");
+    if (busy) return;
+    setBusy(true);
     try {
-      await Share.share({ title: "Bidex transaction receipt", message });
+      const pdf = await Print.printToFileAsync({ html: receiptHtml() });
+      const available = await Sharing.isAvailableAsync();
+      if (!available) throw new Error("Sharing is not available on this device.");
+      await Sharing.shareAsync(pdf.uri, {
+        mimeType: "application/pdf",
+        dialogTitle: "Share Bidex transaction receipt",
+        UTI: "com.adobe.pdf",
+      });
     } catch (error) {
       Alert.alert("Share failed", error instanceof Error ? error.message : "Unable to share receipt.");
+    } finally {
+      setBusy(false);
     }
   };
 
