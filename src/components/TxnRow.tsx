@@ -116,7 +116,7 @@ export function TxnRow({ t }: { t: Txn }) {
               </View>
             </ScrollView>
             <Pressable
-              onPress={() => { setShareOptions((value) => !value); setDownloadOptions(false); }}
+              onPress={() => { setShareOptions((value) => !value); }}
               disabled={busy}
               style={{ backgroundColor: "#FFFFFF", borderColor: "#D1D5DB", borderWidth: 1, borderRadius: 9, minHeight: 48, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 8, marginTop: 9, opacity: busy ? 0.7 : 1 }}
             >
