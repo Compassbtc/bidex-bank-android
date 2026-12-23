@@ -21,13 +21,23 @@ jobs:
         run: |
           test -s assets/login-logo-green.svg
           grep -q '<svg' assets/login-logo-green.svg
-      - name: Rasterize and recolor every grayscale black element
+      - name: Convert embedded artwork and render green logo
         run: |
           npm install --no-save sharp
           node <<'NODE'
+          const fs = require('fs');
           const sharp = require('sharp');
           (async () => {
-            const { data, info } = await sharp('assets/login-logo-green.svg')
+            let svg = fs.readFileSync('assets/login-logo-green.svg', 'utf8');
+            // librsvg does not reliably render WebP images embedded inside SVG.
+            // Convert every embedded WebP to PNG before rasterizing the SVG.
+            const matches = [...svg.matchAll(/data:image\/webp;base64,([^"']+)/g)];
+            for (const match of matches) {
+              const png = await sharp(Buffer.from(match[1], 'base64')).png().toBuffer();
+              svg = svg.replace(match[0], 'data:image/png;base64,' + png.toString('base64'));
+            }
+            if (matches.length === 0) throw new Error('Expected embedded WebP artwork was not found');
+            const { data, info } = await sharp(Buffer.from(svg))
               .resize(480, 480, { fit: 'contain' })
               .ensureAlpha()
               .raw()
@@ -37,7 +47,6 @@ jobs:
             for (let i = 0; i < data.length; i += info.channels) {
               const r = data[i], g = data[i + 1], b = data[i + 2];
               const max = Math.max(r, g, b), min = Math.min(r, g, b);
-              // Recolor neutral dark pixels only; preserve whites, colored details and transparency.
               if (max < 245 && max - min < 18) {
                 const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
                 for (let c = 0; c < 3; c++) {
@@ -49,7 +58,7 @@ jobs:
             await sharp(data, { raw: info })
               .webp({ quality: 98, effort: 6 })
               .toFile('assets/login-logo.webp');
-            console.log('Recolored grayscale dark artwork to #14532D');
+            console.log('Rendered full embedded logo and recolored neutral dark pixels to #14532D');
           })().catch(error => { console.error(error); process.exit(1); });
           NODE
       - name: Commit converted asset
@@ -61,5 +70,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add assets/login-logo.webp
-          git commit -m "Recolor all black auth artwork to BIDEX green"
+          git commit -m "Restore full green auth logo artwork"
           git push
