@@ -151,7 +151,27 @@ export default function Deposit() {
       <Card style={{ backgroundColor: "#14532D", padding: 20, gap: 12 }}>
         <Text style={{ color: "rgba(255,255,255,0.8)", fontSize: 11, letterSpacing: 2, fontWeight: "700" }}>SOLANA (SPL) NETWORK</Text>
         <Text selectable style={{ color: "#FFFFFF", fontFamily: "monospace", fontSize: 13, lineHeight: 21 }}>{walletLoading ? "Creating your wallet address…" : walletAddress ?? walletError ?? "Wallet address unavailable"}</Text>
-        <Button title="Share / Copy wallet address" disabled={!walletAddress} onPress={() => walletAddress && Share.share({ message: walletAddress })} style={{ width: "100%", minHeight: 52, justifyContent: "center" }} />
+        <Pressable
+          accessibilityRole="button"
+          disabled={!walletAddress}
+          onPress={() => walletAddress && Share.share({ message: walletAddress })}
+          style={({ pressed }) => ({
+            width: "100%",
+            marginTop: 0,
+            minHeight: 48,
+            alignItems: "center",
+            justifyContent: "center",
+            borderRadius: 7,
+            borderWidth: 1,
+            borderColor: "rgba(255,255,255,0.25)",
+            backgroundColor: "rgba(255,255,255,0.10)",
+            paddingHorizontal: 12,
+            paddingVertical: 9,
+            opacity: !walletAddress ? 0.5 : pressed ? 0.8 : 1,
+          })}
+        >
+          <Text style={{ color: "#FFFFFF", fontFamily: "sans-serif", fontSize: 20, fontWeight: "800", letterSpacing: 0.2 }}>Share / Copy wallet address</Text>
+        </Pressable>
       </Card>
       <Card>
         <Text style={s.label}>How to deposit</Text>
