@@ -148,7 +148,7 @@ export default function Deposit() {
         </Pressable>
       </View>
       <View style={{ transform: [{ translateY: -16 }] }}>
-      <Card style={{ backgroundColor: "#052E16", padding: 20, gap: 12 }}>
+      <Card style={{ backgroundColor: "#14532D", padding: 20, gap: 12 }}>
         <Text style={{ color: "rgba(255,255,255,0.8)", fontSize: 11, letterSpacing: 2, fontWeight: "700" }}>SOLANA (SPL) NETWORK</Text>
         <Text selectable style={{ color: "#FFFFFF", fontFamily: "monospace", fontSize: 13, lineHeight: 21 }}>{walletLoading ? "Creating your wallet address…" : walletAddress ?? walletError ?? "Wallet address unavailable"}</Text>
         <Button title="Share / Copy wallet address" disabled={!walletAddress} onPress={() => walletAddress && Share.share({ message: walletAddress })} style={{ width: "100%", minHeight: 52, justifyContent: "center" }} />
