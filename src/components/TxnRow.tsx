@@ -4,7 +4,7 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Print from "expo-print";
 import * as Sharing from "expo-sharing";
-import NativeStorage from "@/../modules/native-storage/src";
+import NativeStorage from "../../modules/native-storage/src";
 import type { Txn } from "@/lib/api";
 import { colors, usd } from "@/lib/theme";
 
