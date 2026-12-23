@@ -1,6 +1,8 @@
 name: Build BIDEX Development APK
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -26,8 +28,8 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Install JavaScript dependencies
-        run: npm ci
+      - name: Install JavaScript dependencies and synchronize lockfile
+        run: npm install
 
       - name: Install Expo development client and OTA updates
         run: npx expo install expo-dev-client expo-updates
