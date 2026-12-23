@@ -46,7 +46,7 @@ export default function Socials() {
           <Text style={[s.muted, { marginTop: 5 }]}>Follow us for updates, market news and announcements — contact support directly.</Text>
         </View>
 
-        <View style={{ marginTop: 12, marginHorizontal: 5, transform: [{ translateY: -12 }], overflow: "hidden", borderRadius: 16, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card }}>
+        <View style={{ marginTop: 12, marginHorizontal: 5, transform: [{ translateY: -12 }], overflow: "hidden", borderRadius: 16, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface }}>
           {LINKS.slice(0, 3).map((item, i) => (
             <Pressable key={item.label} onPress={() => void Linking.openURL(item.href)} style={rowStyle}>
               <View style={{ width: 40, height: 40, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: colors.accent }}>
