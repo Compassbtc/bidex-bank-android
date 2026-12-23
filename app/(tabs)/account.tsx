@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useRouter } from "expo-router";
 import { Alert, Linking, Pressable, ScrollView, Share, Text, View } from "react-native";
 import { getAccountRates, getDashboard, type AccountRates } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
@@ -87,6 +88,7 @@ function RatesTab() {
 }
 
 export default function Account() {
+  const router = useRouter();
   const { data, loading } = useAsync(getDashboard);
   const [activeTab, setActiveTab] = useState<"account" | "rates">("account");
   const [memberSince, setMemberSince] = useState<string | null>(null);
@@ -113,7 +115,7 @@ export default function Account() {
 
   return (
     <ScrollView contentContainerStyle={[s.screen, { transform: [{ translateY: -20 }] }]} >
-      <View style={{ flexDirection: "row", marginBottom: 16, borderRadius: 12, padding: 4, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border }}>
+      <View style={{ flexDirection: "row", marginBottom: 16, borderRadius: 12, padding: 4, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }}>
         {(["account", "rates"] as const).map((tab) => {
           const selected = activeTab === tab;
           return (
@@ -152,7 +154,7 @@ export default function Account() {
 
           <Pressable
             onPress={() => void Linking.openURL(WHATSAPP_URL)}
-            style={({ pressed }) => [{ flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 12, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card, padding: 16, transform: [{ translateY: 24 }] }, pressed && { backgroundColor: colors.accent }]}
+            style={({ pressed }) => [{ flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 12, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, padding: 16, transform: [{ translateY: 24 }] }, pressed && { backgroundColor: colors.accent }]}
           >
             <Text style={{ fontSize: 22, color: colors.primary }}>◉</Text>
             <View style={{ flex: 1 }}>
@@ -170,7 +172,7 @@ export default function Account() {
                 { text: "Cancel", style: "cancel" },
                 { text: "SIGN OUT", style: "destructive", onPress: async () => {
                   await supabase.auth.signOut();
-                  router.replace("/auth");
+                  router.replace("/(auth)/sign-in");
                 } },
               ])}
             />
