@@ -191,7 +191,7 @@ export default function Deposit() {
   );
   if (isCrypto) return (
     <ScrollView contentContainerStyle={[s.screen, { transform: [{ translateY: -16 }] }]} keyboardShouldPersistTaps="handled">
-      <View style={{ flexDirection: "row", gap: 8, marginTop: 16, marginBottom: 18, padding: 4, borderRadius: 12, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, transform: [{ translateY: -12 }] }}>
+      <View style={{ flexDirection: "row", gap: 8, marginTop: 16, marginBottom: 18, padding: 4, borderRadius: 12, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, transform: [{ translateY: -12 }] }}>
         <Pressable onPress={() => setActiveTab("fiat")} style={{ flex: 1, minHeight: 40, alignItems: "center", justifyContent: "center", borderRadius: 9, backgroundColor: "transparent", borderWidth: 1, borderColor: "transparent" }}>
           <Text style={{ color: colors.text, fontWeight: "700", fontSize: 13 }}>BANK DEPOSIT</Text>
         </Pressable>
@@ -245,7 +245,7 @@ export default function Deposit() {
     <ScrollView contentContainerStyle={[s.screen, { transform: [{ translateY: -16 }] }]} keyboardShouldPersistTaps="handled">
       <ErrorText>{error}</ErrorText>
       <View style={{ transform: [{ translateY: 8 }] }}>
-      <View style={{ flexDirection: "row", gap: 8, marginTop: 16, marginBottom: 18, padding: 4, borderRadius: 12, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, transform: [{ translateY: -20 }] }}>
+      <View style={{ flexDirection: "row", gap: 8, marginTop: 16, marginBottom: 18, padding: 4, borderRadius: 12, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, transform: [{ translateY: -20 }] }}>
         <Pressable onPress={() => setActiveTab("fiat")} style={{ flex: 1, minHeight: 40, alignItems: "center", justifyContent: "center", borderRadius: 9, backgroundColor: colors.primary, borderWidth: 1, borderColor: colors.primary }}>
           <Text style={{ color: "#fff", fontWeight: "700", fontSize: 13 }}>BANK DEPOSIT</Text>
         </Pressable>
@@ -286,7 +286,7 @@ export default function Deposit() {
       {status && <Button title="Back to home" variant="outline" onPress={() => router.back()} />}
       <Modal visible={Boolean(ngnDetails)} transparent animationType="slide" statusBarTranslucent onRequestClose={() => {}}>
         <View style={{ flex: 1, justifyContent: "center", backgroundColor: "rgba(0,0,0,0.62)", padding: 16 }}>
-          <View style={{ maxHeight: "90%", borderRadius: 18, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, padding: 18 }}>
+          <View style={{ maxHeight: "90%", borderRadius: 18, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, padding: 18 }}>
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 14 }}>
               <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
                 <Text style={{ color: colors.text, fontSize: 20, fontWeight: "800", flex: 1 }}>Bank Transfer Details</Text>
