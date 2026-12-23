@@ -9,8 +9,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => { setSession(data.session); setLoading(false); });
-    const { data } = supabase.auth.onAuthStateChange((event, s) => { setSession(s); void syncBiometricSession(s, event); });
+    supabase.auth.getSession()
+      .then(({ data }) => { setSession(data.session); })
+      .catch((error) => { console.warn("BIDEX session restore failed:", error); setSession(null); })
+      .finally(() => setLoading(false));
+    const { data } = supabase.auth.onAuthStateChange((event, s) => {
+      setSession(s);
+      void syncBiometricSession(s, event).catch((error) => console.warn("BIDEX biometric session sync failed:", error));
+    });
     return () => data.subscription.unsubscribe();
   }, []);
   return <Ctx.Provider value={{ session, loading }}>{children}</Ctx.Provider>;
