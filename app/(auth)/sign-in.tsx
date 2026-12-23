@@ -45,7 +45,7 @@ export default function SignIn() {
               <MaterialCommunityIcons name={showPassword ? "eye" : "eye-off"} size={23} color="#4B4B4B" />
             </Pressable>
             <Pressable onPress={async () => { setBusy(true); setError(null); try { if (!fingerprintEnabled) throw new Error("Enable fingerprint login first by signing in with your email and password."); await biometricLogin(); } catch (e) { setError(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); } }} disabled={busy} accessibilityRole="button" accessibilityLabel="Sign in with fingerprint" style={{ position: "absolute", right: 10, top: 35, padding: 7 }}>
-              <MaterialCommunityIcons name="fingerprint" size={24} color="#000000" style={{ transform: [{ rotate: "90deg" }] }} />
+              <MaterialCommunityIcons name="fingerprint" size={28} color="#000000" style={{ transform: [{ rotate: "90deg" }] }} />
             </Pressable>
           </View>
           <ErrorText>{error}</ErrorText>
