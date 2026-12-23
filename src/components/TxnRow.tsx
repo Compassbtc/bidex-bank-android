@@ -1,4 +1,4 @@
-import { useRef, useState, type ComponentRef } from "react";
+import { useRef, useState } from "react";
 import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, Text, View } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import * as FileSystem from "expo-file-system/legacy";
@@ -15,7 +15,7 @@ export function TxnRow({ t }: { t: Txn }) {
   const [busy, setBusy] = useState(false);
   const [downloadOptions, setDownloadOptions] = useState(false);
   const [shareOptions, setShareOptions] = useState(false);
-  const receiptContentRef = useRef<ComponentRef<typeof View>>(null);
+  const receiptContentRef = useRef<any>(null);
   const credit = t.direction === "credit";
   const amount = `${credit ? "+" : "−"}${usd(t.amount)}`;
   const date = new Date(t.created_at).toLocaleString();
