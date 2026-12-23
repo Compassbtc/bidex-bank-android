@@ -24,17 +24,28 @@ const confirm = (title: string, body: string, onYes: () => void) =>
 export default function Admin() {
   const { data, error, loading, reload } = useAsync(() => adminGet<Data>());
   const [tab, setTab] = useState("users");
+  const [txTab, setTxTab] = useState("transactions");
   if (loading && !data) return <Loading />;
   if (!data) return <View style={s.screen}><ErrorText>{error ?? "Not authorised."}</ErrorText></View>;
   return (
     <ScrollView contentContainerStyle={s.screen} keyboardShouldPersistTaps="handled" refreshControl={<RefreshControl refreshing={loading} onRefresh={reload} />}>
-      <Chips value={tab} onChange={setTab} options={[{ value: "users", label: `Users (${data.users.length})` }, { value: "tx", label: "Transactions" }, { value: "inv", label: "Fixed deposits" }, { value: "rates", label: "Currencies" }, { value: "settings", label: "Settings" }, { value: "services", label: "Services" }]} />
+      <Chips value={tab} onChange={setTab} options={[{ value: "users", label: `Users (${data.users.length})` }, { value: "tx", label: "Txs" }, { value: "rates", label: "Rates" }, { value: "settings", label: "Settings" }]} />
       {tab === "users" && <Users users={data.users} reload={reload} />}
-      {tab === "tx" && <Transactions txs={data.transactions} users={data.users} reload={reload} />}
-      {tab === "inv" && <Investments invs={data.investments} users={data.users} reload={reload} />}
+      {tab === "tx" && (
+        <>
+          <Chips value={txTab} onChange={setTxTab} options={[{ value: "transactions", label: "Transactions" }, { value: "investments", label: "Fixed deposits" }]} />
+          {txTab === "transactions"
+            ? <Transactions txs={data.transactions} users={data.users} reload={reload} />
+            : <Investments invs={data.investments} users={data.users} reload={reload} />}
+        </>
+      )}
       {tab === "rates" && <Rates rates={data.rates} reload={reload} />}
-      {tab === "settings" && <Settings settings={data.settings} reload={reload} />}
-      {tab === "services" && <Services removed={data.removedServices} reload={reload} />}
+      {tab === "settings" && (
+        <>
+          <Settings settings={data.settings} reload={reload} />
+          <Services removed={data.removedServices} reload={reload} />
+        </>
+      )}
     </ScrollView>
   );
 }
