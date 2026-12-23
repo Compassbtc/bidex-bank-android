@@ -122,7 +122,6 @@ export default function Home() {
                 borderWidth: 1,
                 borderColor: colors.border,
                 backgroundColor: "#FFFFFF",
-                transform: [{ translateY: ["Marketplace", "Utilities", "Football"].includes(action.title) ? 4 : 0 }],
                 opacity: pressed ? 0.8 : 1,
               })}
             >
