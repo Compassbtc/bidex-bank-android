@@ -147,6 +147,7 @@ export default function Deposit() {
           <Text style={{ color: "#fff", fontWeight: "700", fontSize: 13 }}>CRYPTO</Text>
         </Pressable>
       </View>
+      <View style={{ transform: [{ translateY: -16 }] }}>
       <Card style={{ backgroundColor: "#052E16", padding: 20, gap: 12 }}>
         <Text style={{ color: "rgba(255,255,255,0.8)", fontSize: 11, letterSpacing: 2, fontWeight: "700" }}>SOLANA (SPL) NETWORK</Text>
         <Text selectable style={{ color: "#FFFFFF", fontFamily: "monospace", fontSize: 13, lineHeight: 21 }}>{walletLoading ? "Creating your wallet address…" : walletAddress ?? walletError ?? "Wallet address unavailable"}</Text>
@@ -164,6 +165,7 @@ export default function Deposit() {
         <Text style={s.muted}>Buy $BIDEX on Solana decentralized exchanges. Do not send crypto assets to the contract address.</Text>
       </Card>
       <ErrorText>{walletError}</ErrorText>
+      </View>
     </ScrollView>
   );
   if (data?.settings?.deposit_enabled === false) return <View style={s.screen}><Text style={s.muted}>Deposits are currently disabled.</Text></View>;
