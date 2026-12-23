@@ -12,7 +12,7 @@ export function AuthHeader() {
       <View style={{ alignItems: "center", justifyContent: "center", paddingVertical: 8 }}>
         <Image
           source={require("../../assets/login-logo.webp")}
-          style={{ width: 220, height: 220, tintColor: "#14532D" }}
+          style={{ width: 220, height: 220 }}
           resizeMode="contain"
           accessibilityLabel="BIDEX Bank logo"
         />
