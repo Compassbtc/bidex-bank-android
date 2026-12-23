@@ -2,11 +2,11 @@ import { Tabs } from "expo-router";
 import { Text, View } from "react-native";
 import { colors } from "@/lib/theme";
 
-const navIcon = (glyph: string) => ({ focused }: { focused: boolean; color: string; size: number }) => (
+const navIcon = (glyph: string) => ({ focused }: { focused: boolean }) => (
   <Text style={{ color: colors.primary, fontSize: 20, fontWeight: focused ? "700" : "400", lineHeight: 23 }}>{glyph}</Text>
 );
 
-const accountIcon = ({ focused }: { focused: boolean; color: string; size: number }) => (
+const accountIcon = ({ focused }: { focused: boolean }) => (
   <View style={{ width: 24, height: 24, alignItems: "center", justifyContent: "flex-end", paddingBottom: 2 }}>
     <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: colors.primary, marginBottom: 2 }} />
     <View style={{ width: 16, height: 9, borderTopLeftRadius: 9, borderTopRightRadius: 9, backgroundColor: colors.primary, opacity: focused ? 1 : 0.78 }} />
