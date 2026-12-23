@@ -1,7 +1,27 @@
-import NativePayment from "../../modules/native-payment/src";
+import { requireOptionalNativeModule } from "expo-modules-core";
 import { supabase } from "./supabase";
 
 type EdgeResult<T> = T & { error?: string };
+
+type NativePaymentModule = {
+  getDeviceId(): Promise<string>;
+  getPublicKey(): Promise<{ kty: string; crv: string; x: string; y: string; ext: boolean; key_ops: string[] }>;
+  signPayload(payload: string, reason: string): Promise<string>;
+  isAvailable(): Promise<{ available: boolean; status: number }>;
+  deleteKey(): Promise<{ deleted: boolean }>;
+};
+
+// Older installed APKs may not contain this custom native module yet.
+// Resolve it optionally so opening Marketplace never crashes the whole app.
+const NativePayment = requireOptionalNativeModule<NativePaymentModule>("BidexNativePayment");
+
+function getNativePayment(): NativePaymentModule {
+  if (!NativePayment) {
+    throw new Error("Biometric payment support is not installed in this app build. Please update BIDEX or use your Transaction PIN.");
+  }
+  return NativePayment;
+}
+
 
 async function edge<T>(body: Record<string, unknown>): Promise<EdgeResult<T>> {
   const { data, error } = await supabase.functions.invoke("native-biometric-payments", { body });
@@ -11,17 +31,17 @@ async function edge<T>(body: Record<string, unknown>): Promise<EdgeResult<T>> {
 }
 
 export async function nativeBiometricStatus() {
-  return NativePayment.isAvailable();
+  return getNativePayment().isAvailable();
 }
 
 export async function registerNativePaymentDevice() {
-  const deviceId = await NativePayment.getDeviceId();
-  const publicKeyJwk = await NativePayment.getPublicKey();
+  const deviceId = await getNativePayment().getDeviceId();
+  const publicKeyJwk = await getNativePayment().getPublicKey();
   const challenge = await edge<{ challengeId: string; payload: string }>({
     action: "begin-registration",
     deviceId,
   });
-  const signature = await NativePayment.signPayload(
+  const signature = await getNativePayment().signPayload(
     challenge.payload,
     "Enable fingerprint payment authorization",
   );
@@ -40,7 +60,7 @@ export async function registerNativePaymentDevice() {
 }
 
 export async function authorizeNativePayment(authorizationId: string, reason = "Approve this BIDEX payment") {
-  const deviceId = await NativePayment.getDeviceId();
+  const deviceId = await getNativePayment().getDeviceId();
   const challenge = await edge<{ challengeId: string; payload: string }>({
     action: "create-payment-challenge",
     deviceId,
@@ -48,7 +68,7 @@ export async function authorizeNativePayment(authorizationId: string, reason = "
   });
   let signature: string;
   try {
-    signature = await NativePayment.signPayload(
+    signature = await getNativePayment().signPayload(
       challenge.payload,
       reason,
     );
@@ -71,7 +91,7 @@ export async function authorizeNativePayment(authorizationId: string, reason = "
 }
 
 export async function revokeNativePaymentDevice() {
-  const deviceId = await NativePayment.getDeviceId();
+  const deviceId = await getNativePayment().getDeviceId();
   return edge<{ success: boolean; revoked: boolean }>({
     action: "revoke-device",
     deviceId,
@@ -79,7 +99,7 @@ export async function revokeNativePaymentDevice() {
 }
 
 export async function deleteNativePaymentKey() {
-  return NativePayment.deleteKey();
+  return getNativePayment().deleteKey();
 }
 
 export async function createNativePaymentAuthorization(
