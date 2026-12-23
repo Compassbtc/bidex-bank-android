@@ -153,7 +153,7 @@ export default function Account() {
 
           <Pressable
             onPress={() => void Linking.openURL(WHATSAPP_URL)}
-            style={({ pressed }) => [{ flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 12, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card, padding: 16, transform: [{ translateY: 20 }] }, pressed && { backgroundColor: colors.accent }]}
+            style={({ pressed }) => [{ flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 12, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card, padding: 16, transform: [{ translateY: 28 }] }, pressed && { backgroundColor: colors.accent }]}
           >
             <Text style={{ fontSize: 22, color: colors.primary }}>◉</Text>
             <View style={{ flex: 1 }}>
