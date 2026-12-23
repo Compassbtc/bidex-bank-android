@@ -224,7 +224,7 @@ export default function Deposit() {
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}><Text style={[s.label, { flex: 1, flexShrink: 1 }]}>You pay</Text><Text style={[s.label, { flexShrink: 0, textAlign: "right", fontSize: 16 }]}>{selected?.symbol ?? ""}{quote.pay.toLocaleString("en-US", { maximumFractionDigits: 2 })} {selected?.code}</Text></View>
       </Card>}
       <ErrorText>{formError}</ErrorText>
-      <View style={{ transform: [{ translateY: 20 }] }}>
+      <View style={{ transform: [{ translateY: 36 }] }}>
         <Button title="Continue to payment" onPress={start} loading={busy} disabled={!valid || !selected} />
       </View>
       </View>
