@@ -20,6 +20,7 @@ export default function TabsLayout() {
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.primary,
         tabBarLabelStyle: { fontSize: 11, fontWeight: "600" },
+        tabBarItemStyle: { transform: [{ translateY: -8 }] },
         headerShadowVisible: false,
         headerTintColor: colors.text,
       }}
