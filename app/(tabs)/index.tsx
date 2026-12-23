@@ -146,7 +146,7 @@ export default function Home() {
                 No transactions yet. Fund your USD balance to get started.
               </Text>
             ) : (
-              data!.transactions.slice(0, 3).map((transaction) => <TxnRow key={transaction.id} t={transaction} />)
+              data!.transactions.slice(0, 2).map((transaction) => <TxnRow key={transaction.id} t={transaction} />)
             )}
           </View>
         </View>
