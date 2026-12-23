@@ -68,7 +68,7 @@ export default function Home() {
                 hitSlop={10}
                 style={{ padding: 4, transform: [{ translateY: 5 }] }}
               >
-                <Text style={{ fontSize: 24, lineHeight: 28 }}>👁️</Text>
+                <MaterialCommunityIcons name={hidden ? "eye-off" : "eye"} size={26} color="#FFFFFF" />
               </Pressable>
             </View>
             <View style={{ flexDirection: "row", alignItems: "center", marginTop: 12, transform: [{ translateY: -2 }] }}>
