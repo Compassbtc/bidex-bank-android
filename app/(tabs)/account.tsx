@@ -138,7 +138,7 @@ export default function Account() {
             <Text style={{ color: "#FFFFFF", fontSize: 16, fontWeight: "800" }}>Member Since {shortDate(memberSince)}</Text>
           </View>
 
-          <Card style={{ gap: 12, marginLeft: -4, marginRight: -2 }}>
+          <Card style={{ gap: 12, marginLeft: -6, marginRight: -2 }}>
             <Text style={s.label}>Your referral code</Text>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
               <View style={{ flex: 1, minHeight: 46, justifyContent: "center", borderWidth: 1, borderColor: colors.border, borderRadius: 9, paddingHorizontal: 12 }}>
