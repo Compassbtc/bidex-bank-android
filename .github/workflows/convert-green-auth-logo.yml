@@ -16,8 +16,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Download web repository artwork
-        run: curl -fsSL https://raw.githubusercontent.com/Compassbtc/bidex-bank/main/public/login-logo-green.svg -o /tmp/login-logo-green.svg
+      - name: Download web repository artwork through GitHub API
+        run: |
+          curl -fsSL -H "Accept: application/vnd.github+json" https://api.github.com/repos/Compassbtc/bidex-bank/contents/public/login-logo-green.svg -o /tmp/logo.json
+          node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/logo.json','utf8'));if(!j.content)throw new Error('SVG content missing from GitHub API response');fs.writeFileSync('/tmp/login-logo-green.svg',Buffer.from(j.content.replace(/\\s/g,''),'base64'))"
       - name: Convert SVG to static WebP
         run: |
           npm install --no-save sharp
