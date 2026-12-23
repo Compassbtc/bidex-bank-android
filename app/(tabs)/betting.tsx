@@ -15,7 +15,7 @@ type Quote = { usd: number; accountName: string; validationRef: string | null; b
 
 // Fund betting wallets (betting.* actions). Amounts are in naira, charged in USD.
 export default function Betting() {
-  const [tab, setTab] = useState("fund");
+  const [tab, setTab] = useState<"fund" | "livescore">("fund");
   const billers = useAsync(() => nativeAction<{ provider: "bigisub" | "payvessel"; billers: Biller[]; error: string | null }>("betting.billers"));
   const [billerId, setBillerId] = useState("");
   const [itemId, setItemId] = useState("");
@@ -98,7 +98,7 @@ export default function Betting() {
     return (
       <View style={[s.screen, { flex: 1 }]}
       >
-        <View style={{ flexDirection: "row", height: 40, borderRadius: 9, backgroundColor: colors.accent, padding: 4, gap: 4, transform: [{ translateY: -4 }] }}><Pressable onPress={() => setTab("fund")} style={{ flex: 1, borderRadius: 7, backgroundColor: tab === "fund" ? "#14532D" : "transparent", alignItems: "center", justifyContent: "center" }}><Text style={{ color: tab === "fund" ? "#fff" : colors.primary, fontSize: 14, fontWeight: "700" }}>BETTING</Text></Pressable><Pressable onPress={() => setTab("livescore")} style={{ flex: 1, borderRadius: 7, backgroundColor: tab === "livescore" ? "#14532D" : "transparent", alignItems: "center", justifyContent: "center" }}><Text style={{ color: tab === "livescore" ? "#fff" : colors.primary, fontSize: 14, fontWeight: "700" }}>LIVESCORE</Text></Pressable></View>
+        <View style={{ flexDirection: "row", height: 40, borderRadius: 9, backgroundColor: colors.accent, padding: 4, gap: 4, transform: [{ translateY: -4 }] }}><Pressable onPress={() => setTab("fund")} style={{ flex: 1, borderRadius: 7, backgroundColor: "transparent", alignItems: "center", justifyContent: "center" }}><Text style={{ color: colors.primary, fontSize: 14, fontWeight: "700" }}>BETTING</Text></Pressable><Pressable onPress={() => setTab("livescore")} style={{ flex: 1, borderRadius: 7, backgroundColor: "#14532D", alignItems: "center", justifyContent: "center" }}><Text style={{ color: "#fff", fontSize: 14, fontWeight: "700" }}>LIVESCORE</Text></Pressable></View>
         <FootballLivescore />
       </View>
     );
