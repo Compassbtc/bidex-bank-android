@@ -101,7 +101,19 @@ export async function createNativePaymentAuthorization(
 }
 
 export async function isNativePaymentEnabled(): Promise<boolean> {
-  const { data, error } = await supabase.from("profiles").select("biometrics_enabled").single();
+  // Resolve the signed-in user's own profile explicitly. Purchase screens can
+  // mount while the auth session is still restoring; an unscoped .single()
+  // query can then fail under RLS and silently force the PIN-only option.
+  const { data: authData, error: authError } = await supabase.auth.getUser();
+  if (authError) throw authError;
+  const userId = authData.user?.id;
+  if (!userId) return false;
+
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("biometrics_enabled")
+    .eq("id", userId)
+    .maybeSingle();
   if (error) throw error;
   return data?.biometrics_enabled === true;
 }
