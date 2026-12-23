@@ -20,10 +20,10 @@ export default function TabsLayout() {
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.primary,
         tabBarLabelStyle: { fontSize: 11, fontWeight: "600" },
-        tabBarItemStyle: { transform: [{ translateY: -8 }] },
+        tabBarItemStyle: { transform: [{ translateY: -12 }] },
         tabBarStyle: { backgroundColor: "#FFFFFF", borderTopWidth: 0, overflow: "visible" },
         tabBarBackground: () => (
-          <View pointerEvents="none" style={{ position: "absolute", top: -8, left: 0, right: 0, bottom: 0, backgroundColor: "#FFFFFF", overflow: "visible" }}>
+          <View pointerEvents="none" style={{ position: "absolute", top: -12, left: 0, right: 0, bottom: 0, backgroundColor: "#FFFFFF", overflow: "visible" }}>
             <View style={{ position: "absolute", top: 0, left: 0, right: 0, height: 1, backgroundColor: colors.border }} />
           </View>
         ),
