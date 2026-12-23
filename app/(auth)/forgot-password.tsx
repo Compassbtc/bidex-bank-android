@@ -43,7 +43,7 @@ export default function ForgotPassword() {
             <Button title={busy ? "Sending…" : "SEND RECOVERY LINK"} onPress={submit} loading={busy} disabled={!email.trim()} />
           </View>
         )}
-        <Link href="/(auth)/sign-in" style={{ color: colors.text, textAlign: "center", fontSize: 17, fontWeight: "600", marginTop: 28, padding: 8, transform: [{ translateY: 32 }] }}>BACK TO LOGIN</Link>
+        <Link href="/(auth)/sign-in" style={{ color: colors.text, textAlign: "center", fontSize: 17, fontWeight: "600", marginTop: 28, padding: 8, transform: [{ translateY: 24 }] }}>BACK TO LOGIN</Link>
       </ScrollView>
     </SafeAreaView>
   );
