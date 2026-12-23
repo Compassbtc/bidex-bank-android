@@ -1,5 +1,4 @@
 import { useEffect } from "react";
-import * as Updates from "expo-updates";
 import { Linking } from "react-native";
 import { Stack, useRouter, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -26,7 +25,7 @@ function Gate() {
         if (error) console.warn("Could not restore recovery session:", error.message);
       }
     };
-    Linking.getInitialURL().then(handleRecoveryUrl);
+    Linking.getInitialURL().then((url) => handleRecoveryUrl(url ?? null));
     const subscription = Linking.addEventListener("url", ({ url }) => { void handleRecoveryUrl(url); });
     return () => subscription.remove();
   }, []);
@@ -53,23 +52,6 @@ function Gate() {
 }
 
 export default function Root() {
-  useEffect(() => {
-    let mounted = true;
-    async function applyAvailableUpdate() {
-      if (!Updates.isEnabled) return;
-      try {
-        const update = await Updates.checkForUpdateAsync();
-        if (!mounted || !update.isAvailable) return;
-        await Updates.fetchUpdateAsync();
-        if (mounted) await Updates.reloadAsync();
-      } catch (error) {
-        console.warn("BIDEX update check failed:", error);
-      }
-    }
-    void applyAvailableUpdate();
-    return () => { mounted = false; };
-  }, []);
-
   return (
     <SafeAreaProvider>
       <AuthProvider>
