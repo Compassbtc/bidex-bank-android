@@ -22,12 +22,8 @@ jobs:
           cache: npm
       - name: Regenerate package lock
         run: npm install --package-lock-only
-      - name: Install exact locked dependencies
-        run: npm ci
-      - run: npx tsc --noEmit
-      - run: npx expo config --type public
-      - run: npx expo prebuild --platform android --no-install
       - name: Commit regenerated lockfile
+        if: github.event_name == 'push'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -36,3 +32,8 @@ jobs:
             git commit -m "Regenerate package lockfile"
             git push
           fi
+      - name: Install exact locked dependencies
+        run: npm ci
+      - run: npx tsc --noEmit
+      - run: npx expo config --type public
+      - run: npx expo prebuild --platform android --no-install
