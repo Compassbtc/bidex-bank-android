@@ -68,7 +68,10 @@ export default function Home() {
                 hitSlop={10}
                 style={{ padding: 4, transform: [{ translateY: 5 }] }}
               >
-                <Text style={{ fontSize: 26, lineHeight: 30 }}>👁️</Text>
+                <View style={{ width: 30, height: 30, alignItems: "center", justifyContent: "center" }}>
+                  <Text style={{ fontSize: 26, lineHeight: 30 }}>👁️</Text>
+                  {hidden && <View style={{ position: "absolute", width: 30, height: 2, backgroundColor: "#FFFFFF", transform: [{ rotate: "-45deg" }] }} />}
+                </View>
               </Pressable>
             </View>
             <View style={{ flexDirection: "row", alignItems: "center", marginTop: 12, transform: [{ translateY: -2 }] }}>
