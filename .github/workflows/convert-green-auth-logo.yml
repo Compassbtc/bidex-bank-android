@@ -17,37 +17,35 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Validate bundled green artwork
+      - name: Validate and extract original embedded artwork
         run: |
           test -s assets/login-logo-green.svg
           grep -q '<svg' assets/login-logo-green.svg
-      - name: Convert embedded artwork and render green logo
+      - name: Build full green logo directly from embedded image
         run: |
           npm install --no-save sharp
           node <<'NODE'
           const fs = require('fs');
           const sharp = require('sharp');
+
           (async () => {
-            let svg = fs.readFileSync('assets/login-logo-green.svg', 'utf8');
-            // librsvg does not reliably render WebP images embedded inside SVG.
-            // Convert every embedded WebP to PNG before rasterizing the SVG.
-            const matches = [...svg.matchAll(/data:image\/webp;base64,([^"']+)/g)];
-            for (const match of matches) {
-              const png = await sharp(Buffer.from(match[1], 'base64')).png().toBuffer();
-              svg = svg.replace(match[0], 'data:image/png;base64,' + png.toString('base64'));
-            }
-            if (matches.length === 0) throw new Error('Expected embedded WebP artwork was not found');
-            const { data, info } = await sharp(Buffer.from(svg))
-              .resize(480, 480, { fit: 'contain' })
+            const svg = fs.readFileSync('assets/login-logo-green.svg', 'utf8');
+            const match = svg.match(/data:image\/webp;base64,([^"']+)/);
+            if (!match) throw new Error('Original embedded logo artwork not found');
+
+            const source = Buffer.from(match[1], 'base64');
+            const { data, info } = await sharp(source)
+              .resize(480, 480, { fit: 'contain', background: { r: 255, g: 255, b: 255, alpha: 0 } })
               .ensureAlpha()
               .raw()
               .toBuffer({ resolveWithObject: true });
 
+            // Recolour black/neutral dark artwork to BIDEX green while retaining white and coloured details.
             const green = [20, 83, 45]; // #14532D
             for (let i = 0; i < data.length; i += info.channels) {
               const r = data[i], g = data[i + 1], b = data[i + 2];
               const max = Math.max(r, g, b), min = Math.min(r, g, b);
-              if (max < 245 && max - min < 18) {
+              if (max < 245 && max - min < 22) {
                 const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
                 for (let c = 0; c < 3; c++) {
                   data[i + c] = Math.round(green[c] + (255 - green[c]) * luminance / 255);
@@ -55,10 +53,26 @@ jobs:
               }
             }
 
-            await sharp(data, { raw: info })
+            const base = await sharp(data, { raw: info }).png().toBuffer();
+            // Re-add the growth-chart badge drawn as vector artwork in the source SVG.
+            const badge = Buffer.from(`
+              <svg xmlns="http://www.w3.org/2000/svg" width="480" height="480">
+                <circle cx="369" cy="72" r="43" fill="#14532D"/>
+                <g fill="#FFFFFF" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M344 91 V81 H354 V91 Z M360 91 V68 H370 V91 Z M376 91 V57 H386 V91 Z" stroke="none"/>
+                  <path d="M344 70 L359 59 L371 65 L390 46 M378 46 H390 V58" fill="none"/>
+                </g>
+              </svg>`);
+            await sharp(base)
+              .composite([{ input: badge }])
               .webp({ quality: 98, effort: 6 })
               .toFile('assets/login-logo.webp');
-            console.log('Rendered full embedded logo and recolored neutral dark pixels to #14532D');
+
+            const metadata = await sharp('assets/login-logo.webp').metadata();
+            if (metadata.width !== 480 || metadata.height !== 480) {
+              throw new Error('Generated logo has unexpected dimensions');
+            }
+            console.log('Generated logo from original embedded artwork:', metadata);
           })().catch(error => { console.error(error); process.exit(1); });
           NODE
       - name: Commit converted asset
@@ -70,5 +84,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add assets/login-logo.webp
-          git commit -m "Restore full green auth logo artwork"
+          git commit -m "Rebuild full BIDEX green auth logo from original artwork"
           git push
