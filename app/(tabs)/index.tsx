@@ -97,7 +97,7 @@ export default function Home() {
               })}
             >
               <MaterialCommunityIcons name="plus" size={19} color="#FFFFFF" />
-              <Text style={{ color: "#FFFFFF", fontSize: 20, fontWeight: "800" }}>Add Money</Text>
+              <Text style={{ color: "#FFFFFF", fontFamily: "sans-serif", fontSize: 20, fontWeight: "400", letterSpacing: 0 }}>Add Money</Text>
             </Pressable>
             {p?.frozen && <Text style={{ color: "#FECACA", fontWeight: "600", marginTop: 10 }}>Your account is frozen. Contact support.</Text>}
           </View>
