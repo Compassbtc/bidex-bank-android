@@ -7,7 +7,7 @@ import { setLockEnabled } from "@/lib/biometric";
 
 export default function Security() {
   return (
-    <ScrollView contentContainerStyle={[s.screen, { transform: [{ translateY: -24 }] }]} keyboardShouldPersistTaps="handled">
+    <ScrollView contentContainerStyle={[s.screen, { transform: [{ translateY: -32 }] }]} keyboardShouldPersistTaps="handled">
       <View style={{ gap: 4, marginBottom: 8 }}>
         <Text style={s.muted}>Fix biometrics, change password and email.</Text>
       </View>
