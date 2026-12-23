@@ -47,7 +47,7 @@ export function TxnRow({ t }: { t: Txn }) {
     if (format === "pdf") return (await Print.printToFileAsync({ html: receiptHtml() })).uri;
     if (!receiptContentRef.current) throw new Error("Receipt preview is not ready. Please try again.");
     const { captureRef } = await import("react-native-view-shot");
-    return captureRef(receiptContentRef, { format: "png", quality: 1, result: "tmpfile" });
+    return captureRef(receiptContentRef.current, { format: "png", quality: 1, result: "tmpfile" });
   };
 
   const download = async (format: "pdf" | "png") => {
