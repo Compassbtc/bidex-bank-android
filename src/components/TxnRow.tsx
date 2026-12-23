@@ -4,7 +4,6 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Print from "expo-print";
 import * as Sharing from "expo-sharing";
-import NativeStorage from "../../modules/native-storage/src";
 import type { Txn } from "@/lib/api";
 import { colors, usd } from "@/lib/theme";
 
@@ -58,6 +57,7 @@ export function TxnRow({ t }: { t: Txn }) {
       const extension = format === "pdf" ? "pdf" : "png";
       const fileName = `bidex-receipt-${reference.slice(0, 8)}.${extension}`;
       const mimeType = format === "pdf" ? "application/pdf" : "image/png";
+      const NativeStorage = (await import("../../modules/native-storage/src")).default;
       await NativeStorage.saveToDownloads(uri, fileName, mimeType);
       Alert.alert(
         "Receipt downloaded",
