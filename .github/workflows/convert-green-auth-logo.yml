@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - ".github/workflows/convert-green-auth-logo.yml"
+      - "assets/login-logo-green.svg"
 
 permissions:
   contents: write
@@ -16,15 +17,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Download green artwork from the web repository
+      - name: Validate bundled green artwork
         run: |
-          curl -fL --retry 3 --retry-delay 2 https://raw.githubusercontent.com/Compassbtc/BIDEX-Bank/main/public/login-logo-green.svg -o /tmp/login-logo-green.svg
-          test -s /tmp/login-logo-green.svg
-          grep -q '<svg' /tmp/login-logo-green.svg
+          test -s assets/login-logo-green.svg
+          grep -q '<svg' assets/login-logo-green.svg
       - name: Convert SVG to static WebP
         run: |
           npm install --no-save sharp
-          node -e "require('sharp')('/tmp/login-logo-green.svg').resize(480,480,{fit:'contain'}).webp({quality:95,effort:6}).toFile('assets/login-logo.webp').then(()=>console.log('Created green WebP asset'))"
+          node -e "require('sharp')('assets/login-logo-green.svg').resize(480,480,{fit:'contain'}).webp({quality:95,effort:6}).toFile('assets/login-logo.webp').then(()=>console.log('Created green WebP asset'))"
       - name: Commit converted asset
         run: |
           if git diff --quiet -- assets/login-logo.webp; then
