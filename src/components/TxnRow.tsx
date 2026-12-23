@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, Text, View } from "react-native";
+import { Alert, Modal, Pressable, ScrollView, Text, View } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Print from "expo-print";
@@ -13,7 +13,6 @@ export function TxnRow({ t }: { t: Txn }) {
   const insets = useSafeAreaInsets();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [downloadOptions, setDownloadOptions] = useState(false);
   const [shareOptions, setShareOptions] = useState(false);
   const receiptContentRef = useRef<any>(null);
   const credit = t.direction === "credit";
@@ -47,28 +46,6 @@ export function TxnRow({ t }: { t: Txn }) {
     if (!receiptContentRef.current) throw new Error("Receipt preview is not ready. Please try again.");
     const { captureRef } = await import("react-native-view-shot");
     return captureRef(receiptContentRef.current, { format: "png", quality: 1, result: "tmpfile" });
-  };
-
-  const download = async (format: "pdf" | "png") => {
-    if (busy) return;
-    setBusy(true);
-    try {
-      const uri = await createReceiptFile(format);
-      const extension = format === "pdf" ? "pdf" : "png";
-      const fileName = `bidex-receipt-${reference.slice(0, 8)}.${extension}`;
-      const mimeType = format === "pdf" ? "application/pdf" : "image/png";
-      const NativeStorage = (await import("../../modules/native-storage/src")).default;
-      await NativeStorage.saveToDownloads(uri, fileName, mimeType);
-      Alert.alert(
-        "Receipt downloaded",
-        `${fileName} was saved to your phone's Downloads folder.`,
-      );
-      setDownloadOptions(false);
-    } catch (error) {
-      Alert.alert("Download failed", error instanceof Error ? error.message : "Unable to download receipt. Please try again.");
-    } finally {
-      setBusy(false);
-    }
   };
 
   const share = async (format: "pdf" | "png") => {
@@ -138,24 +115,6 @@ export function TxnRow({ t }: { t: Txn }) {
               <Text style={{ color: "#777777", textAlign: "center", fontSize: 11, marginTop: 18, marginBottom: 14 }}>Bidex App · Transaction Receipt</Text>
               </View>
             </ScrollView>
-            <Pressable
-              onPress={() => { setDownloadOptions((value) => !value); setShareOptions(false); }}
-              disabled={busy}
-              style={{ backgroundColor: "#14532D", borderRadius: 9, minHeight: 48, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 8, marginTop: 10, opacity: busy ? 0.7 : 1 }}
-            >
-              {busy ? <ActivityIndicator color="#FFFFFF" /> : <MaterialCommunityIcons name="download" size={19} color="#FFFFFF" />}
-              <Text style={{ color: "#FFFFFF", fontWeight: "700" }}>{busy ? "Preparing receipt…" : "Download receipt"}</Text>
-            </Pressable>
-            {downloadOptions && (
-              <View style={{ flexDirection: "row", gap: 9, marginTop: 8 }}>
-                <Pressable onPress={() => download("pdf")} disabled={busy} style={{ flex: 1, borderWidth: 1, borderColor: "#14532D", borderRadius: 8, minHeight: 42, alignItems: "center", justifyContent: "center" }}>
-                  <Text style={{ color: "#14532D", fontWeight: "700" }}>PDF</Text>
-                </Pressable>
-                <Pressable onPress={() => download("png")} disabled={busy} style={{ flex: 1, borderWidth: 1, borderColor: "#14532D", borderRadius: 8, minHeight: 42, alignItems: "center", justifyContent: "center" }}>
-                  <Text style={{ color: "#14532D", fontWeight: "700" }}>Image (PNG)</Text>
-                </Pressable>
-              </View>
-            )}
             <Pressable
               onPress={() => { setShareOptions((value) => !value); setDownloadOptions(false); }}
               disabled={busy}
