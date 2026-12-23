@@ -4,7 +4,6 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import * as FileSystem from "expo-file-system/legacy";
 import * as Print from "expo-print";
 import * as Sharing from "expo-sharing";
-import { captureRef } from "react-native-view-shot";
 import type { Txn } from "@/lib/api";
 import { colors, usd } from "@/lib/theme";
 
@@ -45,6 +44,7 @@ export function TxnRow({ t }: { t: Txn }) {
   const createReceiptFile = async (format: "pdf" | "png") => {
     if (format === "pdf") return (await Print.printToFileAsync({ html: receiptHtml() })).uri;
     if (!receiptContentRef.current) throw new Error("Receipt preview is not ready. Please try again.");
+    const { captureRef } = await import("react-native-view-shot");
     return captureRef(receiptContentRef, { format: "png", quality: 1, result: "tmpfile" });
   };
 
