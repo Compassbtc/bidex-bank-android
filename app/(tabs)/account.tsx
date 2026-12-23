@@ -144,7 +144,7 @@ export default function Account() {
               <View style={{ flex: 1, minHeight: 46, justifyContent: "center", borderWidth: 1, borderColor: colors.border, borderRadius: 9, paddingHorizontal: 12 }}>
                 <Text selectable style={{ color: colors.text, fontFamily: "monospace", fontSize: 16 }}>{p?.referral_code || "—"}</Text>
               </View>
-              <Button title="Share" variant="outline" onPress={() => {
+              <Button title="Share" variant="outline" style={{ paddingVertical: 12 }} onPress={() => {
                 if (p?.referral_code) void Share.share({ message: p.referral_code });
               }} />
             </View>
