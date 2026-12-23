@@ -25,11 +25,38 @@ function FingerprintSetting() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    supabase.from("profiles").select("biometrics_enabled").single()
-      .then(({ data, error }) => {
-        if (!error) setEnabled(data?.biometrics_enabled === true);
-        setReady(true);
-      });
+    let active = true;
+
+    async function loadBiometricSetting() {
+      try {
+        // Load the saved setting for the currently signed-in account.
+        // This also restores the ON state after a later sign-in.
+        const { data: authData, error: authError } = await supabase.auth.getUser();
+        if (authError) throw authError;
+        const userId = authData.user?.id;
+        if (!userId) {
+          if (active) setEnabled(false);
+          return;
+        }
+
+        const { data, error } = await supabase
+          .from("profiles")
+          .select("biometrics_enabled")
+          .eq("id", userId)
+          .maybeSingle();
+        if (error) throw error;
+        if (active) setEnabled(data?.biometrics_enabled === true);
+      } catch {
+        if (active) setEnabled(false);
+      } finally {
+        if (active) setReady(true);
+      }
+    }
+
+    loadBiometricSetting();
+    return () => {
+      active = false;
+    };
   }, []);
 
   async function toggle(value: boolean) {
