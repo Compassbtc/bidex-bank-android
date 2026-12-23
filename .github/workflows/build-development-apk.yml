@@ -44,10 +44,10 @@ jobs:
           import re
           path = Path("android/app/build.gradle")
           source = path.read_text()
-          pattern = r'(buildTypes\\s*\\{\\s*debug\\s*\\{)'
+          pattern = r'(buildTypes\s*\{\s*debug\s*\{)'
           if not re.search(pattern, source):
               raise SystemExit("Could not find Android debug build type")
-          source = re.sub(pattern, r'\\1\\n            applicationIdSuffix ".dev"', source, count=1)
+          source = re.sub(pattern, r'\1\n            applicationIdSuffix ".dev"', source, count=1)
           path.write_text(source)
           PY
 
