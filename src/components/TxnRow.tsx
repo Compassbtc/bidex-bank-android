@@ -55,18 +55,18 @@ export function TxnRow({ t }: { t: Txn }) {
     setBusy(true);
     try {
       const uri = await createReceiptFile(format);
-      const permission = await FileSystem.StorageAccessFramework.requestDirectoryPermissionsAsync();
-      if (!permission.granted) return;
-      const base64 = await FileSystem.readAsStringAsync(uri, { encoding: FileSystem.EncodingType.Base64 });
       const extension = format === "pdf" ? "pdf" : "png";
-      const mimeType = format === "pdf" ? "application/pdf" : "image/png";
-      const target = await FileSystem.StorageAccessFramework.createFileAsync(
-        permission.directoryUri,
-        `bidex-receipt-${reference.slice(0, 8)}.${extension}`,
-        mimeType,
+      const fileName = `bidex-receipt-${reference.slice(0, 8)}.${extension}`;
+      const documentsDirectory = FileSystem.documentDirectory;
+      if (!documentsDirectory) throw new Error("Receipt storage is unavailable on this device.");
+      const receiptsDirectory = `${documentsDirectory}receipts/`;
+      await FileSystem.makeDirectoryAsync(receiptsDirectory, { intermediates: true });
+      const target = `${receiptsDirectory}${fileName}`;
+      await FileSystem.copyAsync({ from: uri, to: target });
+      Alert.alert(
+        "Receipt downloaded",
+        `Your ${format.toUpperCase()} receipt was saved automatically as ${fileName} in BIDEX app storage.`,
       );
-      await FileSystem.writeAsStringAsync(target, base64, { encoding: FileSystem.EncodingType.Base64 });
-      Alert.alert("Receipt downloaded", `Your ${format.toUpperCase()} receipt has been saved to the selected folder.`);
       setDownloadOptions(false);
     } catch (error) {
       Alert.alert("Download failed", error instanceof Error ? error.message : "Unable to download receipt. Please try again.");
