@@ -20,8 +20,8 @@ jobs:
           node-version: 22
           cache: npm
 
-      - name: Install dependencies
-        run: npm ci
+      - name: Install dependencies and synchronize lockfile
+        run: npm install
 
       - name: Install Expo Updates compatible with this SDK
         run: npx expo install expo-updates @expo/vector-icons
