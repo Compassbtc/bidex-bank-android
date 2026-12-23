@@ -12,8 +12,10 @@ export default function Security() {
         <Text style={s.muted}>Fix biometrics, change password and email.</Text>
       </View>
       <FingerprintSetting />
-      <ChangePassword />
-      <ChangeEmail />
+      <View style={{ transform: [{ translateY: 8 }] }}>
+        <ChangePassword />
+        <ChangeEmail />
+      </View>
     </ScrollView>
   );
 }
