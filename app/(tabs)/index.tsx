@@ -125,7 +125,7 @@ export default function Home() {
                 opacity: pressed ? 0.8 : 1,
               })}
             >
-              <View style={{ width: 40, height: 40, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: "#000000" }}>
+              <View style={{ width: 40, height: 40, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: colors.primary }}>
                 <MaterialCommunityIcons name={action.icon} size={22} color="#FFFFFF" />
               </View>
               <Text style={{ color: colors.text, fontSize: 13, fontWeight: "600", textAlign: "center",  }}>{action.title}</Text>
