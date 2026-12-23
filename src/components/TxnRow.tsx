@@ -2,9 +2,9 @@ import { useRef, useState } from "react";
 import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, Text, View } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import * as FileSystem from "expo-file-system/legacy";
 import * as Print from "expo-print";
 import * as Sharing from "expo-sharing";
+import NativeStorage from "@/../modules/native-storage/src";
 import type { Txn } from "@/lib/api";
 import { colors, usd } from "@/lib/theme";
 
@@ -57,15 +57,11 @@ export function TxnRow({ t }: { t: Txn }) {
       const uri = await createReceiptFile(format);
       const extension = format === "pdf" ? "pdf" : "png";
       const fileName = `bidex-receipt-${reference.slice(0, 8)}.${extension}`;
-      const documentsDirectory = FileSystem.documentDirectory;
-      if (!documentsDirectory) throw new Error("Receipt storage is unavailable on this device.");
-      const receiptsDirectory = `${documentsDirectory}receipts/`;
-      await FileSystem.makeDirectoryAsync(receiptsDirectory, { intermediates: true });
-      const target = `${receiptsDirectory}${fileName}`;
-      await FileSystem.copyAsync({ from: uri, to: target });
+      const mimeType = format === "pdf" ? "application/pdf" : "image/png";
+      await NativeStorage.saveToDownloads(uri, fileName, mimeType);
       Alert.alert(
         "Receipt downloaded",
-        `Your ${format.toUpperCase()} receipt was saved automatically as ${fileName} in BIDEX app storage.`,
+        `${fileName} was saved to your phone's Downloads folder.`,
       );
       setDownloadOptions(false);
     } catch (error) {
