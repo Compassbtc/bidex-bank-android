@@ -22,7 +22,7 @@ type Props = {
 
 export default function PaymentAuthorizationModal({
   visible, biometricEnabled, usePin, busy, pin, onPinChange,
-  onConfirmPin, onUsePin, onBackToBiometrics, onClose, error, title = "Authorize transaction",
+  onBiometric, onConfirmPin, onUsePin, onBackToBiometrics, onClose, error, title = "Authorize transaction",
 }: Props) {
   const [method, setMethod] = useState<"choice" | "pin">("choice");
 
