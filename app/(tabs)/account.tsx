@@ -92,6 +92,7 @@ export default function Account() {
   const [activeTab, setActiveTab] = useState<"account" | "rates">("account");
   const [memberSince, setMemberSince] = useState<string | null>(null);
   const [referralCount, setReferralCount] = useState(0);
+  const [isAdmin, setIsAdmin] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -99,13 +100,15 @@ export default function Account() {
       const { data: auth } = await supabase.auth.getUser();
       const user = auth.user;
       if (!user) return;
-      const [profileResult, referralResult] = await Promise.all([
+      const [profileResult, referralResult, roleResult] = await Promise.all([
         supabase.from("profiles").select("created_at").eq("id", user.id).maybeSingle(),
         supabase.rpc("referral_count"),
+        supabase.rpc("has_role", { _user_id: user.id, _role: "admin" }),
       ]);
       if (!active) return;
       setMemberSince(profileResult.data?.created_at ?? user.created_at ?? null);
       setReferralCount(Number(referralResult.data ?? 0));
+      setIsAdmin(!roleResult.error && Boolean(roleResult.data));
     })().catch(() => undefined);
     return () => { active = false; };
   }, []);
@@ -162,6 +165,31 @@ export default function Account() {
             </View>
             <Text style={{ color: colors.primary, fontSize: 20 }}>›</Text>
           </Pressable>
+
+          {isAdmin && (
+            <Pressable
+              onPress={() => router.push("/admin")}
+              style={({ pressed }) => ({
+                flexDirection: "row",
+                alignItems: "center",
+                gap: 12,
+                borderRadius: 12,
+                borderWidth: 1,
+                borderColor: colors.primary,
+                backgroundColor: colors.card,
+                padding: 16,
+                transform: [{ translateY: 24 }],
+                opacity: pressed ? 0.75 : 1,
+              })}
+            >
+              <Text style={{ fontSize: 22, color: colors.primary }}>⚙</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={s.label}>Admin dashboard</Text>
+                <Text style={s.muted}>Manage users, transactions, rates and settings</Text>
+              </View>
+              <Text style={{ color: colors.primary, fontSize: 20 }}>›</Text>
+            </Pressable>
+          )}
 
           <View style={{ marginTop: 12, borderRadius: 16, borderWidth: 1, borderColor: colors.primary, backgroundColor: colors.primary, padding: 16, transform: [{ translateY: 28 }] }}>
             <Button
