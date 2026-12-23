@@ -33,7 +33,14 @@ export default function Deposit() {
   const paymentCheckLock = useRef(false);
 
 
-  const currencies = (data?.rates ?? []).filter((r) => r.deposit_enabled && r.code !== "USDT");
+  const currencyOrder = ["USD", "GBP", "NGN", "EUR", "ZAR"];
+  const currencies = (data?.rates ?? [])
+    .filter((r) => r.deposit_enabled && r.code !== "USDT")
+    .sort((a, b) => {
+      const ai = currencyOrder.indexOf(a.code);
+      const bi = currencyOrder.indexOf(b.code);
+      return (ai < 0 ? currencyOrder.length : ai) - (bi < 0 ? currencyOrder.length : bi);
+    });
   const isCrypto = activeTab === "crypto";
   const selected = currencies.find((c) => c.code === currency) ?? currencies[0];
   const isNgn = selected?.code === "NGN";
