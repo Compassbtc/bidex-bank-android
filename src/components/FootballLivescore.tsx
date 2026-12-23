@@ -83,7 +83,7 @@ async function getBoard(): Promise<Board> {
   const unique = (items: Match[]) => [...new Map(items.map((m) => [m.slug || [m.time, m.home, m.away].join("|"), m])).values()];
   return { live: unique(board.live), finished: unique(board.finished), warning: errors.length ? errors.join("; ") : null };
 }
-const label = (v: string) => ({ color: colors.muted, fontSize: 11, fontWeight: "700" as const, letterSpacing: 1, textTransform: "uppercase" as const });
+const label = { color: colors.muted, fontSize: 11, fontWeight: "700" as const, letterSpacing: 1, textTransform: "uppercase" as const };
 const card = { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: 14, padding: 14, gap: 10 } as const;
 
 export default function FootballLivescore() {
@@ -117,7 +117,7 @@ export default function FootballLivescore() {
     const run = async () => {
       setDetailLoading(true); setDetailError("");
       try {
-        const url = "https://sportscore.com/api/widget/match/?" + new URLSearchParams({ sport: "football", slug: selected.slug }).toString();
+        const url = "https://sportscore.com/api/widget/match/?" + new URLSearchParams({ sport: "football", slug: selected.slug ?? "" }).toString();
         const response = await fetch(url, { headers: { Accept: "application/json" } });
         if (!response.ok) throw new Error("Match details could not be loaded.");
         const value = await response.json() as Record<string, unknown>;
