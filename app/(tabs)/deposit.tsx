@@ -170,7 +170,7 @@ export default function Deposit() {
             opacity: !walletAddress ? 0.5 : pressed ? 0.8 : 1,
           })}
         >
-          <Text style={{ color: "#FFFFFF", fontFamily: "sans-serif", fontSize: 20, fontWeight: "800", letterSpacing: 0.2 }}>Share / Copy wallet address</Text>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ color: "#FFFFFF", fontFamily: "sans-serif", fontSize: 20, fontWeight: "800", letterSpacing: 0.2, textAlign: "center", includeFontPadding: false }}>Share / Copy wallet address</Text>
         </Pressable>
       </Card>
       <Card>
