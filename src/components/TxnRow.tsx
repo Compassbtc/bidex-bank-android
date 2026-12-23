@@ -128,7 +128,7 @@ export function TxnRow({ t }: { t: Txn }) {
                 <Pressable onPress={() => share("pdf")} disabled={busy} style={{ flex: 1, backgroundColor: colors.primary, borderWidth: 1, borderColor: colors.primary, borderRadius: 8, minHeight: 42, alignItems: "center", justifyContent: "center" }}>
                   <Text style={{ color: "#FFFFFF", fontWeight: "700" }}>PDF</Text>
                 </Pressable>
-                <Pressable onPress={() => share("png")} disabled={busy} style={{ flex: 1, borderWidth: 1, borderColor: "#D1D5DB", borderRadius: 8, minHeight: 42, alignItems: "center", justifyContent: "center" }}>
+                <Pressable onPress={() => share("png")} disabled={busy} style={{ flex: 1, backgroundColor: colors.primary, borderWidth: 1, borderColor: colors.primary, borderRadius: 8, minHeight: 42, alignItems: "center", justifyContent: "center" }}>
                   <Text style={{ color: "#FFFFFF", fontWeight: "700" }}>Image (PNG)</Text>
                 </Pressable>
               </View>
