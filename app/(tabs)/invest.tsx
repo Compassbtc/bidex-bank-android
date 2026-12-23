@@ -134,7 +134,7 @@ export default function Invest() {
       <Text style={s.h1}>INVESTMENT</Text>
       <ErrorText>{error}</ErrorText>
 
-      <View style={{ flexDirection: "row", gap: 8, marginVertical: 12, transform: [{ translateY: -24 }] }}>
+      <View style={{ flexDirection: "row", gap: 8, marginVertical: 12, transform: [{ translateY: -72 }] }}>
         <Pressable onPress={() => setTab("fixed")} style={{ flex: 1, padding: 12, borderRadius: 12, alignItems: "center", backgroundColor: tab === "fixed" ? colors.primary : colors.accent }}>
           <Text style={{ color: tab === "fixed" ? "#fff" : colors.primary, fontWeight: "700" }}>FIXED DEPOSIT</Text>
         </Pressable>
