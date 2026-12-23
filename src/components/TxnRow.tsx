@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, Text, View } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import * as FileSystem from "expo-file-system/legacy";
 import * as Print from "expo-print";
 import * as Sharing from "expo-sharing";
+import { captureRef } from "react-native-view-shot";
 import type { Txn } from "@/lib/api";
 import { colors, usd } from "@/lib/theme";
 
@@ -12,6 +13,9 @@ const safe = (value: unknown) => String(value ?? "—").replace(/[&<>"']/g, (c) 
 export function TxnRow({ t }: { t: Txn }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [downloadOptions, setDownloadOptions] = useState(false);
+  const [shareOptions, setShareOptions] = useState(false);
+  const receiptContentRef = useRef<View>(null);
   const credit = t.direction === "credit";
   const amount = `${credit ? "+" : "−"}${usd(t.amount)}`;
   const date = new Date(t.created_at).toLocaleString();
@@ -38,21 +42,30 @@ export function TxnRow({ t }: { t: Txn }) {
     ${details.map(([key, value]) => `<div class="row"><span class="key">${safe(key)}</span><span class="value">${safe(value)}</span></div>`).join("")}
     <footer>Bidex App · Transaction Receipt</footer></body></html>`;
 
-  const download = async () => {
+  const createReceiptFile = async (format: "pdf" | "png") => {
+    if (format === "pdf") return (await Print.printToFileAsync({ html: receiptHtml() })).uri;
+    if (!receiptContentRef.current) throw new Error("Receipt preview is not ready. Please try again.");
+    return captureRef(receiptContentRef, { format: "png", quality: 1, result: "tmpfile" });
+  };
+
+  const download = async (format: "pdf" | "png") => {
     if (busy) return;
     setBusy(true);
     try {
-      const pdf = await Print.printToFileAsync({ html: receiptHtml() });
+      const uri = await createReceiptFile(format);
       const permission = await FileSystem.StorageAccessFramework.requestDirectoryPermissionsAsync();
       if (!permission.granted) return;
-      const base64 = await FileSystem.readAsStringAsync(pdf.uri, { encoding: FileSystem.EncodingType.Base64 });
+      const base64 = await FileSystem.readAsStringAsync(uri, { encoding: FileSystem.EncodingType.Base64 });
+      const extension = format === "pdf" ? "pdf" : "png";
+      const mimeType = format === "pdf" ? "application/pdf" : "image/png";
       const target = await FileSystem.StorageAccessFramework.createFileAsync(
         permission.directoryUri,
-        `bidex-receipt-${reference.slice(0, 8)}.pdf`,
-        "application/pdf",
+        `bidex-receipt-${reference.slice(0, 8)}.${extension}`,
+        mimeType,
       );
       await FileSystem.writeAsStringAsync(target, base64, { encoding: FileSystem.EncodingType.Base64 });
-      Alert.alert("Receipt downloaded", "Your PDF receipt has been saved to the selected folder.");
+      Alert.alert("Receipt downloaded", `Your ${format.toUpperCase()} receipt has been saved to the selected folder.`);
+      setDownloadOptions(false);
     } catch (error) {
       Alert.alert("Download failed", error instanceof Error ? error.message : "Unable to download receipt. Please try again.");
     } finally {
@@ -60,18 +73,20 @@ export function TxnRow({ t }: { t: Txn }) {
     }
   };
 
-  const share = async () => {
+  const share = async (format: "pdf" | "png") => {
     if (busy) return;
     setBusy(true);
     try {
-      const pdf = await Print.printToFileAsync({ html: receiptHtml() });
+      const uri = await createReceiptFile(format);
       const available = await Sharing.isAvailableAsync();
       if (!available) throw new Error("Sharing is not available on this device.");
-      await Sharing.shareAsync(pdf.uri, {
-        mimeType: "application/pdf",
+      const isPdf = format === "pdf";
+      await Sharing.shareAsync(uri, {
+        mimeType: isPdf ? "application/pdf" : "image/png",
         dialogTitle: "Share Bidex transaction receipt",
-        UTI: "com.adobe.pdf",
+        ...(isPdf ? { UTI: "com.adobe.pdf" } : { UTI: "public.png" }),
       });
+      setShareOptions(false);
     } catch (error) {
       Alert.alert("Share failed", error instanceof Error ? error.message : "Unable to share receipt.");
     } finally {
@@ -112,6 +127,7 @@ export function TxnRow({ t }: { t: Txn }) {
               </Pressable>
             </View>
             <ScrollView showsVerticalScrollIndicator={false}>
+              <View ref={receiptContentRef} collapsable={false} style={{ backgroundColor: "#FFFFFF", paddingBottom: 8 }}>
               <Text style={{ color: "#111111", fontSize: 17, fontWeight: "700", marginBottom: 5 }}>{title}</Text>
               <Text style={{ color: "#666666", fontSize: 13, marginBottom: 18 }}>Transaction details</Text>
               <Text style={{ color: credit ? "#15803D" : "#111111", fontSize: 28, fontWeight: "800", textAlign: "center", marginBottom: 18 }}>{amount}</Text>
@@ -122,22 +138,44 @@ export function TxnRow({ t }: { t: Txn }) {
                 </View>
               ))}
               <Text style={{ color: "#777777", textAlign: "center", fontSize: 11, marginTop: 18, marginBottom: 14 }}>Bidex App · Transaction Receipt</Text>
+              </View>
             </ScrollView>
             <Pressable
-              onPress={download}
+              onPress={() => { setDownloadOptions((value) => !value); setShareOptions(false); }}
               disabled={busy}
               style={{ backgroundColor: "#14532D", borderRadius: 9, minHeight: 48, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 8, marginTop: 10, opacity: busy ? 0.7 : 1 }}
             >
               {busy ? <ActivityIndicator color="#FFFFFF" /> : <MaterialCommunityIcons name="download" size={19} color="#FFFFFF" />}
-              <Text style={{ color: "#FFFFFF", fontWeight: "700" }}>{busy ? "Preparing receipt…" : "Download PDF receipt"}</Text>
+              <Text style={{ color: "#FFFFFF", fontWeight: "700" }}>{busy ? "Preparing receipt…" : "Download receipt"}</Text>
             </Pressable>
+            {downloadOptions && (
+              <View style={{ flexDirection: "row", gap: 9, marginTop: 8 }}>
+                <Pressable onPress={() => download("pdf")} disabled={busy} style={{ flex: 1, borderWidth: 1, borderColor: "#14532D", borderRadius: 8, minHeight: 42, alignItems: "center", justifyContent: "center" }}>
+                  <Text style={{ color: "#14532D", fontWeight: "700" }}>PDF</Text>
+                </Pressable>
+                <Pressable onPress={() => download("png")} disabled={busy} style={{ flex: 1, borderWidth: 1, borderColor: "#14532D", borderRadius: 8, minHeight: 42, alignItems: "center", justifyContent: "center" }}>
+                  <Text style={{ color: "#14532D", fontWeight: "700" }}>Image (PNG)</Text>
+                </Pressable>
+              </View>
+            )}
             <Pressable
-              onPress={share}
-              style={{ backgroundColor: "#FFFFFF", borderColor: "#D1D5DB", borderWidth: 1, borderRadius: 9, minHeight: 48, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 8, marginTop: 9 }}
+              onPress={() => { setShareOptions((value) => !value); setDownloadOptions(false); }}
+              disabled={busy}
+              style={{ backgroundColor: "#FFFFFF", borderColor: "#D1D5DB", borderWidth: 1, borderRadius: 9, minHeight: 48, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 8, marginTop: 9, opacity: busy ? 0.7 : 1 }}
             >
               <MaterialCommunityIcons name="share-variant" size={19} color="#111111" />
               <Text style={{ color: "#111111", fontWeight: "700" }}>Share receipt</Text>
             </Pressable>
+            {shareOptions && (
+              <View style={{ flexDirection: "row", gap: 9, marginTop: 8 }}>
+                <Pressable onPress={() => share("pdf")} disabled={busy} style={{ flex: 1, borderWidth: 1, borderColor: "#D1D5DB", borderRadius: 8, minHeight: 42, alignItems: "center", justifyContent: "center" }}>
+                  <Text style={{ color: "#111111", fontWeight: "700" }}>PDF</Text>
+                </Pressable>
+                <Pressable onPress={() => share("png")} disabled={busy} style={{ flex: 1, borderWidth: 1, borderColor: "#D1D5DB", borderRadius: 8, minHeight: 42, alignItems: "center", justifyContent: "center" }}>
+                  <Text style={{ color: "#111111", fontWeight: "700" }}>Image (PNG)</Text>
+                </Pressable>
+              </View>
+            )}
           </View>
         </View>
       </Modal>
