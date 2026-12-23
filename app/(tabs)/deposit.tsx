@@ -214,7 +214,7 @@ export default function Deposit() {
           <Text style={{ color: colors.text, fontSize: 14, fontWeight: "600" }}>1 USD = {rate.toLocaleString("en-US", { maximumFractionDigits: 4 })} {selected?.code ?? ""}</Text>
         </View>
       </Card>
-      <View style={{ transform: [{ translateY: 12 }] }}>
+      <View style={{ transform: [{ translateY: 20 }] }}>
         <Field label={isNgn ? "Amount (NGN)" : "Amount to receive (USD)"} value={value} onChangeText={setValue} keyboardType="decimal-pad" />
       </View>
       {valid && <Card style={{ borderWidth: 1, borderColor: colors.border, gap: 12 }}>
