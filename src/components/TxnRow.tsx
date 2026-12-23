@@ -125,14 +125,14 @@ export function TxnRow({ t }: { t: Txn }) {
               </Pressable>
             </View>
             <ScrollView showsVerticalScrollIndicator={false}>
-              <View ref={receiptContentRef} collapsable={false} style={{ backgroundColor: "#FFFFFF", paddingBottom: 8 }}>
+              <View ref={receiptContentRef} collapsable={false} style={{ backgroundColor: "#FFFFFF", paddingBottom: 8, width: "100%", alignSelf: "stretch" }}>
               <Text style={{ color: "#111111", fontSize: 17, fontWeight: "700", marginBottom: 5 }}>{title}</Text>
               <Text style={{ color: "#666666", fontSize: 13, marginBottom: 18 }}>Transaction details</Text>
               <Text style={{ color: credit ? "#15803D" : "#111111", fontSize: 28, fontWeight: "800", textAlign: "center", marginBottom: 18 }}>{amount}</Text>
               {details.map(([key, value]) => (
-                <View key={key} style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: 16, paddingVertical: 13, borderBottomWidth: 1, borderBottomColor: "#E5E7EB" }}>
-                  <Text style={{ color: "#666666", fontSize: 13 }}>{key}</Text>
-                  <Text selectable style={{ color: "#111111", fontSize: 13, fontWeight: "600", flex: 1, textAlign: "right" }}>{value}</Text>
+                <View key={key} style={{ width: "100%", flexDirection: "row", alignItems: "flex-start", gap: 12, paddingVertical: 13, borderBottomWidth: 1, borderBottomColor: "#E5E7EB" }}>
+                  <Text style={{ color: "#666666", fontSize: 13, width: "30%", flexShrink: 0 }}>{key}</Text>
+                  <Text selectable style={{ color: "#111111", fontSize: 13, fontWeight: "600", width: "70%", flexShrink: 1, minWidth: 0, textAlign: "right" }}>{value}</Text>
                 </View>
               ))}
               <Text style={{ color: "#777777", textAlign: "center", fontSize: 11, marginTop: 18, marginBottom: 14 }}>Bidex App · Transaction Receipt</Text>
