@@ -14,7 +14,7 @@ export function AuthHeader() {
         <AuthLogo />
       </View>
 
-      <View style={{ width: "100%", flexDirection: "row", marginTop: 32, padding: 3, borderRadius: 10, backgroundColor: "#F1F5F2", borderWidth: 1, borderColor: "#E2E8F0" }}>
+      <View style={{ width: "100%", flexDirection: "row", marginTop: 16, padding: 3, borderRadius: 10, backgroundColor: "#F1F5F2", borderWidth: 1, borderColor: "#E2E8F0" }}>
         <Pressable onPress={() => router.replace("/(auth)/sign-in")} style={{ flex: 1, minHeight: 42, borderRadius: 8, alignItems: "center", justifyContent: "center", backgroundColor: active === "login" ? colors.primary : "transparent" }}>
           <Text style={{ color: active === "login" ? "#fff" : colors.text, fontSize: 14, fontWeight: "700" }}>LOGIN</Text>
         </Pressable>
