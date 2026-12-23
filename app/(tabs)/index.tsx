@@ -108,7 +108,7 @@ export default function Home() {
 
         <ErrorText>{error}</ErrorText>
 
-        <View style={{ marginTop: 24, paddingHorizontal: 20, flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 12, transform: [{ translateY: -12 }] }}>
+        <View style={{ marginTop: 24, paddingHorizontal: 20, flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 12, transform: [{ translateY: -14 }] }}>
           {ACTIONS.map((action) => (
             <Pressable
               key={action.href}
@@ -136,7 +136,7 @@ export default function Home() {
           ))}
         </View>
 
-        <View style={{ marginTop: 24, paddingHorizontal: 20, transform: [{ translateY: 4 }] }}>
+        <View style={{ marginTop: 24, paddingHorizontal: 20, transform: [{ translateY: 2 }] }}>
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 8, transform: [{ translateY: -10 }] }}>
             <Text style={{ color: colors.text, fontSize: 18, fontWeight: "900" }}>Recent activity</Text>
             <Pressable onPress={() => router.push("/(tabs)/history")}>
