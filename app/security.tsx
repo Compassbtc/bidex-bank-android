@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Alert, Pressable, ScrollView, Switch, Text, View } from "react-native";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { supabase } from "@/lib/supabase";
 import { Button, Card, ErrorText, Field, s } from "@/components/ui";
 import { nativeBiometricStatus, registerNativePaymentDevice, revokeNativePaymentDevice, deleteNativePaymentKey } from "@/lib/native-payment";
@@ -158,7 +159,7 @@ function ChangePassword() {
           accessibilityLabel={showPassword ? "Hide password" : "Show password"}
           style={{ position: "absolute", right: 14, top: 35, padding: 8 }}
         >
-          <Text style={{ fontSize: 20, color: "#777" }}>{showPassword ? "◉" : "◎"}</Text>
+          <MaterialCommunityIcons name={showPassword ? "eye" : "eye-off"} size={23} color="#4B4B4B" />
         </Pressable>
       </View>
       <Button title="Update password" onPress={save} loading={busy} disabled={pw.length < 6} />
