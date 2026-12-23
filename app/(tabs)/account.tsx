@@ -163,7 +163,7 @@ export default function Account() {
             <Text style={{ color: colors.primary, fontSize: 20 }}>›</Text>
           </Pressable>
 
-          <View style={{ marginTop: 12, borderRadius: 16, borderWidth: 1, borderColor: colors.primary, backgroundColor: colors.primary, padding: 16, transform: [{ translateY: 16 }] }}>
+          <View style={{ marginTop: 12, borderRadius: 16, borderWidth: 1, borderColor: colors.primary, backgroundColor: colors.primary, padding: 16, transform: [{ translateY: 28 }] }}>
             <Button
               title="SIGN OUT"
               variant="primary"
