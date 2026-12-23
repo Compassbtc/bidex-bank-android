@@ -61,7 +61,8 @@ function Users({ users, reload }: { users: User[]; reload: () => void }) {
         {list.length === 0 ? <Empty>No users found.</Empty> : list.slice(0, 100).map((u) => (
           <Pressable key={u.id} onPress={() => setOpen(u)} style={{ paddingVertical: 10, borderBottomWidth: 1, borderColor: colors.border }}>
             <View style={s.row}><Text style={[s.label, { flex: 1 }]} numberOfLines={1}>{u.full_name || u.email}</Text><Text style={s.label}>{usd(u.balance)}</Text></View>
-            <Text style={s.muted}>{u.email}{u.frozen ? " · FROZEN" : ""}</Text>
+            <Text style={s.muted}>{u.email}</Text>
+            <Text style={[s.muted, { fontSize: 11 }]}>Joined {new Date(u.created_at).toLocaleDateString()} · {u.frozen ? "Frozen" : "Active"}</Text>
           </Pressable>
         ))}
       </Card>
@@ -106,10 +107,17 @@ function UserSheet({ user, close, reload }: { user: User; close: () => void; rel
 const STATUSES = ["pending", "completed", "declined", "cancelled", "failed"];
 function Transactions({ txs, users, reload }: { txs: Tx[]; users: User[]; reload: () => void }) {
   const [filter, setFilter] = useState("pending");
+  const [q, setQ] = useState("");
   const email = (id: string) => users.find((u) => u.id === id)?.email ?? id.slice(0, 8);
-  const list = filter === "all" ? txs : txs.filter((t) => t.status === filter);
+  const term = q.trim().toLowerCase();
+  const list = txs.filter((t) => {
+    const matchesStatus = filter === "all" || t.status === filter;
+    const matchesSearch = !term || [t.type, t.status, t.description ?? "", email(t.user_id)].some((value) => value.toLowerCase().includes(term));
+    return matchesStatus && matchesSearch;
+  });
   return (
     <>
+      <TextInput placeholder="Search by email, type or status" value={q} onChangeText={setQ} style={s.input} placeholderTextColor={colors.muted} autoCapitalize="none" />
       <Chips value={filter} onChange={setFilter} options={["all", ...STATUSES].map((v) => ({ value: v, label: v }))} />
       <Card>
         {list.length === 0 ? <Empty>No transactions.</Empty> : list.map((t) => (
