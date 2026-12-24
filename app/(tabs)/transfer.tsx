@@ -189,7 +189,25 @@ export default function Transfer() {
           {["EUR", "GBP", "USD", "ZAR"].includes(bankCurrency) ? <Field label="SWIFT / BIC code" value={swiftCode} onChangeText={setSwiftCode} autoCapitalize="characters" /> : null}
           {bankCurrency === "USD" ? <Field label="Routing number" value={routingNumber} onChangeText={setRoutingNumber} keyboardType="number-pad" /> : null}
           {country && banks.length > 0 ? (
-            <View style={{ gap: 8 }}><Text style={s.label}>Bank {banksLoading ? "· Loading…" : ""}</Text><Field label="Search bank" value={bankSearch} onChangeText={setBankSearch} /><View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{banks.filter((b) => b.name.toLowerCase().includes(bankSearch.toLowerCase())).slice(0, 40).map((b) => <Pressable key={b.code} onPress={() => { setBankCode(b.code); setBankSearch(b.name); }} style={{ padding: 9, borderRadius: 9, borderWidth: 1, borderColor: bankCode === b.code ? colors.primary : colors.border, backgroundColor: bankCode === b.code ? colors.accent : "#fff" }}><Text style={{ color: colors.text, fontSize: 12 }}>{b.name}</Text></Pressable>)}</View></View>
+            ["USD", "NGN", "ZAR"].includes(bankCurrency) ? (
+              <View style={{ borderWidth: 1, borderColor: colors.border, borderRadius: 12, backgroundColor: "#fff", padding: 10, gap: 8 }}>
+                <Text style={s.label}>Search bank {banksLoading ? "· Loading…" : ""}</Text>
+                <Field label="Search bank" value={bankSearch} onChangeText={setBankSearch} />
+                <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+                  {banks.filter((b) => b.name.toLowerCase().includes(bankSearch.toLowerCase())).slice(0, 40).map((b) => (
+                    <Pressable key={b.code} onPress={() => { setBankCode(b.code); setBankName(b.name); setBankSearch(b.name); }} style={{ padding: 9, borderRadius: 9, borderWidth: 1, borderColor: bankCode === b.code ? colors.primary : colors.border, backgroundColor: bankCode === b.code ? colors.accent : "#fff" }}>
+                      <Text style={{ color: colors.text, fontSize: 12 }}>{b.name}</Text>
+                    </Pressable>
+                  ))}
+                </View>
+              </View>
+            ) : (
+              <View style={{ gap: 8 }}>
+                <Text style={s.label}>Bank {banksLoading ? "· Loading…" : ""}</Text>
+                <Field label="Search bank" value={bankSearch} onChangeText={setBankSearch} />
+                <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{banks.filter((b) => b.name.toLowerCase().includes(bankSearch.toLowerCase())).slice(0, 40).map((b) => <Pressable key={b.code} onPress={() => { setBankCode(b.code); setBankName(b.name); setBankSearch(b.name); }} style={{ padding: 9, borderRadius: 9, borderWidth: 1, borderColor: bankCode === b.code ? colors.primary : colors.border, backgroundColor: bankCode === b.code ? colors.accent : "#fff" }}><Text style={{ color: colors.text, fontSize: 12 }}>{b.name}</Text></Pressable>)}</View>
+              </View>
+            )
           ) : <Field label="Bank name" value={bankName} onChangeText={setBankName} />}
           {isNgn ? <View style={{ gap: 6 }}><Text style={s.label}>Verified account name</Text><Text style={{ color: colors.text, paddingVertical: 12 }}>{accountChecking ? "Verifying account…" : verifiedAccountName || "Enter account number and select bank"}</Text></View> : <Field label="Account name" value={accountName} onChangeText={setAccountName} />}
           {needsWire ? <Field label="SWIFT / BIC code" value={swiftCode} onChangeText={setSwiftCode} autoCapitalize="characters" /> : null}
