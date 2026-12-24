@@ -8,9 +8,9 @@ const navIcon = (glyph: string, size = 20) => ({ focused }: { focused: boolean }
 
 const historyIcon = ({ focused }: { focused: boolean }) => (
   <View style={{ width: 24, height: 24, alignItems: "center", justifyContent: "center", opacity: focused ? 1 : 0.78 }}>
-    <View style={{ width: 21, height: 21, borderRadius: 11, borderWidth: 2, borderColor: colors.primary, alignItems: "center", justifyContent: "center" }}>
-      <View style={{ position: "absolute", width: 2, height: 6, backgroundColor: colors.primary, top: 3, left: 8 }} />
-      <View style={{ position: "absolute", width: 5, height: 2, backgroundColor: colors.primary, top: 8, left: 8 }} />
+    <View style={{ width: 18, height: 18, borderRadius: 9, borderWidth: 2, borderColor: colors.primary, alignItems: "center", justifyContent: "center" }}>
+      <View style={{ position: "absolute", width: 2, height: 5, backgroundColor: colors.primary, top: 2, left: 6 }} />
+      <View style={{ position: "absolute", width: 4, height: 2, backgroundColor: colors.primary, top: 7, left: 6 }} />
     </View>
   </View>
 );
