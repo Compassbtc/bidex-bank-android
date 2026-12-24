@@ -147,7 +147,7 @@ export default function Invest() {
                 ))}
               </View>
               <View style={{ gap: 6 }}>
-                <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+                <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", transform: [{ translateY: 8 }] }}>
                   <Text style={{ color: colors.text, fontSize: 16, fontWeight: "600" }}>Amount (USD)</Text>
                   <Pressable onPress={fillMaximum} disabled={busy}>
                     <Text style={{ color: colors.primary, fontSize: 14, fontWeight: "700", textTransform: "uppercase" }}>USE MAX</Text>
