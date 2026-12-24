@@ -143,10 +143,11 @@ export default function Invest() {
       </View>
 
       {tab === "fixed" ? (
-        <View style={{ transform: [{ translateY: 12 }] }}>
+        <View>
           <Card>
           <Text style={s.h2}>Start a fixed deposit</Text>
           <Text style={s.muted}>Available balance: {usd(balance)}</Text>
+          <View style={{ transform: [{ translateY: 12 }] }}>
           <View style={{ flexDirection: "row", gap: 8 }}>
             {TERMS.map((item) => (
               <Pressable key={item.days} onPress={() => setTerm(item.days)} style={{ flex: 1, paddingVertical: 12, borderRadius: 12, alignItems: "center", borderWidth: 1, borderColor: term === item.days ? colors.primary : colors.border, backgroundColor: term === item.days ? colors.primary : "transparent" }}>
@@ -170,6 +171,7 @@ export default function Invest() {
           <ErrorText>{formError}</ErrorText>
           <View style={{ transform: [{ translateY: 24 }] }}>
             <Button title={busy ? "Processing..." : "Lock investment"} onPress={() => { setFormError(null); setAuthorizationOpen(true); }} disabled={busy || !validAmount || !biometricReady} />
+          </View>
           </View>
           </Card>
         </View>
