@@ -150,7 +150,7 @@ export default function Home() {
               </Text>
             ) : (
               <View style={{ transform: [{ translateY: 2 }] }}>
-                {data!.transactions.slice(0, 6).map((transaction) => <TxnRow key={transaction.id} t={transaction} />)}
+                {data!.transactions.slice(0, 2).map((transaction) => <TxnRow key={transaction.id} t={transaction} />)}
               </View>
             )}
           </View>
