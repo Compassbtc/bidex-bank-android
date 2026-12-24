@@ -58,12 +58,12 @@ export default function Marketplace() {
   const [tab, setTab] = useState("media");
   return (
     <ScrollView contentContainerStyle={[s.screen, { transform: [{ translateY: -12 }] }]} keyboardShouldPersistTaps="handled">
-      <View style={{ flexDirection: "row", height: 40, borderRadius: 9, backgroundColor: colors.accent, padding: 4, gap: 4, transform: [{ translateY: -4 }] }}>
-        <Pressable onPress={() => setTab("media")} style={{ flex: 1, borderRadius: 7, backgroundColor: tab === "media" ? "#14532D" : "transparent", alignItems: "center", justifyContent: "center" }}>
-          <Text style={{ color: tab === "media" ? "#fff" : colors.primary, fontSize: 14, fontWeight: "700" }}>MEDIA STORE</Text>
+      <View style={{ flexDirection: "row", borderRadius: 12, padding: 4, backgroundColor: "#E5E7EB", marginBottom: 16, transform: [{ translateY: -4 }] }}>
+        <Pressable onPress={() => setTab("media")} style={{ flex: 1, minHeight: 40, borderRadius: 9, backgroundColor: tab === "media" ? "#14532D" : "transparent", alignItems: "center", justifyContent: "center" }}>
+          <Text style={{ color: tab === "media" ? "#FFFFFF" : "#374151", fontSize: 14, fontWeight: "700" }}>MEDIA STORE</Text>
         </Pressable>
-        <Pressable onPress={() => setTab("numbers")} style={{ flex: 1, borderRadius: 7, backgroundColor: tab === "numbers" ? "#14532D" : "transparent", alignItems: "center", justifyContent: "center" }}>
-          <Text style={{ color: tab === "numbers" ? "#fff" : colors.primary, fontSize: 14, fontWeight: "700" }}>VIRTUAL NUMBER</Text>
+        <Pressable onPress={() => setTab("numbers")} style={{ flex: 1, minHeight: 40, borderRadius: 9, backgroundColor: tab === "numbers" ? "#14532D" : "transparent", alignItems: "center", justifyContent: "center" }}>
+          <Text style={{ color: tab === "numbers" ? "#FFFFFF" : "#374151", fontSize: 14, fontWeight: "700" }}>VIRTUAL NUMBER</Text>
         </Pressable>
       </View>
       {tab === "media" ? <MediaStore /> : <VirtualNumbers />}
