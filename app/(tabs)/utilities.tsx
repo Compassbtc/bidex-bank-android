@@ -44,6 +44,12 @@ export default function Utilities() {
   const ops = useAsync(async () => (type === null ? [] : nativeAction<Operator[]>("utility.operators", { country, productType: type })), [country, type]);
   const vars = useAsync(async () => (type === null || !op ? null : nativeAction<{ rate: number; items: Variation[] }>("utility.variations", { operator: op, productType: type, country })), [country, type, op]);
 
+  // Preload Airtime providers and plans in the background as soon as product types arrive.
+  const airtimeTypeId = types.data?.find((t) => /airtime|top.?up|recharge/i.test(t.name))?.id ?? null;
+  const airtimeOps = useAsync(async () => (airtimeTypeId === null ? [] : nativeAction<Operator[]>("utility.operators", { country, productType: airtimeTypeId })), [country, airtimeTypeId]);
+  const airtimeDefaultOp = airtimeOps.data?.find((o) => /mtn/i.test(o.name))?.id ?? airtimeOps.data?.[0]?.id ?? "";
+  const airtimeVars = useAsync(async () => (airtimeTypeId === null || !airtimeDefaultOp ? null : nativeAction<{ rate: number; items: Variation[] }>("utility.variations", { operator: airtimeDefaultOp, productType: airtimeTypeId, country })), [country, airtimeTypeId, airtimeDefaultOp]);
+
   const availableTypes = (types.data ?? []).filter((t) => !/mobile\s*pin|voucher/i.test(t.name));
   useEffect(() => {
     const pattern = activeTab === "data" ? /mobile\s*data|\bdata\b/i : /airtime|top.?up|recharge/i;
@@ -54,14 +60,16 @@ export default function Utilities() {
       setVariation("");
     }
   }, [activeTab, availableTypes, type]);
-  useEffect(() => { if (!op && ops.data?.length) setOp((ops.data.find((o) => /mtn/i.test(o.name)) ?? ops.data[0]).id); }, [ops.data, op]);
+  const activeOps = activeTab === "airtime" ? airtimeOps : ops;
+  const activeVars = activeTab === "airtime" ? airtimeVars : vars;
+  useEffect(() => { if (!op && activeOps.data?.length) setOp((activeOps.data.find((o) => /mtn/i.test(o.name)) ?? activeOps.data[0]).id); }, [activeOps.data, op]);
 
   const plans = useMemo(() => {
-    const items = vars.data?.items ?? [];
+    const items = activeVars.data?.items ?? [];
     const flex = items.find((v) => !v.fixed);
     const fixed = items.filter((v) => v.fixed);
     return flex ? [{ ...flex, name: "Enter an amount" }, ...fixed] : fixed;
-  }, [vars.data]);
+  }, [activeVars.data]);
   useEffect(() => { if (!variation && plans.length === 1) setVariation(plans[0].code); }, [plans, variation]);
 
   const selected = plans.find((v) => v.code === variation);
@@ -102,7 +110,7 @@ export default function Utilities() {
       setAuthorizationOpen(false);
       Alert.alert("Purchase successful", r.pins ? `Your PIN: ${r.pins}` : `${typeName} for ${phone.trim()} is on its way.`);
       setPin(""); setUsePin(false); setAmount(""); setVariation("");
-    } catch (e) { setError(e instanceof Error ? e.message : String(e)); vars.reload(); }
+    } catch (e) { setError(e instanceof Error ? e.message : String(e)); activeVars.reload(); }
     finally { setBusy(false); }
   }
 
@@ -133,10 +141,10 @@ export default function Utilities() {
       </View>
       <Select label="Country" loading={countries.loading} value={country} onChange={(c) => { setCountry(c); setType(null); setOp(""); setVariation(""); }}
         options={(countries.data ?? [{ code: "NG", name: "Nigeria" }]).map((c) => ({ value: c.code, label: c.name }))} />
-      {types.loading && <Text style={s.muted}>Loading services…</Text>}
-      <ErrorText>{types.error ?? ops.error ?? vars.error}</ErrorText>
-      <Select label="Network / provider" loading={ops.loading} value={op} onChange={(v) => { setOp(v); setVariation(""); }} modalTopOffset={16} options={(ops.data ?? []).map((o) => ({ value: o.id, label: o.name }))} />
-      <Select label="Plan" loading={vars.loading} value={variation} onChange={setVariation} modalTopOffset={activeTab === "airtime" ? 16 : 0}
+      {(types.loading || activeOps.loading) && <Text style={s.muted}>Loading services…</Text>}
+      <ErrorText>{types.error ?? activeOps.error ?? activeVars.error}</ErrorText>
+      <Select label="Network / provider" loading={activeOps.loading} value={op} onChange={(v) => { setOp(v); setVariation(""); }} modalTopOffset={16} options={(activeOps.data ?? []).map((o) => ({ value: o.id, label: o.name }))} />
+      <Select label="Plan" loading={activeVars.loading} value={variation} onChange={setVariation} modalTopOffset={activeTab === "airtime" ? 16 : 0}
         options={plans.map((p) => ({ value: p.code, label: p.name, hint: p.fixed ? usd(p.usd) : undefined }))} />
       {flexible && <Field label={isNg ? "Amount (NGN)" : "Amount (USD)"} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" />}
       <Field label={`Phone number${prefix ? ` (+${prefix})` : ""}`} value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
