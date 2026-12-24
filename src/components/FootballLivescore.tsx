@@ -260,4 +260,5 @@ export default function FootballLivescore() {
       stickySectionHeadersEnabled={false}
       keyboardShouldPersistTaps="handled"
     />
+  );
 }
