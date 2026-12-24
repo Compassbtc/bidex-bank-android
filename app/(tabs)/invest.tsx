@@ -137,7 +137,7 @@ export default function Invest() {
             <Text style={s.h2}>Start a fixed deposit</Text>
             <Text style={s.muted}>Available balance: {usd(balance)}</Text>
             <Text style={{ color: colors.muted, fontSize: 15, lineHeight: 22, marginTop: 4 }}>
-              {"Lock USD for a fixed term of " + roi + "% ROI annually. Minimum $100 — principal and interest is paid after investment maturity."}
+              "Lock USD for a fixed term of 20% ROI annually."
             </Text>
             <View style={{ transform: [{ translateY: 12 }], gap: 16, marginTop: 8 }}>
               <View style={{ flexDirection: "row", gap: 8 }}>
