@@ -47,6 +47,10 @@ export default function Home() {
 
   if (loading && !data) return <Loading />;
   const p = data?.profile;
+  const successfulTransactions = (data?.transactions ?? []).filter((transaction) => {
+    const status = String(transaction.status ?? "").trim().toLowerCase();
+    return status === "success" || status === "successful" || status === "completed";
+  });
   const locked = (data?.investments ?? [])
     .filter((i) => i.status === "active")
     .reduce((total, i) => total + Number(i.amount), 0);
@@ -157,13 +161,13 @@ export default function Home() {
             </Pressable>
           </View>
           <View style={{ borderTopWidth: 1, borderTopColor: colors.border }}>
-            {(data?.transactions ?? []).length === 0 ? (
+            {successfulTransactions.length === 0 ? (
               <Text style={{ color: colors.muted, marginTop: 18, borderWidth: 1, borderColor: colors.border, borderRadius: 12, backgroundColor: colors.surface, padding: 16, fontSize: 14 }}>
                 No transactions yet. Fund your USD balance to get started.
               </Text>
             ) : (
               <View style={{ transform: [{ translateY: 2 }] }}>
-                {data!.transactions.slice(0, 2).map((transaction) => <TxnRow key={transaction.id} t={transaction} />)}
+                {successfulTransactions.slice(0, 2).map((transaction) => <TxnRow key={transaction.id} t={transaction} />)}
               </View>
             )}
           </View>
