@@ -146,8 +146,7 @@ function MediaStore() {
   }
 
   return (
-    <>
-      <Card>
+    <Card>
         <Text style={s.h2}>Buy Social Accounts (Logs)</Text>
         <Text style={s.muted}>Instant delivery of aged and verified accounts with login credentials.</Text>
         <Select label="Select Account Package" options={options} value={pickedId} onChange={(v) => { setPickedId(v); setPin(""); setUsePin(false); }} placeholder="Search accounts (Twitter, Facebook, Instagram…)" loading={catalogue.loading} />
@@ -162,9 +161,7 @@ function MediaStore() {
         <ErrorText>{catalogue.error ?? catalogue.data?.catalogueError ?? error}</ErrorText>
         <Button title={selected ? `Confirm Purchase · ${usd(selected.priceUsd)}` : "Confirm Purchase"} onPress={() => { setError(null); setAuthorizationOpen(true); }} disabled={!selected || selected.stock <= 0 || !biometricReady} />
         <PaymentAuthorizationModal visible={authorizationOpen} biometricEnabled={biometricEnabled} usePin={usePin} busy={busy} pin={pin} onPinChange={setPin} onBiometric={buy} onConfirmPin={buy} onUsePin={() => setUsePin(true)} onBackToBiometrics={() => { setUsePin(false); setPin(""); setError(null); }} onClose={() => { setAuthorizationOpen(false); setUsePin(false); setPin(""); setError(null); }} error={error} title="Authorize purchase" />
-      </Card>
       <View style={{ transform: [{ translateY: -12 }] }}>
-      <Card>
         <View style={s.row}><Text style={s.h2}>Your Social Orders</Text><Pressable onPress={orders.reload}><Text style={{ color: colors.primary }}>Refresh</Text></Pressable></View>
         {(orders.data ?? []).length === 0 ? <Empty>No social orders placed yet.</Empty> : (orders.data ?? []).map((order) => {
           const batches = deliveryText(order.delivery);
@@ -195,9 +192,8 @@ function MediaStore() {
             </View>
           );
         })}
-      </Card>
       </View>
-    </>
+    </Card>
   );
 }
 
