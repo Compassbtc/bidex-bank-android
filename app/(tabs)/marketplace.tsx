@@ -165,7 +165,7 @@ function MediaStore() {
       </Card>
       <View style={{ transform: [{ translateY: -12 }] }}>
       <Card>
-        <View style={s.row}><Text style={s.h2}>Your Social Orders</Text><Pressable onPress={orders.reload}><Text style={{ color: colors.primary }}>Refresh</Text></Pressable></View>
+        <View style={s.row}><Text style={s.h2}>Your Social Orders</Text><Pressable onPress={orders.reload}><Text style={{ color: colors.primary }}>Logins</Text></Pressable></View>
         {(orders.data ?? []).length === 0 ? <Empty>No social orders placed yet.</Empty> : (orders.data ?? []).map((order) => {
           const batches = deliveryText(order.delivery);
           const opened = Boolean(openOrders[order.id]);
