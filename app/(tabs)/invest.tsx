@@ -134,12 +134,12 @@ export default function Invest() {
       <Text style={s.h1}>INVESTMENT</Text>
       <ErrorText>{error}</ErrorText>
 
-      <View style={{ flexDirection: "row", gap: 8, marginVertical: 12, transform: [{ translateY: -8 }] }}>
-        <Pressable onPress={() => setTab("fixed")} style={{ flex: 1, padding: 12, borderRadius: 12, alignItems: "center", backgroundColor: tab === "fixed" ? colors.primary : colors.accent }}>
-          <Text style={{ color: tab === "fixed" ? "#fff" : colors.primary, fontWeight: "700" }}>FIXED DEPOSIT</Text>
+      <View style={{ flexDirection: "row", height: 40, borderRadius: 9, backgroundColor: colors.accent, padding: 4, gap: 4, marginVertical: 12, transform: [{ translateY: -8 }] }}>
+        <Pressable onPress={() => setTab("fixed")} style={{ flex: 1, borderRadius: 7, alignItems: "center", justifyContent: "center", backgroundColor: tab === "fixed" ? "#14532D" : "transparent" }}>
+          <Text style={{ color: tab === "fixed" ? "#FFFFFF" : colors.primary, fontSize: 14, fontWeight: "700" }}>FIXED DEPOSIT</Text>
         </Pressable>
-        <Pressable onPress={() => setTab("maturity")} style={{ flex: 1, padding: 12, borderRadius: 12, alignItems: "center", backgroundColor: tab === "maturity" ? colors.primary : colors.accent }}>
-          <Text style={{ color: tab === "maturity" ? "#fff" : colors.primary, fontWeight: "700" }}>MATURITY</Text>
+        <Pressable onPress={() => setTab("maturity")} style={{ flex: 1, borderRadius: 7, alignItems: "center", justifyContent: "center", backgroundColor: tab === "maturity" ? "#14532D" : "transparent" }}>
+          <Text style={{ color: tab === "maturity" ? "#FFFFFF" : colors.primary, fontSize: 14, fontWeight: "700" }}>MATURITY</Text>
         </Pressable>
       </View>
 
