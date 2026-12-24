@@ -14,7 +14,7 @@ const ACTIONS = [
   { href: "/transfer", icon: "arrow-up-right", title: "Transfer" },
   { href: "/(tabs)/invest", icon: "chart-line", title: "Investment", highlight: true },
   { href: "/marketplace", icon: "storefront-outline", title: "Marketplace" },
-  { href: "/utilities", icon: "cellphone", title: "Airtime & Data" },
+  { href: "/utilities", icon: "cellphone", title: "Utility" },
   { href: "/betting", icon: "soccer", title: "Betting" },
 ] as const;
 
