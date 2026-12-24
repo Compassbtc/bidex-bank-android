@@ -208,7 +208,7 @@ export default function Transfer() {
                 </View>
               ) : null}
             </View>
-          ) : <Field label="Bank Name" value={bankName} onChangeText={(value) => { setBankName(value); setBankCode(""); }} autoCapitalize="words" />
+          ) : <Field label="Bank Name" value={bankName} onChangeText={(value) => { setBankName(value); setBankCode(""); }} autoCapitalize="words" />}
           {isNgn ? (
             <View style={{ gap: 6 }}>
               <Text style={s.label}>Verified account name</Text>
