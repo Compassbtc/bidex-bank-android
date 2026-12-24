@@ -15,7 +15,7 @@ const ACTIONS = [
   { href: "/(tabs)/invest", icon: "chart-line", title: "Investment", highlight: true },
   { href: "/marketplace", icon: "storefront-outline", title: "Marketplace" },
   { href: "/utilities", icon: "cellphone", title: "Utility" },
-  { href: "/betting", icon: "soccer", title: "Football" },
+  { href: "/betting", icon: "soccer", title: "Betting" },
 ] as const;
 
 const displayUsd = (value: number | string | null | undefined) =>
