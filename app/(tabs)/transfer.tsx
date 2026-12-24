@@ -186,7 +186,7 @@ export default function Transfer() {
             {displayCurrencyOptions.map((r: AccountRate) => <Pressable key={r.code} onPress={() => { setBankCurrency(r.code); setAccountName(""); setBankCode(""); }} style={{ paddingVertical: 8, paddingHorizontal: 12, borderRadius: 9, borderWidth: 1, borderColor: bankCurrency === r.code ? colors.primary : colors.border, backgroundColor: bankCurrency === r.code ? colors.accent : "#fff" }}><Text style={{ color: colors.primary, fontWeight: "700" }}>{r.code}</Text></Pressable>)}
           </View>
           {beneficiaries.data?.length ? <Card><Text style={s.label}>Saved accounts</Text><View style={{ gap: 8 }}>{beneficiaries.data.map((b) => <View key={b.id} style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: colors.border }}><Pressable onPress={() => chooseBeneficiary(b)} style={{ flex: 1, paddingVertical: 6, paddingHorizontal: 12, borderRadius: 9, backgroundColor: colors.accent }}><Text style={{ color: colors.primary, fontWeight: "600" }}>{b.label || b.account_name}</Text><Text style={{ color: colors.muted, fontSize: 12, marginTop: 2 }}>{b.bank_name} · {b.account_number} · {b.currency}</Text></Pressable><Pressable onPress={() => Alert.alert("Delete saved account?", b.label || b.account_name, [{ text: "Cancel", style: "cancel" }, { text: "Delete", style: "destructive", onPress: async () => { try { await nativeAction("beneficiaries.delete", { id: b.id }); beneficiaries.reload(); } catch (e) { setError(e instanceof Error ? e.message : String(e)); } } }])} style={{ paddingVertical: 9, paddingHorizontal: 12, borderRadius: 8, borderWidth: 1, borderColor: "#DC2626" }}><Text style={{ color: "#DC2626", fontWeight: "700", fontSize: 12 }}>DELETE</Text></Pressable></View>)}</View></Card> : null}
-          <Field label={bankCurrency === "EUR" ? "Account number / IBAN" : "Account number"} value={accountNumber} onChangeText={(v) => setAccountNumber(bankCurrency === "EUR" ? v.replace(/[^a-zA-Z0-9]/g, "").slice(0, 34).toUpperCase() : v.replace(/\D/g, "").slice(0, 34))} keyboardType="default" autoCapitalize="characters" />
+          <Field label={bankCurrency === "EUR" ? "Account number / IBAN" : "Account number"} value={accountNumber} onChangeText={(v) => setAccountNumber(bankCurrency === "EUR" ? v.replace(/[^a-zA-Z0-9]/g, "").slice(0, 34).toUpperCase() : v.replace(/\D/g, "").slice(0, bankCurrency === "NGN" ? 10 : 34))} keyboardType="default" autoCapitalize="characters" />
           {["EUR", "GBP", "USD", "ZAR"].includes(bankCurrency) ? <Field label="SWIFT / BIC code" value={swiftCode} onChangeText={setSwiftCode} autoCapitalize="characters" /> : null}
           {bankCurrency === "USD" ? <Field label="Routing number" value={routingNumber} onChangeText={setRoutingNumber} keyboardType="number-pad" /> : null}
           {["USD", "ZAR"].includes(bankCurrency) ? (
@@ -198,12 +198,14 @@ export default function Transfer() {
                 {banksLoading ? <Text style={s.muted}>Loading banks…</Text> : null}
                 {bankSearchOpen ? (
                   <View style={{ borderWidth: 1, borderColor: colors.border, borderRadius: 10, backgroundColor: "#fff", overflow: "hidden" }}>
-                    {banks.filter((b) => b.name.toLowerCase().includes(bankSearch.toLowerCase())).slice(0, 40).map((b, index) => (
-                      <Pressable key={b.code} onPress={() => { setBankCode(b.code); setBankName(b.name); setBankSearch(b.name); setBankSearchOpen(false); }} style={{ paddingVertical: 13, paddingHorizontal: 12, borderBottomWidth: index === banks.filter((item) => item.name.toLowerCase().includes(bankSearch.toLowerCase())).slice(0, 40).length - 1 ? 0 : 1, borderBottomColor: colors.border, backgroundColor: bankCode === b.code ? colors.accent : "#fff" }}>
-                        <Text style={{ color: colors.text, fontSize: 14, fontWeight: bankCode === b.code ? "700" : "400" }}>{b.name}</Text>
-                      </Pressable>
-                    ))}
-                    {banks.filter((b) => b.name.toLowerCase().includes(bankSearch.toLowerCase())).length === 0 ? <Text style={{ color: colors.muted, padding: 12, fontSize: 13 }}>No bank found</Text> : null}
+                    <ScrollView keyboardShouldPersistTaps="handled" nestedScrollEnabled style={{ maxHeight: 240 }}>
+                      {banks.filter((b) => b.name.toLowerCase().includes(bankSearch.toLowerCase())).slice(0, 40).map((b, index, filtered) => (
+                        <Pressable key={b.code} onPress={() => { setBankCode(b.code); setBankName(b.name); setBankSearch(b.name); setBankSearchOpen(false); }} style={{ paddingVertical: 13, paddingHorizontal: 12, borderBottomWidth: index === filtered.length - 1 ? 0 : 1, borderBottomColor: colors.border, backgroundColor: bankCode === b.code ? colors.accent : "#fff" }}>
+                          <Text style={{ color: colors.text, fontSize: 14, fontWeight: bankCode === b.code ? "700" : "400" }}>{b.name}</Text>
+                        </Pressable>
+                      ))}
+                      {banks.filter((b) => b.name.toLowerCase().includes(bankSearch.toLowerCase())).length === 0 ? <Text style={{ color: colors.muted, padding: 12, fontSize: 13 }}>No bank found</Text> : null}
+                    </ScrollView>
                   </View>
                 ) : null}
               </View>
@@ -215,7 +217,17 @@ export default function Transfer() {
               </View>
             )
           ) : <Field label="Bank Name" value={bankName} onChangeText={setBankName} autoCapitalize="words" />}
-          {isNgn ? <View style={{ gap: 6 }}><Text style={s.label}>Verified account name</Text><Text style={{ color: colors.text, paddingVertical: 12 }}>{accountChecking ? "Verifying account…" : verifiedAccountName || "Enter account number and select bank"}</Text></View> : <Field label="Account name" value={accountName} onChangeText={setAccountName} />}
+          {isNgn ? (
+            <View style={{ gap: 6 }}>
+              <Text style={s.label}>Verified account name</Text>
+              <View style={{ minHeight: 48, justifyContent: "center", paddingHorizontal: 12, borderWidth: 1, borderColor: colors.border, borderRadius: 9, backgroundColor: colors.surface }}>
+                <Text style={{ color: verifiedAccountName ? colors.text : colors.muted, fontSize: 14 }}>
+                  {accountChecking ? "Verifying account..." : verifiedAccountName || "Enter account number and select bank"}
+                </Text>
+              </View>
+              {verifiedAccountName ? <Text style={{ color: "#15803D", fontSize: 12 }}>Account name verified by BIDEX.</Text> : null}
+            </View>
+          ) : <Field label="Account name" value={accountName} onChangeText={setAccountName} />}
           {needsWire ? <Field label="SWIFT / BIC code" value={swiftCode} onChangeText={setSwiftCode} autoCapitalize="characters" /> : null}
           <Field label={isNgn ? "Amount (NGN)" : `Amount (${bankCurrency})`} value={bankAmount} onChangeText={(v) => setBankAmount(v.replace(/[^0-9.]/g, ""))} keyboardType="decimal-pad" />
           <Text style={s.muted}>Available USD balance: {usd(availableBalance)}</Text>
