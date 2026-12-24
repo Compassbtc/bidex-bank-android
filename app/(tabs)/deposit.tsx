@@ -199,7 +199,7 @@ export default function Deposit() {
           <Text style={{ color: "#FFFFFF", fontSize: 14, fontWeight: "700" }}>CRYPTO</Text>
         </Pressable>
       </View>
-      <View style={{ transform: [{ translateY: -20 }] }}>
+      <View style={{ transform: [{ translateY: -28 }] }}>
       <Card style={{ backgroundColor: "#14532D", padding: 20, gap: 12 }}>
         <Text style={{ color: "rgba(255,255,255,0.8)", fontSize: 11, letterSpacing: 2, fontWeight: "700" }}>SOLANA (SPL) NETWORK</Text>
         <Text selectable style={{ color: "#FFFFFF", fontFamily: "monospace", fontSize: 13, lineHeight: 21 }}>{walletLoading ? "Creating your wallet address…" : walletAddress ?? walletError ?? "Wallet address unavailable"}</Text>
