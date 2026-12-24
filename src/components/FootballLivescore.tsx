@@ -174,7 +174,36 @@ export default function FootballLivescore() {
   }, [detail]);
 
   if (selected) {
-    const listHeader = (
+    return (
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 14, paddingBottom: 28 }} keyboardShouldPersistTaps="handled">
+        <Pressable onPress={() => setSelected(null)}><Text style={{ color: colors.primary, fontWeight: "700" }}>‹  Back to Livescore</Text></Pressable>
+        <View style={card}>
+          <Text style={label}>{selected.status_text || selected.status || "Match centre"}</Text>
+          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+            <View style={{ flex: 1, alignItems: "center", gap: 6 }}>
+              {selected.home_logo ? <Image source={{ uri: selected.home_logo }} style={{ width: 42, height: 42 }} resizeMode="contain" /> : null}
+              <Text style={{ color: colors.text, fontWeight: "700", textAlign: "center" }}>{selected.home}</Text>
+            </View>
+            <Text style={{ color: colors.text, fontSize: 26, fontWeight: "800" }}>{selected.home_score ?? "–"} : {selected.away_score ?? "–"}</Text>
+            <View style={{ flex: 1, alignItems: "center", gap: 6 }}>
+              {selected.away_logo ? <Image source={{ uri: selected.away_logo }} style={{ width: 42, height: 42 }} resizeMode="contain" /> : null}
+              <Text style={{ color: colors.text, fontWeight: "700", textAlign: "center" }}>{selected.away}</Text>
+            </View>
+          </View>
+        </View>
+        {detailLoading ? <ActivityIndicator color={colors.primary} /> : null}
+        {detailError ? <Text style={{ color: colors.danger }}>{detailError}</Text> : null}
+        {detailRows.length ? detailRows.map((r, i) => (
+          <View key={r.section + i} style={card}>
+            <Text style={label}>{r.section}</Text>
+            <View style={s.row}><Text style={{ color: colors.muted, flex: 1 }}>{r.label}</Text><Text style={{ color: colors.text, fontWeight: "600", flex: 1, textAlign: "right" }}>{r.value}</Text></View>
+          </View>
+        )) : (!detailLoading && !detailError ? <Text style={s.muted}>Match statistics and events have not been published yet.</Text> : null)}
+      </ScrollView>
+    );
+  }
+
+  const listHeader = (
     <View style={{ gap: 14 }}>
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 }}>
         <Pressable onPress={() => setSearchOpen((v) => !v)} style={{ height: 34, paddingHorizontal: 12, borderRadius: 8, borderWidth: 1, borderColor: colors.border, justifyContent: "center" }}>
