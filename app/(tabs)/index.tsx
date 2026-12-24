@@ -71,7 +71,6 @@ export default function Home() {
           </View>
         </View>
 
-        <View style={{ transform: [{ translateY: 4 }] }}>
         <View style={{ paddingHorizontal: 16, paddingTop: 17 }}>
           <View style={{ backgroundColor: "#14532D", borderRadius: 12, paddingHorizontal: 20, paddingTop: 20, paddingBottom: 20, marginHorizontal: 1, transform: [{ translateY: -12 }] }}>
             <Text style={{ color: "#FFFFFF", fontFamily: "sans-serif", fontSize: 24, lineHeight: 24, fontWeight: "800", letterSpacing: 0.8 }}>USD BALANCE</Text>
@@ -169,7 +168,6 @@ export default function Home() {
               </View>
             )}
           </View>
-        </View>
         </View>
       </ScrollView>
     </SafeAreaView>
