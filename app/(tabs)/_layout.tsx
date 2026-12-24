@@ -6,6 +6,15 @@ const navIcon = (glyph: string, size = 20) => ({ focused }: { focused: boolean }
   <Text style={{ color: colors.primary, fontSize: size, fontWeight: focused ? "700" : "400", lineHeight: size + 3 }}>{glyph}</Text>
 );
 
+const historyIcon = ({ focused }: { focused: boolean }) => (
+  <View style={{ width: 24, height: 24, alignItems: "center", justifyContent: "center", opacity: focused ? 1 : 0.78 }}>
+    <View style={{ width: 21, height: 21, borderRadius: 11, borderWidth: 2, borderColor: colors.primary, alignItems: "center", justifyContent: "center" }}>
+      <View style={{ position: "absolute", width: 2, height: 6, backgroundColor: colors.primary, top: 3, left: 8 }} />
+      <View style={{ position: "absolute", width: 5, height: 2, backgroundColor: colors.primary, top: 8, left: 8 }} />
+    </View>
+  </View>
+);
+
 const accountIcon = ({ focused }: { focused: boolean }) => (
   <View style={{ width: 24, height: 24, alignItems: "center", justifyContent: "flex-end", paddingBottom: 2 }}>
     <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: colors.primary, marginBottom: 2 }} />
@@ -32,7 +41,7 @@ export default function TabsLayout() {
       }}
     >
       <Tabs.Screen name="index" options={{ title: "Home", headerShown: false, tabBarIcon: navIcon("⌂") }} />
-      <Tabs.Screen name="history" options={{ title: "History", tabBarIcon: navIcon("◷", 24) }} />
+      <Tabs.Screen name="history" options={{ title: "History", tabBarIcon: historyIcon }} />
       <Tabs.Screen name="invest" options={{ href: null, headerShown: false, lazy: false }} />
       <Tabs.Screen name="deposit" options={{ href: null, title: "Deposit", lazy: false }} />
       <Tabs.Screen name="transfer" options={{ href: null, title: "Send money", lazy: false }} />
