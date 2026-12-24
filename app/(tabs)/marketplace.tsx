@@ -66,7 +66,7 @@ export default function Marketplace() {
           <Text style={{ color: tab === "numbers" ? "#FFFFFF" : "#374151", fontSize: 14, fontWeight: "700" }}>VIRTUAL NUMBER</Text>
         </Pressable>
       </View>
-      <View style={{ transform: [{ translateY: -8 }] }}>
+      <View style={{ transform: [{ translateY: -16 }] }}>
         <View style={{ display: tab === "media" ? "flex" : "none" }}>
           <MediaStore />
         </View>
