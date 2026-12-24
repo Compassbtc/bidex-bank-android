@@ -200,7 +200,7 @@ export default function Deposit() {
         </Pressable>
       </View>
       <View style={{ transform: [{ translateY: -20 }] }}>
-      <Card style={{ backgroundColor: "#14532D", padding: 20, gap: 12 }}>
+      <Card style={{ backgroundColor: "#052E16", padding: 20, gap: 12 }}>
         <Text style={{ color: "rgba(255,255,255,0.8)", fontSize: 11, letterSpacing: 2, fontWeight: "700" }}>SOLANA (SPL) NETWORK</Text>
         <Text selectable style={{ color: "#FFFFFF", fontFamily: "monospace", fontSize: 13, lineHeight: 21 }}>{walletLoading ? "Creating your wallet address…" : walletAddress ?? walletError ?? "Wallet address unavailable"}</Text>
         <Pressable
@@ -215,26 +215,26 @@ export default function Deposit() {
             justifyContent: "center",
             borderRadius: 7,
             borderWidth: 1,
-            borderColor: "rgba(255,255,255,0.25)",
-            backgroundColor: "rgba(255,255,255,0.10)",
+            borderColor: "#FFFFFF",
+            backgroundColor: "#FFFFFF",
             paddingHorizontal: 12,
             paddingVertical: 9,
             opacity: !walletAddress ? 0.5 : pressed ? 0.8 : 1,
           })}
         >
-          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ color: "#FFFFFF", fontFamily: "sans-serif", fontSize: 20, fontWeight: "800", letterSpacing: 0.2, textAlign: "center", includeFontPadding: false }}>Share / Copy wallet address</Text>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ color: "#14532D", fontFamily: "sans-serif", fontSize: 12, fontWeight: "800", letterSpacing: 0.2, textAlign: "center", includeFontPadding: false }}>Share / Copy wallet address</Text>
         </Pressable>
       </Card>
       <Card>
         <Text style={s.label}>How to deposit</Text>
         <Text style={s.muted}>1. Copy or share the Solana wallet address above.</Text>
-        <Text style={s.muted}>2. Send $BIDEX or $USDT on the Solana network only.</Text>
+        <Text style={s.muted}>2. Send $BIDEX and $USDT on the Solana network only.</Text>
         <Text style={s.muted}>3. Your deposit is added to your USD balance after confirmations.</Text>
       </Card>
       <Card>
         <Text style={s.label}>$BIDEX BANK Contract Address</Text>
         <Text selectable style={{ color: colors.text, fontFamily: "monospace", fontSize: 13 }}>{BIDEX_TOKEN_CONTRACT}</Text>
-        <Text style={s.muted}>Buy $BIDEX on Solana decentralized exchanges. Do not send crypto assets to the contract address.</Text>
+        <Text style={s.muted}>Buy $BIDEX on Solana Decentralized Exchanges. Don't send crypto asset on the contract address.</Text>
       </Card>
       <ErrorText>{walletError}</ErrorText>
       </View>
