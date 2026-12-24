@@ -87,7 +87,7 @@ export default function Transfer() {
     let active = true;
     setBanks([]);
     setBankCode("");
-    if (!country) return;
+    if (!country || bankCurrency === "USD" || bankCurrency === "ZAR") return;
     setBanksLoading(true);
     nativeAction<{ banks: Bank[] }>("payout.banks", { country: country.code })
       .then((r) => { if (active) setBanks(r.banks ?? []); })
@@ -166,7 +166,7 @@ export default function Transfer() {
   }
 
   const finalAccountName = isNgn ? verifiedAccountName : accountName;
-  const canSubmitBank = Boolean(accountNumber && bankAmount && debitAmount > 0 && debitAmount <= availableBalance && (needsWire ? bankName && accountName && swiftCode : bankCode && finalAccountName) && (!isNgn || verifiedAccountName) && (!isNgn || Number(selectedCurrency?.withdraw_rate) > 0));
+  const canSubmitBank = Boolean(accountNumber && bankAmount && debitAmount > 0 && debitAmount <= availableBalance && (needsWire ? bankName && accountName && swiftCode : ["USD", "ZAR"].includes(bankCurrency) ? bankName && finalAccountName && swiftCode : bankCode && finalAccountName) && (!isNgn || verifiedAccountName) && (!isNgn || Number(selectedCurrency?.withdraw_rate) > 0));
   if (dashboard.loading && !dashboard.data) return <Loading />;
 
   return (
@@ -189,8 +189,10 @@ export default function Transfer() {
           <Field label={bankCurrency === "EUR" ? "Account number / IBAN" : "Account number"} value={accountNumber} onChangeText={(v) => setAccountNumber(bankCurrency === "EUR" ? v.replace(/[^a-zA-Z0-9]/g, "").slice(0, 34).toUpperCase() : v.replace(/\D/g, "").slice(0, 34))} keyboardType="default" autoCapitalize="characters" />
           {["EUR", "GBP", "USD", "ZAR"].includes(bankCurrency) ? <Field label="SWIFT / BIC code" value={swiftCode} onChangeText={setSwiftCode} autoCapitalize="characters" /> : null}
           {bankCurrency === "USD" ? <Field label="Routing number" value={routingNumber} onChangeText={setRoutingNumber} keyboardType="number-pad" /> : null}
-          {country && banks.length > 0 ? (
-            ["USD", "NGN", "ZAR"].includes(bankCurrency) ? (
+          {["USD", "ZAR"].includes(bankCurrency) ? (
+            <Field label="Bank Name" value={bankName} onChangeText={(value) => { setBankName(value); setBankCode(""); }} autoCapitalize="words" />
+          ) : country && banks.length > 0 ? (
+            bankCurrency === "NGN" ? (
               <View style={{ borderWidth: 1, borderColor: colors.border, borderRadius: 12, backgroundColor: "#fff", padding: 10, gap: 8 }}>
                 {banksLoading ? <Text style={s.label}>Loading banks…</Text> : null}
                 <Field label="Search bank" value={bankSearch} onChangeText={(value) => { setBankSearch(value); setBankSearchOpen(true); }} onFocus={() => setBankSearchOpen(true)} onPressIn={() => setBankSearchOpen(true)} />
@@ -211,7 +213,7 @@ export default function Transfer() {
                 <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{banks.filter((b) => b.name.toLowerCase().includes(bankSearch.toLowerCase())).slice(0, 40).map((b) => <Pressable key={b.code} onPress={() => { setBankCode(b.code); setBankName(b.name); setBankSearch(b.name); }} style={{ padding: 9, borderRadius: 9, borderWidth: 1, borderColor: bankCode === b.code ? colors.primary : colors.border, backgroundColor: bankCode === b.code ? colors.accent : "#fff" }}><Text style={{ color: colors.text, fontSize: 12 }}>{b.name}</Text></Pressable>)}</View>
               </View>
             )
-          ) : <Field label="Bank name" value={bankName} onChangeText={setBankName} />}
+          ) : <Field label="Bank Name" value={bankName} onChangeText={setBankName} autoCapitalize="words" />}
           {isNgn ? <View style={{ gap: 6 }}><Text style={s.label}>Verified account name</Text><Text style={{ color: colors.text, paddingVertical: 12 }}>{accountChecking ? "Verifying account…" : verifiedAccountName || "Enter account number and select bank"}</Text></View> : <Field label="Account name" value={accountName} onChangeText={setAccountName} />}
           {needsWire ? <Field label="SWIFT / BIC code" value={swiftCode} onChangeText={setSwiftCode} autoCapitalize="characters" /> : null}
           <Field label={isNgn ? "Amount (NGN)" : `Amount (${bankCurrency})`} value={bankAmount} onChangeText={(v) => setBankAmount(v.replace(/[^0-9.]/g, ""))} keyboardType="decimal-pad" />
