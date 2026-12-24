@@ -171,12 +171,12 @@ export default function Transfer() {
 
   return (
     <ScrollView contentContainerStyle={s.screen} keyboardShouldPersistTaps="handled">
-      <View style={{ flexDirection: "row", padding: 4, borderRadius: 12, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, gap: 6, transform: [{ translateY: -16 }] }}>
-        <Pressable onPress={() => { setTab("bank"); setError(null); }} style={{ flex: 1, minHeight: 40, justifyContent: "center", alignItems: "center", borderRadius: 9, backgroundColor: tab === "bank" ? colors.primary : "transparent" }}>
-          <Text style={{ color: tab === "bank" ? "#fff" : colors.text, fontSize: 13, fontWeight: "700" }}>BANK TRANSFER</Text>
+      <View style={{ flexDirection: "row", borderRadius: 12, padding: 4, backgroundColor: "#E5E7EB", marginBottom: 16, transform: [{ translateY: -16 }] }}>
+        <Pressable onPress={() => { setTab("bank"); setError(null); }} style={{ flex: 1, minHeight: 40, alignItems: "center", justifyContent: "center", borderRadius: 9, backgroundColor: tab === "bank" ? "#14532D" : "transparent" }}>
+          <Text style={{ color: tab === "bank" ? "#FFFFFF" : "#374151", fontSize: 14, fontWeight: "700" }}>BANK TRANSFER</Text>
         </Pressable>
-        <Pressable onPress={() => { setTab("internal"); setError(null); }} style={{ flex: 1, minHeight: 40, justifyContent: "center", alignItems: "center", borderRadius: 9, backgroundColor: tab === "internal" ? colors.primary : "transparent" }}>
-          <Text style={{ color: tab === "internal" ? "#fff" : colors.text, fontSize: 13, fontWeight: "700" }}>BIDEX USER</Text>
+        <Pressable onPress={() => { setTab("internal"); setError(null); }} style={{ flex: 1, minHeight: 40, alignItems: "center", justifyContent: "center", borderRadius: 9, backgroundColor: tab === "internal" ? "#14532D" : "transparent" }}>
+          <Text style={{ color: tab === "internal" ? "#FFFFFF" : "#374151", fontSize: 14, fontWeight: "700" }}>BIDEX USER</Text>
         </Pressable>
       </View>
 
