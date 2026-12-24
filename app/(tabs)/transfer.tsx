@@ -104,8 +104,10 @@ export default function Transfer() {
     nativeAction<{ ok: boolean; accountName?: string; accountNumber?: string; error?: string }>("payout.resolve-ngn-account", { accountNumber, bankCode })
       .then((r) => {
         if (!active) return;
-        if (r.ok && r.accountNumber === accountNumber && r.accountName) setVerifiedAccountName(r.accountName);
-        else setError(r.error || "Could not verify this Nigerian bank account.");
+        if (r.ok && r.accountNumber === accountNumber && r.accountName) {
+          setVerifiedAccountName(r.accountName);
+          setError((current) => current && /invalid.*account|account.*invalid/i.test(current) ? null : current);
+        } else setError(r.error || "Could not verify this Nigerian bank account.");
       })
       .catch((e) => { if (active) setError(e instanceof Error ? e.message : String(e)); })
       .finally(() => { if (active) setAccountChecking(false); });
