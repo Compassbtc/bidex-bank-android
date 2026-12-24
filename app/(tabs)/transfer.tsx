@@ -171,7 +171,7 @@ export default function Transfer() {
 
   return (
     <ScrollView contentContainerStyle={s.screen} keyboardShouldPersistTaps="handled">
-      <View style={{ flexDirection: "row", borderRadius: 12, padding: 4, backgroundColor: "#E5E7EB", marginBottom: 16, transform: [{ translateY: -20 }] }}>
+      <View style={{ flexDirection: "row", borderRadius: 12, padding: 4, backgroundColor: "#E5E7EB", marginBottom: 16, transform: [{ translateY: -12 }] }}>
         <Pressable onPress={() => { setTab("bank"); setError(null); }} style={{ flex: 1, minHeight: 40, alignItems: "center", justifyContent: "center", borderRadius: 9, backgroundColor: tab === "bank" ? "#14532D" : "transparent" }}>
           <Text style={{ color: tab === "bank" ? "#FFFFFF" : "#374151", fontSize: 14, fontWeight: "700" }}>BANK TRANSFER</Text>
         </Pressable>
@@ -181,7 +181,7 @@ export default function Transfer() {
       </View>
 
       {tab === "bank" ? (
-        <View style={{ gap: 14, transform: [{ translateY: -28 }] }}>
+        <View style={{ gap: 14, transform: [{ translateY: -12 }] }}>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, transform: [{ translateY: -4 }] }}>
             {displayCurrencyOptions.map((r: AccountRate) => <Pressable key={r.code} onPress={() => { setBankCurrency(r.code); setAccountName(""); setAccountNumber(""); setBankName(""); setBankCode(""); setBankSearch(""); setBankSearchOpen(false); setSwiftCode(""); setRoutingNumber(""); setVerifiedAccountName(""); }} style={{ paddingVertical: 8, paddingHorizontal: 12, borderRadius: 9, borderWidth: 1, borderColor: bankCurrency === r.code ? colors.primary : colors.border, backgroundColor: bankCurrency === r.code ? colors.accent : "#fff" }}><Text style={{ color: colors.primary, fontWeight: "700" }}>{r.code}</Text></Pressable>)}
           </View>
