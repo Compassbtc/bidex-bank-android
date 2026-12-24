@@ -152,7 +152,9 @@ export default function Utilities() {
         <Card><View style={s.row}><Text style={s.muted}>You pay</Text><Text style={s.h2}>{usd(price)}</Text></View></Card>
       )}
       <ErrorText>{error}</ErrorText>
-      <Button title="Buy now" onPress={() => { setError(null); setAuthorizationOpen(true); }} disabled={!biometricReady || !selected || !(price > 0) || phone.trim().length < 6} />
+      <View style={{ transform: [{ translateY: 8 }] }}>
+        <Button title="Buy now" onPress={() => { setError(null); setAuthorizationOpen(true); }} disabled={!biometricReady || !selected || !(price > 0) || phone.trim().length < 6} />
+      </View>
       <PaymentAuthorizationModal visible={authorizationOpen} biometricEnabled={biometricEnabled} usePin={usePin} busy={busy} pin={pin} onPinChange={setPin} onBiometric={buy} onConfirmPin={buy} onUsePin={() => setUsePin(true)} onBackToBiometrics={() => { setUsePin(false); setPin(""); setError(null); }} onClose={() => { setAuthorizationOpen(false); setUsePin(false); setPin(""); setError(null); }} error={error} title="Authorize purchase" />
     </ScrollView>
   );
