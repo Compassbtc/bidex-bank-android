@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
 import { router, useFocusEffect } from "expo-router";
@@ -25,6 +25,19 @@ export default function Home() {
   const { data, error, loading, reload } = useAsync(getDashboard);
   const [hidden, setHidden] = useState(false);
   const hasFocused = useRef(false);
+
+  // Warm the routes used by the six home service buttons as soon as Home opens.
+  // Their tab screens are also mounted eagerly in the tab layout so their
+  // initial data requests can run before the user taps a service.
+  useEffect(() => {
+    ACTIONS.forEach((action) => {
+      try {
+        router.prefetch(action.href);
+      } catch {
+        // The screen's eager mount remains the fallback if route prefetch fails.
+      }
+    });
+  }, []);
   useFocusEffect(useCallback(() => {
     // useAsync already loads the dashboard on mount. Skip a duplicate request
     // on the first focus, then refresh when returning to Home later.
