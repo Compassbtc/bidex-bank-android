@@ -45,8 +45,8 @@ export default function Deposit() {
   const selected = currencies.find((c) => c.code === currency) ?? currencies[0];
   const isNgn = selected?.code === "NGN";
 
+  // Load the crypto wallet as soon as Deposit mounts, in the background.
   useEffect(() => {
-    if (!isCrypto) return;
     let active = true;
     setWalletLoading(true);
     setWalletError(null);
@@ -61,7 +61,7 @@ export default function Deposit() {
       })
       .finally(() => { if (active) setWalletLoading(false); });
     return () => { active = false; };
-  }, [isCrypto]);
+  }, []);
 
   useEffect(() => {
     const expiresAt = ngnDetails?.expiresAt;
@@ -106,7 +106,7 @@ export default function Deposit() {
   }, [ngnDetails?.txRef]);
 
   useEffect(() => {
-    if (!isCrypto || !walletAddress) return;
+    if (!walletAddress) return;
     let active = true;
     let running = false;
     const sync = async () => {
@@ -121,7 +121,7 @@ export default function Deposit() {
     void sync();
     const timer = setInterval(() => { void sync(); }, 5000);
     return () => { active = false; clearInterval(timer); };
-  }, [isCrypto, walletAddress]);
+  }, [walletAddress]);
   const rate = Number(selected?.deposit_rate) > 0 ? Number(selected?.deposit_rate) : 1;
   const n = Number(value);
   const valid = Number.isFinite(n) && n > 0;
