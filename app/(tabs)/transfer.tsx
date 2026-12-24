@@ -218,7 +218,6 @@ export default function Transfer() {
                   {accountChecking ? "Verifying account..." : verifiedAccountName || "Enter account number and select bank"}
                 </Text>
               </View>
-              {verifiedAccountName ? <Text style={{ color: "#15803D", fontSize: 12 }}>Account name verified by BIDEX.</Text> : null}
             </View>
           ) : <Field label="Account name" value={accountName} onChangeText={setAccountName} />}
           {needsWire ? <Field label="SWIFT / BIC code" value={swiftCode} onChangeText={setSwiftCode} autoCapitalize="characters" /> : null}
