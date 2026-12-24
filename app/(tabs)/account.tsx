@@ -139,7 +139,7 @@ export default function Account() {
           <View style={{ marginHorizontal: 0, borderRadius: 12, backgroundColor: colors.primary, padding: 24, overflow: "hidden" }}>
             <Text style={{ color: "rgba(255,255,255,0.8)", fontSize: 19, fontWeight: "800", marginBottom: 8 }}>Account Holder</Text>
             <Text style={{ color: "#FFFFFF", fontSize: 18, fontWeight: "800", marginBottom: 5 }}>{p?.full_name || "—"}</Text>
-            <Text style={{ color: "rgba(255,255,255,0.8)", fontSize: 16, fontWeight: "700", marginBottom: 5 }}>{p?.email || "—"}</Text>
+            <Text style={{ color: "rgba(255,255,255,0.8)", fontSize: 17, fontWeight: "700", marginBottom: 5 }}>{p?.email || "—"}</Text>
             <Text style={{ color: "#FFFFFF", fontSize: 16, fontWeight: "800" }}>Member Since {shortDate(memberSince)}</Text>
           </View>
 
