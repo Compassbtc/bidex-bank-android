@@ -35,13 +35,15 @@ export default function Invest() {
   const [authorizationOpen, setAuthorizationOpen] = useState(false);
   const [withdrawUsePin, setWithdrawUsePin] = useState(false);
 
-  useEffect(() => { isNativePaymentEnabled().then(setBiometricEnabled).catch(() => setBiometricEnabled(false)).finally(() => setBiometricReady(true)); }, []);
+  useEffect(() => {
+    isNativePaymentEnabled().then(setBiometricEnabled).catch(() => setBiometricEnabled(false)).finally(() => setBiometricReady(true));
+  }, []);
 
   useEffect(() => {
     let active = true;
     nativeAction<{ annualRoi: number }>("investment.settings")
       .then((settings) => { if (active && Number.isFinite(settings?.annualRoi)) setRoi(settings.annualRoi); })
-      .catch(() => { /* Keep the documented default if settings cannot be fetched. */ });
+      .catch(() => {});
     return () => { active = false; };
   }, []);
 
@@ -49,14 +51,9 @@ export default function Invest() {
   const value = Number(amount);
   const validAmount = Number.isFinite(value) && value >= 100 && value <= balance;
   const estimatedReturn = validAmount ? maturityValue(value, term, roi) : 0;
-  const activeInvestments = useMemo(
-    () => (data?.investments ?? []).filter((item) => item.status === "active"),
-    [data?.investments],
-  );
-  const completedInvestments = useMemo(
-    () => (data?.investments ?? []).filter((item) => item.status !== "active"),
-    [data?.investments],
-  );
+  const estimatedInterest = validAmount ? estimatedReturn - value : 0;
+  const activeInvestments = useMemo(() => (data?.investments ?? []).filter((item) => item.status === "active"), [data?.investments]);
+  const completedInvestments = useMemo(() => (data?.investments ?? []).filter((item) => item.status !== "active"), [data?.investments]);
 
   function fillMaximum() {
     setAmount(balance > 0 ? balance.toFixed(2) : "");
@@ -64,18 +61,9 @@ export default function Invest() {
 
   async function submit() {
     setFormError(null);
-    if (!Number.isFinite(value) || value < 100) {
-      setFormError("The minimum investment is $100.");
-      return;
-    }
-    if (value > balance) {
-      setFormError("Your available balance is not enough.");
-      return;
-    }
-    if ((!biometricEnabled || usePin) && pin.length !== 4) {
-      setFormError("Enter your 4-digit transaction PIN.");
-      return;
-    }
+    if (!Number.isFinite(value) || value < 100) { setFormError("The minimum investment is $100."); return; }
+    if (value > balance) { setFormError("Your available balance is not enough."); return; }
+    if ((!biometricEnabled || usePin) && pin.length !== 4) { setFormError("Enter your 4-digit transaction PIN."); return; }
     setBusy(true);
     try {
       if (biometricEnabled && !usePin) {
@@ -92,6 +80,7 @@ export default function Invest() {
       setAuthorizationOpen(false);
       setAmount("");
       setPin("");
+      setUsePin(false);
       Alert.alert("Investment created", `${usd(value)} locked for ${term} days.`);
       await reload();
     } catch (e) {
@@ -118,6 +107,7 @@ export default function Invest() {
       }
       setWithdrawId(null);
       setWithdrawPin("");
+      setWithdrawUsePin(false);
       Alert.alert("Investment paid", `${usd(investment.total_return)} has been returned to your USD balance.`);
       await reload();
     } catch (e) {
@@ -132,7 +122,6 @@ export default function Invest() {
   return (
     <ScrollView contentContainerStyle={s.screen} refreshControl={<RefreshControl refreshing={loading} onRefresh={reload} />}>
       <ErrorText>{error}</ErrorText>
-
       <View style={{ flexDirection: "row", borderRadius: 12, padding: 4, backgroundColor: "#E5E7EB", marginBottom: 16, transform: [{ translateY: -4 }] }}>
         <Pressable onPress={() => setTab("fixed")} style={{ flex: 1, minHeight: 40, alignItems: "center", justifyContent: "center", borderRadius: 9, backgroundColor: tab === "fixed" ? "#14532D" : "transparent" }}>
           <Text style={{ color: tab === "fixed" ? "#FFFFFF" : "#374151", fontSize: 14, fontWeight: "700" }}>FIXED DEPOSIT</Text>
@@ -143,6 +132,48 @@ export default function Invest() {
       </View>
 
       {tab === "fixed" ? (
+        <View style={{ gap: 12 }}>
+          <Card>
+            <Text style={s.h2}>Start a fixed deposit</Text>
+            <Text style={s.muted}>Available balance: {usd(balance)}</Text>
+            <Text style={{ color: colors.muted, fontSize: 15, lineHeight: 22, marginTop: 4 }}>
+              {"Lock USD for a fixed term of " + roi + "% ROI annually. Minimum $100 — principal and interest is paid after investment maturity."}
+            </Text>
+            <View style={{ transform: [{ translateY: 12 }], gap: 16, marginTop: 8 }}>
+              <View style={{ flexDirection: "row", gap: 8 }}>
+                {TERMS.map((item) => (
+                  <Pressable key={item.days} onPress={() => setTerm(item.days)} disabled={busy} style={{ flex: 1, paddingHorizontal: 8, paddingVertical: 12, borderRadius: 12, alignItems: "center", borderWidth: 1, borderColor: term === item.days ? colors.primary : colors.border, backgroundColor: term === item.days ? colors.accent : colors.surface }}>
+                    <Text style={{ color: term === item.days ? colors.primary : colors.text, fontSize: 18, fontWeight: "900", letterSpacing: -0.4 }}>{item.days}d</Text>
+                    <Text style={{ color: colors.muted, fontSize: 10, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.6 }}>{item.label}</Text>
+                  </Pressable>
+                ))}
+              </View>
+              <View style={{ gap: 6 }}>
+                <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+                  <Text style={{ color: colors.text, fontSize: 16, fontWeight: "600" }}>Amount (USD)</Text>
+                  <Pressable onPress={fillMaximum} disabled={busy}>
+                    <Text style={{ color: colors.primary, fontSize: 14, fontWeight: "700", textTransform: "uppercase" }}>USE MAX</Text>
+                  </Pressable>
+                </View>
+                <Field label="" value={amount} onChangeText={(text: string) => setAmount(text.replace(/[^0-9.]/g, ""))} keyboardType="decimal-pad" placeholder="100.00" editable={!busy} />
+                {validAmount ? (
+                  <View style={{ gap: 4 }}>
+                    <Text style={{ color: colors.muted, fontSize: 14 }}>Estimated interest: {usd(estimatedInterest)}</Text>
+                    <Text style={{ color: colors.muted, fontSize: 14 }}>Estimated maturity value: {usd(estimatedReturn)}</Text>
+                    <Text style={{ color: colors.muted, fontSize: 13 }}>Matures {new Date(Date.now() + term * 24 * 60 * 60 * 1000).toLocaleDateString()}</Text>
+                  </View>
+                ) : (
+                  <Text style={{ color: colors.muted, fontSize: 14 }}>Minimum $100 to start a deposit.</Text>
+                )}
+              </View>
+              <View style={{ transform: [{ translateY: 12 }] }}>
+                <Button title={busy ? "Processing..." : "Lock investment"} onPress={() => { setFormError(null); setAuthorizationOpen(true); }} disabled={busy || !validAmount || !biometricReady} />
+              </View>
+              <ErrorText>{formError}</ErrorText>
+            </View>
+          </Card>
+        </View>
+      ) : (
         <View style={{ gap: 20, paddingHorizontal: 4 }}>
           {activeInvestments.length > 0 && (
             <View style={{ gap: 12 }}>
@@ -215,9 +246,13 @@ function InvestmentCard({ investment, withdrawId, setWithdrawId, withdrawPin, se
               <PaymentAuthorizationModal visible={authorizationOpen} biometricEnabled={biometricEnabled} usePin={usePin} busy={busy} pin={withdrawPin} onPinChange={setWithdrawPin} onBiometric={onWithdraw} onConfirmPin={onWithdraw} onUsePin={() => setUsePin(true)} onBackToBiometrics={() => { setUsePin(false); setWithdrawPin(""); }} onClose={() => { setAuthorizationOpen(false); setUsePin(false); setWithdrawPin(""); setWithdrawId(null); }} error={error} title="Withdraw deposit" />
             </View>
           ) : (
-            <Pressable onPress={() => setWithdrawId(investment.id)} disabled={busy} style={{ borderWidth: 1, borderColor: colors.primary, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8 }}><Text style={{ color: colors.primary, fontSize: 13, fontWeight: "700" }}>Withdraw</Text></Pressable>
+            <Pressable onPress={() => setWithdrawId(investment.id)} disabled={busy} style={{ borderWidth: 1, borderColor: colors.primary, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8 }}>
+              <Text style={{ color: colors.primary, fontSize: 13, fontWeight: "700" }}>Withdraw</Text>
+            </Pressable>
           )
-        ) : <Text style={{ color: colors.muted, fontSize: 11, textTransform: "uppercase", letterSpacing: 0.4 }}>Locked until maturity</Text>}
+        ) : (
+          <Text style={{ color: colors.muted, fontSize: 11, textTransform: "uppercase", letterSpacing: 0.4 }}>Locked until maturity</Text>
+        )}
       </View>
     </View>
   );
