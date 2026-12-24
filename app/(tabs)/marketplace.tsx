@@ -142,7 +142,6 @@ function MediaStore() {
     <>
       <Card>
         <Text style={s.h2}>Buy Social Accounts (Logs)</Text>
-        <Text style={s.muted}>Instant delivery of aged and verified accounts with login credentials.</Text>
         <Select label="Select Account Package" options={options} value={pickedId} onChange={(v) => { setPickedId(v); setPin(""); setUsePin(false); }} placeholder="Search accounts (Twitter, Facebook, Instagram…)" loading={catalogue.loading} />
         <View style={{ backgroundColor: colors.accent, borderRadius: 12, padding: 12, minHeight: 88, gap: 5 }}>
           {selected ? <>
