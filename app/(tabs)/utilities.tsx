@@ -68,8 +68,10 @@ export default function Utilities() {
     const items = activeVars.data?.items ?? [];
     const flex = items.find((v) => !v.fixed);
     const fixed = items.filter((v) => v.fixed);
-    return flex ? [{ ...flex, name: "Enter an amount" }, ...fixed] : fixed;
-  }, [activeVars.data]);
+    if (!flex) return fixed;
+    const flexiblePlan = { ...flex, name: "Enter an amount" };
+    return activeTab === "airtime" ? [...fixed, flexiblePlan] : [flexiblePlan, ...fixed];
+  }, [activeVars.data, activeTab]);
   useEffect(() => { if (!variation && plans.length === 1) setVariation(plans[0].code); }, [plans, variation]);
 
   const selected = plans.find((v) => v.code === variation);
