@@ -183,7 +183,7 @@ export default function Transfer() {
       {tab === "bank" ? (
         <View style={{ gap: 14 }}>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-            {displayCurrencyOptions.map((r: AccountRate) => <Pressable key={r.code} onPress={() => { setBankCurrency(r.code); setAccountName(""); setBankCode(""); }} style={{ paddingVertical: 8, paddingHorizontal: 12, borderRadius: 9, borderWidth: 1, borderColor: bankCurrency === r.code ? colors.primary : colors.border, backgroundColor: bankCurrency === r.code ? colors.accent : "#fff" }}><Text style={{ color: colors.primary, fontWeight: "700" }}>{r.code}</Text></Pressable>)}
+            {displayCurrencyOptions.map((r: AccountRate) => <Pressable key={r.code} onPress={() => { setBankCurrency(r.code); setAccountName(""); setAccountNumber(""); setBankName(""); setBankCode(""); setBankSearch(""); setBankSearchOpen(false); setSwiftCode(""); setRoutingNumber(""); setVerifiedAccountName(""); }} style={{ paddingVertical: 8, paddingHorizontal: 12, borderRadius: 9, borderWidth: 1, borderColor: bankCurrency === r.code ? colors.primary : colors.border, backgroundColor: bankCurrency === r.code ? colors.accent : "#fff" }}><Text style={{ color: colors.primary, fontWeight: "700" }}>{r.code}</Text></Pressable>)}
           </View>
           {beneficiaries.data?.length ? <Card><Text style={s.label}>Saved accounts</Text><View style={{ gap: 8 }}>{beneficiaries.data.map((b) => <View key={b.id} style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: colors.border }}><Pressable onPress={() => chooseBeneficiary(b)} style={{ flex: 1, paddingVertical: 6, paddingHorizontal: 12, borderRadius: 9, backgroundColor: colors.accent }}><Text style={{ color: colors.primary, fontWeight: "600" }}>{b.label || b.account_name}</Text><Text style={{ color: colors.muted, fontSize: 12, marginTop: 2 }}>{b.bank_name} · {b.account_number} · {b.currency}</Text></Pressable><Pressable onPress={() => Alert.alert("Delete saved account?", b.label || b.account_name, [{ text: "Cancel", style: "cancel" }, { text: "Delete", style: "destructive", onPress: async () => { try { await nativeAction("beneficiaries.delete", { id: b.id }); beneficiaries.reload(); } catch (e) { setError(e instanceof Error ? e.message : String(e)); } } }])} style={{ paddingVertical: 9, paddingHorizontal: 12, borderRadius: 8, borderWidth: 1, borderColor: "#DC2626" }}><Text style={{ color: "#DC2626", fontWeight: "700", fontSize: 12 }}>DELETE</Text></Pressable></View>)}</View></Card> : null}
           <Field label={bankCurrency === "EUR" ? "Account number / IBAN" : "Account number"} value={accountNumber} onChangeText={(v) => setAccountNumber(bankCurrency === "EUR" ? v.replace(/[^a-zA-Z0-9]/g, "").slice(0, 34).toUpperCase() : v.replace(/\D/g, "").slice(0, bankCurrency === "NGN" ? 10 : 34))} keyboardType="default" autoCapitalize="characters" />
@@ -191,7 +191,7 @@ export default function Transfer() {
           {bankCurrency === "USD" ? <Field label="Routing number" value={routingNumber} onChangeText={setRoutingNumber} keyboardType="number-pad" /> : null}
           {["USD", "ZAR"].includes(bankCurrency) ? (
             <Field label="Bank Name" value={bankName} onChangeText={(value) => { setBankName(value); setBankCode(""); }} autoCapitalize="words" />
-          ) : country && banks.length > 0 ? (
+          ) : country && !["USD", "ZAR"].includes(bankCurrency) && (banksLoading || banks.length > 0) ? (
             <View style={{ gap: 8 }}>
               <Field label="Bank Name" value={bankSearch} onChangeText={(value) => { setBankSearch(value); setBankSearchOpen(value.trim().length > 0); setBankCode(""); setBankName(""); }} onFocus={() => { if (bankSearch.trim()) setBankSearchOpen(true); }} onPressIn={() => { if (bankSearch.trim()) setBankSearchOpen(true); }} />
               {banksLoading ? <Text style={s.muted}>Loading banks…</Text> : null}
@@ -208,7 +208,7 @@ export default function Transfer() {
                 </View>
               ) : null}
             </View>
-          ) : <Field label="Bank Name" value={bankName} onChangeText={(value) => { setBankName(value); setBankCode(""); }} autoCapitalize="words" />;
+          ) : <Field label="Bank Name" value={bankName} onChangeText={(value) => { setBankName(value); setBankCode(""); }} autoCapitalize="words" />
           {isNgn ? (
             <View style={{ gap: 6 }}>
               <Text style={s.label}>Verified account name</Text>
