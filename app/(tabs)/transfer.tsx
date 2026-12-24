@@ -193,16 +193,17 @@ export default function Transfer() {
             <Field label="Bank Name" value={bankName} onChangeText={(value) => { setBankName(value); setBankCode(""); }} autoCapitalize="words" />
           ) : country && banks.length > 0 ? (
             bankCurrency === "NGN" ? (
-              <View style={{ borderWidth: 1, borderColor: colors.border, borderRadius: 12, backgroundColor: "#fff", padding: 10, gap: 8 }}>
-                {banksLoading ? <Text style={s.label}>Loading banks…</Text> : null}
-                <Field label="Search bank" value={bankSearch} onChangeText={(value) => { setBankSearch(value); setBankSearchOpen(true); }} onFocus={() => setBankSearchOpen(true)} onPressIn={() => setBankSearchOpen(true)} />
+              <View style={{ gap: 8 }}>
+                <Field label="Bank Name" value={bankSearch} onChangeText={(value) => { setBankSearch(value); setBankSearchOpen(true); setBankCode(""); setBankName(""); }} onFocus={() => setBankSearchOpen(true)} onPressIn={() => setBankSearchOpen(true)} />
+                {banksLoading ? <Text style={s.muted}>Loading banks…</Text> : null}
                 {bankSearchOpen ? (
-                  <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-                    {banks.filter((b) => b.name.toLowerCase().includes(bankSearch.toLowerCase())).slice(0, 40).map((b) => (
-                      <Pressable key={b.code} onPress={() => { setBankCode(b.code); setBankName(b.name); setBankSearch(b.name); setBankSearchOpen(false); }} style={{ padding: 9, borderRadius: 9, borderWidth: 1, borderColor: bankCode === b.code ? colors.primary : colors.border, backgroundColor: bankCode === b.code ? colors.accent : "#fff" }}>
-                        <Text style={{ color: colors.text, fontSize: 12 }}>{b.name}</Text>
+                  <View style={{ borderWidth: 1, borderColor: colors.border, borderRadius: 10, backgroundColor: "#fff", overflow: "hidden" }}>
+                    {banks.filter((b) => b.name.toLowerCase().includes(bankSearch.toLowerCase())).slice(0, 40).map((b, index) => (
+                      <Pressable key={b.code} onPress={() => { setBankCode(b.code); setBankName(b.name); setBankSearch(b.name); setBankSearchOpen(false); }} style={{ paddingVertical: 13, paddingHorizontal: 12, borderBottomWidth: index === banks.filter((item) => item.name.toLowerCase().includes(bankSearch.toLowerCase())).slice(0, 40).length - 1 ? 0 : 1, borderBottomColor: colors.border, backgroundColor: bankCode === b.code ? colors.accent : "#fff" }}>
+                        <Text style={{ color: colors.text, fontSize: 14, fontWeight: bankCode === b.code ? "700" : "400" }}>{b.name}</Text>
                       </Pressable>
                     ))}
+                    {banks.filter((b) => b.name.toLowerCase().includes(bankSearch.toLowerCase())).length === 0 ? <Text style={{ color: colors.muted, padding: 12, fontSize: 13 }}>No bank found</Text> : null}
                   </View>
                 ) : null}
               </View>
