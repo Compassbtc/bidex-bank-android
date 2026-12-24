@@ -75,7 +75,7 @@ export default function Home() {
           <View style={{ backgroundColor: "#14532D", borderRadius: 12, paddingHorizontal: 20, paddingTop: 20, paddingBottom: 20, marginHorizontal: 1, transform: [{ translateY: -12 }] }}>
             <Text style={{ color: "#FFFFFF", fontFamily: "sans-serif", fontSize: 24, lineHeight: 24, fontWeight: "800", letterSpacing: 0.8 }}>USD BALANCE</Text>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 4, marginTop: 4, transform: [{ translateY: -2 }] }}>
-              <Text style={{ color: "#FFFFFF", fontFamily: "sans-serif", fontSize: 26, fontWeight: "800", fontVariant: ["tabular-nums"], letterSpacing: 0.8, flexShrink: 1, transform: [{ translateY: 4 }] }} numberOfLines={1}>
+              <Text style={{ color: "#FFFFFF", fontFamily: "sans-serif", fontSize: 30, fontWeight: "800", fontVariant: ["tabular-nums"], letterSpacing: 0.8, flexShrink: 1, transform: [{ translateY: 4 }] }} numberOfLines={1}>
                 {hidden ? "••••••" : "$" + displayUsd(p?.balance)}
               </Text>
               <Pressable
@@ -89,7 +89,7 @@ export default function Home() {
               </Pressable>
             </View>
             <View style={{ flexDirection: "row", alignItems: "center", marginTop: 12, transform: [{ translateY: -2 }] }}>
-              <Text style={{ color: "#FFFFFF", fontFamily: "sans-serif", fontSize: 26, fontWeight: "800", fontVariant: ["tabular-nums"], letterSpacing: 0.8 }} numberOfLines={1}>
+              <Text style={{ color: "#FFFFFF", fontFamily: "sans-serif", fontSize: 30, fontWeight: "800", fontVariant: ["tabular-nums"], letterSpacing: 0.8 }} numberOfLines={1}>
                 {hidden ? "••••••" : "$" + displayUsd(locked)}
               </Text>
               <Text style={{ fontSize: 24, lineHeight: 27, marginLeft: 0 }}>🔒</Text>
