@@ -130,8 +130,7 @@ export default function Invest() {
   if (loading && !data) return <Loading />;
 
   return (
-    <ScrollView contentContainerStyle={[s.screen, { transform: [{ translateY: 48 }] }]} refreshControl={<RefreshControl refreshing={loading} onRefresh={reload} />}>
-      <Text style={s.h1}>INVESTMENT</Text>
+    <ScrollView contentContainerStyle={s.screen} refreshControl={<RefreshControl refreshing={loading} onRefresh={reload} />}>
       <ErrorText>{error}</ErrorText>
 
       <View style={{ flexDirection: "row", borderRadius: 12, padding: 4, backgroundColor: "#E5E7EB", marginBottom: 16, transform: [{ translateY: -4 }] }}>
