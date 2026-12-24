@@ -146,7 +146,7 @@ export default function Utilities() {
       {(types.loading || activeOps.loading) && <Text style={s.muted}>Loading services…</Text>}
       <ErrorText>{types.error ?? activeOps.error ?? activeVars.error}</ErrorText>
       <Select label="Network / provider" loading={activeOps.loading} value={op} onChange={(v) => { setOp(v); setVariation(""); }} modalTopOffset={16} listTopOffset={48} options={(activeOps.data ?? []).map((o) => ({ value: o.id, label: o.name }))} />
-      <Select label="Plan" loading={activeVars.loading} value={variation} onChange={setVariation} modalTopOffset={activeTab === "airtime" ? 16 : 0}
+      <Select label="Plan" loading={activeVars.loading} value={variation} onChange={setVariation} modalTopOffset={activeTab === "airtime" ? 16 : 0} listTopOffset={activeTab === "airtime" ? 16 : 0}
         options={plans.map((p) => ({ value: p.code, label: p.name, hint: p.fixed ? usd(p.usd) : undefined }))} />
       {flexible && <Field label={isNg ? "Amount (NGN)" : "Amount (USD)"} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" />}
       <Field label={`Phone number${prefix ? ` (+${prefix})` : ""}`} value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
