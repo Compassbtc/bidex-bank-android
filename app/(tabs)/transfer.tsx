@@ -181,7 +181,7 @@ export default function Transfer() {
       </View>
 
       {tab === "bank" ? (
-        <View style={{ gap: 14, transform: [{ translateY: -12 }] }}>
+        <View style={{ gap: 14, transform: [{ translateY: -8 }] }}>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, transform: [{ translateY: -4 }] }}>
             {displayCurrencyOptions.map((r: AccountRate) => <Pressable key={r.code} onPress={() => { setBankCurrency(r.code); setAccountName(""); setAccountNumber(""); setBankName(""); setBankCode(""); setBankSearch(""); setBankSearchOpen(false); setSwiftCode(""); setRoutingNumber(""); setVerifiedAccountName(""); }} style={{ paddingVertical: 8, paddingHorizontal: 12, borderRadius: 9, borderWidth: 1, borderColor: bankCurrency === r.code ? colors.primary : colors.border, backgroundColor: bankCurrency === r.code ? colors.accent : "#fff" }}><Text style={{ color: colors.primary, fontWeight: "700" }}>{r.code}</Text></Pressable>)}
           </View>
@@ -230,7 +230,7 @@ export default function Transfer() {
           <Button title="Send to bank" onPress={() => { setError(null); setUsePin(false); setAuthorizationOpen(true); }} disabled={!biometricReady || !canSubmitBank} />
         </View>
       ) : (
-        <View style={{ gap: 14, transform: [{ translateY: -20 }] }}>
+        <View style={{ gap: 14, transform: [{ translateY: -16 }] }}>
           <Field label="Recipient email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" />
           <Field label="Amount (USD)" value={amount} onChangeText={(v) => setAmount(v.replace(/[^0-9.]/g, ""))} keyboardType="decimal-pad" />
           <Text style={s.muted}>Available USD balance: {availableBalance.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</Text>
