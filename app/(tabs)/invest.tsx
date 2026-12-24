@@ -122,7 +122,7 @@ export default function Invest() {
   return (
     <ScrollView contentContainerStyle={s.screen} refreshControl={<RefreshControl refreshing={loading} onRefresh={reload} />}>
       <ErrorText>{error}</ErrorText>
-      <View style={{ flexDirection: "row", borderRadius: 12, padding: 4, backgroundColor: "#E5E7EB", marginBottom: 16, transform: [{ translateY: -4 }] }}>
+      <View style={{ flexDirection: "row", borderRadius: 12, padding: 4, backgroundColor: "#E5E7EB", marginBottom: 16, transform: [{ translateY: -8 }] }}>
         <Pressable onPress={() => setTab("fixed")} style={{ flex: 1, minHeight: 40, alignItems: "center", justifyContent: "center", borderRadius: 9, backgroundColor: tab === "fixed" ? "#14532D" : "transparent" }}>
           <Text style={{ color: tab === "fixed" ? "#FFFFFF" : "#374151", fontSize: 14, fontWeight: "700" }}>FIXED DEPOSIT</Text>
         </Pressable>
@@ -131,7 +131,7 @@ export default function Invest() {
         </Pressable>
       </View>
 
-      <View style={{ transform: [{ translateY: tab === "fixed" ? 0 : 4 }] }}>
+      <View style={{ transform: [{ translateY: tab === "fixed" ? -4 : 0 }] }}>
       {tab === "fixed" ? (
         <View style={{ gap: 12 }}>
           <Card>
