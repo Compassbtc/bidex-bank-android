@@ -192,31 +192,23 @@ export default function Transfer() {
           {["USD", "ZAR"].includes(bankCurrency) ? (
             <Field label="Bank Name" value={bankName} onChangeText={(value) => { setBankName(value); setBankCode(""); }} autoCapitalize="words" />
           ) : country && banks.length > 0 ? (
-            bankCurrency === "NGN" ? (
-              <View style={{ gap: 8 }}>
-                <Field label="Bank Name" value={bankSearch} onChangeText={(value) => { setBankSearch(value); setBankSearchOpen(value.trim().length > 0); setBankCode(""); setBankName(""); }} onFocus={() => { if (bankSearch.trim()) setBankSearchOpen(true); }} onPressIn={() => { if (bankSearch.trim()) setBankSearchOpen(true); }} />
-                {banksLoading ? <Text style={s.muted}>Loading banks…</Text> : null}
-                {bankSearchOpen ? (
-                  <View style={{ borderWidth: 1, borderColor: colors.border, borderRadius: 10, backgroundColor: "#fff", overflow: "hidden" }}>
-                    <ScrollView keyboardShouldPersistTaps="handled" nestedScrollEnabled style={{ maxHeight: 240 }}>
-                      {banks.filter((b) => b.name.toLowerCase().includes(bankSearch.toLowerCase())).slice(0, 40).map((b, index, filtered) => (
-                        <Pressable key={b.code} onPress={() => { setBankCode(b.code); setBankName(b.name); setBankSearch(b.name); setBankSearchOpen(false); }} style={{ paddingVertical: 13, paddingHorizontal: 12, borderBottomWidth: index === filtered.length - 1 ? 0 : 1, borderBottomColor: colors.border, backgroundColor: bankCode === b.code ? colors.accent : "#fff" }}>
-                          <Text style={{ color: colors.text, fontSize: 14, fontWeight: bankCode === b.code ? "700" : "400" }}>{b.name}</Text>
-                        </Pressable>
-                      ))}
-                      {banks.filter((b) => b.name.toLowerCase().includes(bankSearch.toLowerCase())).length === 0 ? <Text style={{ color: colors.muted, padding: 12, fontSize: 13 }}>No bank found</Text> : null}
-                    </ScrollView>
-                  </View>
-                ) : null}
-              </View>
-            ) : (
-              <View style={{ gap: 8 }}>
-                <Text style={s.label}>Bank {banksLoading ? "· Loading…" : ""}</Text>
-                <Field label="Search bank" value={bankSearch} onChangeText={setBankSearch} />
-                <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{banks.filter((b) => b.name.toLowerCase().includes(bankSearch.toLowerCase())).slice(0, 40).map((b) => <Pressable key={b.code} onPress={() => { setBankCode(b.code); setBankName(b.name); setBankSearch(b.name); }} style={{ padding: 9, borderRadius: 9, borderWidth: 1, borderColor: bankCode === b.code ? colors.primary : colors.border, backgroundColor: bankCode === b.code ? colors.accent : "#fff" }}><Text style={{ color: colors.text, fontSize: 12 }}>{b.name}</Text></Pressable>)}</View>
-              </View>
-            )
-          ) : <Field label="Bank Name" value={bankName} onChangeText={setBankName} autoCapitalize="words" />}
+            <View style={{ gap: 8 }}>
+              <Field label="Bank Name" value={bankSearch} onChangeText={(value) => { setBankSearch(value); setBankSearchOpen(value.trim().length > 0); setBankCode(""); setBankName(""); }} onFocus={() => { if (bankSearch.trim()) setBankSearchOpen(true); }} onPressIn={() => { if (bankSearch.trim()) setBankSearchOpen(true); }} />
+              {banksLoading ? <Text style={s.muted}>Loading banks…</Text> : null}
+              {bankSearchOpen ? (
+                <View style={{ borderWidth: 1, borderColor: colors.border, borderRadius: 10, backgroundColor: "#fff", overflow: "hidden" }}>
+                  <ScrollView keyboardShouldPersistTaps="handled" nestedScrollEnabled style={{ maxHeight: 240 }}>
+                    {banks.filter((b) => b.name.toLowerCase().includes(bankSearch.toLowerCase())).slice(0, 40).map((b, index, filtered) => (
+                      <Pressable key={b.code} onPress={() => { setBankCode(b.code); setBankName(b.name); setBankSearch(b.name); setBankSearchOpen(false); }} style={{ paddingVertical: 13, paddingHorizontal: 12, borderBottomWidth: index === filtered.length - 1 ? 0 : 1, borderBottomColor: colors.border, backgroundColor: bankCode === b.code ? colors.accent : "#fff" }}>
+                        <Text style={{ color: colors.text, fontSize: 14, fontWeight: bankCode === b.code ? "700" : "400" }}>{b.name}</Text>
+                      </Pressable>
+                    ))}
+                    {banks.filter((b) => b.name.toLowerCase().includes(bankSearch.toLowerCase())).length === 0 ? <Text style={{ color: colors.muted, padding: 12, fontSize: 13 }}>No bank found</Text> : null}
+                  </ScrollView>
+                </View>
+              ) : null}
+            </View>
+          ) : <Field label="Bank Name" value={bankName} onChangeText={(value) => { setBankName(value); setBankCode(""); }} autoCapitalize="words" />;
           {isNgn ? (
             <View style={{ gap: 6 }}>
               <Text style={s.label}>Verified account name</Text>
