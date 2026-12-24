@@ -115,16 +115,16 @@ export default function Account() {
 
   return (
     <ScrollView contentContainerStyle={[s.screen, { transform: [{ translateY: -20 }] }]} >
-      <View style={{ flexDirection: "row", marginBottom: 16, borderRadius: 12, padding: 4, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }}>
+      <View style={{ flexDirection: "row", borderRadius: 12, padding: 4, backgroundColor: "#E5E7EB", marginBottom: 16 }}>
         {(["account", "rates"] as const).map((tab) => {
           const selected = activeTab === tab;
           return (
             <Pressable
               key={tab}
               onPress={() => setActiveTab(tab)}
-              style={{ flex: 1, minHeight: 42, alignItems: "center", justifyContent: "center", borderRadius: 9, backgroundColor: selected ? colors.primary : "transparent" }}
+              style={{ flex: 1, minHeight: 40, alignItems: "center", justifyContent: "center", borderRadius: 9, backgroundColor: selected ? "#14532D" : "transparent" }}
             >
-              <Text style={{ fontSize: 13, fontWeight: "800", letterSpacing: 0.5, color: selected ? "#FFFFFF" : colors.text }}>{tab.toUpperCase()}</Text>
+              <Text style={{ color: selected ? "#FFFFFF" : "#374151", fontSize: 14, fontWeight: "700" }}>{tab.toUpperCase()}</Text>
             </Pressable>
           );
         })}
