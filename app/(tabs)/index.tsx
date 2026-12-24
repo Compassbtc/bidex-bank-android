@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
 import { router, useFocusEffect } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { getDashboard } from "@/lib/api";
 import { useAsync } from "@/lib/useAsync";
-import { ErrorText, Loading, s } from "@/components/ui";
+import { ErrorText, s } from "@/components/ui";
 import { TxnRow } from "@/components/TxnRow";
 import { colors, usd } from "@/lib/theme";
 
@@ -26,18 +26,6 @@ export default function Home() {
   const [hidden, setHidden] = useState(false);
   const hasFocused = useRef(false);
 
-  // Warm the routes used by the six home service buttons as soon as Home opens.
-  // Their tab screens are also mounted eagerly in the tab layout so their
-  // initial data requests can run before the user taps a service.
-  useEffect(() => {
-    ACTIONS.forEach((action) => {
-      try {
-        router.prefetch(action.href);
-      } catch {
-        // The screen's eager mount remains the fallback if route prefetch fails.
-      }
-    });
-  }, []);
   useFocusEffect(useCallback(() => {
     // useAsync already loads the dashboard on mount. Skip a duplicate request
     // on the first focus, then refresh when returning to Home later.
@@ -45,7 +33,6 @@ export default function Home() {
     else hasFocused.current = true;
   }, [reload]));
 
-  if (loading && !data) return <Loading />;
   const p = data?.profile;
   const successfulTransactions = (data?.transactions ?? []).filter((transaction) => {
     const status = String(transaction.status ?? "").trim().toLowerCase();
@@ -76,7 +63,7 @@ export default function Home() {
             <Text style={{ color: "#FFFFFF", fontFamily: "sans-serif", fontSize: 23, lineHeight: 23, fontWeight: "800", letterSpacing: 0.8 }}>USD BALANCE</Text>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 4, marginTop: 4, transform: [{ translateY: -2 }] }}>
               <Text style={{ color: "#FFFFFF", fontFamily: "sans-serif", fontSize: 30, fontWeight: "900", fontVariant: ["tabular-nums"], letterSpacing: -0.6, flexShrink: 1, transform: [{ translateY: 4 }] }} numberOfLines={1}>
-                {hidden ? "••••••" : "$" + displayUsd(p?.balance)}
+                {loading && !data ? "—" : hidden ? "••••••" : "$" + displayUsd(p?.balance)}
               </Text>
               <Pressable
                 onPress={() => setHidden((value) => !value)}
@@ -90,7 +77,7 @@ export default function Home() {
             </View>
             <View style={{ flexDirection: "row", alignItems: "center", marginTop: 12, transform: [{ translateY: -2 }] }}>
               <Text style={{ color: "#FFFFFF", fontFamily: "sans-serif", fontSize: 30, fontWeight: "900", fontVariant: ["tabular-nums"], letterSpacing: -0.6 }} numberOfLines={1}>
-                {hidden ? "••••••" : "$" + displayUsd(locked)}
+                {loading && !data ? "—" : hidden ? "••••••" : "$" + displayUsd(locked)}
               </Text>
               <Text style={{ fontSize: 24, lineHeight: 27, marginLeft: 0 }}>🔒</Text>
             </View>
