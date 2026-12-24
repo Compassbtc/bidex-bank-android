@@ -2,8 +2,8 @@ import { Tabs } from "expo-router";
 import { Text, View } from "react-native";
 import { colors } from "@/lib/theme";
 
-const navIcon = (glyph: string) => ({ focused }: { focused: boolean }) => (
-  <Text style={{ color: colors.primary, fontSize: 20, fontWeight: focused ? "700" : "400", lineHeight: 23 }}>{glyph}</Text>
+const navIcon = (glyph: string, size = 20) => ({ focused }: { focused: boolean }) => (
+  <Text style={{ color: colors.primary, fontSize: size, fontWeight: focused ? "700" : "400", lineHeight: size + 3 }}>{glyph}</Text>
 );
 
 const accountIcon = ({ focused }: { focused: boolean }) => (
@@ -32,7 +32,7 @@ export default function TabsLayout() {
       }}
     >
       <Tabs.Screen name="index" options={{ title: "Home", headerShown: false, tabBarIcon: navIcon("⌂") }} />
-      <Tabs.Screen name="history" options={{ title: "History", tabBarIcon: navIcon("◷") }} />
+      <Tabs.Screen name="history" options={{ title: "History", tabBarIcon: navIcon("◷", 24) }} />
       <Tabs.Screen name="invest" options={{ href: null, headerShown: false, lazy: false }} />
       <Tabs.Screen name="deposit" options={{ href: null, title: "Deposit", lazy: false }} />
       <Tabs.Screen name="transfer" options={{ href: null, title: "Send money", lazy: false }} />
@@ -40,7 +40,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="utilities" options={{ href: null, title: "Airtime, data & bills", lazy: false }} />
       <Tabs.Screen name="betting" options={{ href: null, title: "Betting", lazy: false }} />
       <Tabs.Screen name="support" options={{ title: "Support", tabBarIcon: navIcon("@") }} />
-      <Tabs.Screen name="security" options={{ title: "Security", tabBarIcon: navIcon("⬡") }} />
+      <Tabs.Screen name="security" options={{ title: "Security", tabBarIcon: navIcon("⬡", 24) }} />
       <Tabs.Screen name="account" options={{ title: "Account", tabBarIcon: accountIcon, lazy: false }} />
     </Tabs>
   );
