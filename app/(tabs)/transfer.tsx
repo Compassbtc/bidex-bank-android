@@ -194,7 +194,6 @@ export default function Transfer() {
           ) : country && !["USD", "ZAR"].includes(bankCurrency) && (banksLoading || banks.length > 0) ? (
             <View style={{ gap: 8 }}>
               <Field label="Bank Name" value={bankSearch} onChangeText={(value) => { setBankSearch(value); setBankSearchOpen(value.trim().length > 0); setBankCode(""); setBankName(""); }} onFocus={() => { if (bankSearch.trim()) setBankSearchOpen(true); }} onPressIn={() => { if (bankSearch.trim()) setBankSearchOpen(true); }} />
-              {banksLoading ? <Text style={s.muted}>Loading banks…</Text> : null}
               {bankSearchOpen ? (
                 <View style={{ borderWidth: 1, borderColor: colors.border, borderRadius: 10, backgroundColor: "#fff", overflow: "hidden" }}>
                   <ScrollView keyboardShouldPersistTaps="handled" nestedScrollEnabled style={{ maxHeight: 240 }}>
