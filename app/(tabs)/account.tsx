@@ -165,9 +165,7 @@ export default function Account() {
           </Pressable>
 
           <View style={{ marginTop: 12, borderRadius: 16, borderWidth: 1, borderColor: colors.primary, backgroundColor: colors.primary, padding: 16, transform: [{ translateY: 28 }] }}>
-            <Button
-              title="SIGN OUT"
-              variant="primary"
+            <Pressable
               onPress={() => Alert.alert("Sign out?", "", [
                 { text: "Cancel", style: "cancel" },
                 { text: "SIGN OUT", style: "destructive", onPress: async () => {
@@ -175,7 +173,22 @@ export default function Account() {
                   router.replace("/(auth)/sign-in");
                 } },
               ])}
-            />
+              accessibilityRole="button"
+              style={({ pressed }) => ({
+                minHeight: 48,
+                alignItems: "center",
+                justifyContent: "center",
+                borderRadius: 7,
+                borderWidth: 1,
+                borderColor: "rgba(255,255,255,0.25)",
+                backgroundColor: "rgba(255,255,255,0.10)",
+                paddingHorizontal: 12,
+                paddingVertical: 9,
+                opacity: pressed ? 0.8 : 1,
+              })}
+            >
+              <Text style={{ color: "#FFFFFF", fontFamily: "sans-serif", fontSize: 20, fontWeight: "800", letterSpacing: 0.2 }}>SIGN OUT</Text>
+            </Pressable>
           </View>
         </View>
       )}
