@@ -270,12 +270,12 @@ export default function Deposit() {
       <View style={{ transform: [{ translateY: 20 }] }}>
         <Field label={isNgn ? "Amount (NGN)" : "Amount to receive (USD)"} value={value} onChangeText={setValue} keyboardType="decimal-pad" />
       </View>
-      {valid && <View style={{ transform: [{ translateY: 24 }] }}><Card style={{ borderWidth: 1, borderColor: colors.border, gap: 12 }}>
+      <View style={{ transform: [{ translateY: 24 }] }}><Card style={{ borderWidth: 1, borderColor: colors.border, gap: 12 }}>
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}><Text style={[s.muted, { flex: 1, flexShrink: 1 }]}>You receive</Text><Text style={[s.label, { flexShrink: 0, textAlign: "right", fontSize: 16 }]}>{usd(quote.creditUsd)}</Text></View>
         {quote.fee > 0 && <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}><Text style={[s.muted, { flex: 1, flexShrink: 1 }]}>Fee</Text><Text style={[s.label, { flexShrink: 0, textAlign: "right" }]}>{usd(quote.fee)}</Text></View>}
         <View style={{ height: 1, backgroundColor: colors.border }} />
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}><Text style={[s.label, { flex: 1, flexShrink: 1 }]}>You pay</Text><Text style={[s.label, { flexShrink: 0, textAlign: "right", fontSize: 16 }]}>{selected?.symbol ?? ""}{quote.pay.toLocaleString("en-US", { maximumFractionDigits: 2 })} {selected?.code}</Text></View>
-      </Card></View>}
+      </Card></View>
       <ErrorText>{formError}</ErrorText>
       <View style={{ transform: [{ translateY: 60 }] }}>
         <Button title="Continue to payment" onPress={start} loading={busy} disabled={!valid || !selected} />
