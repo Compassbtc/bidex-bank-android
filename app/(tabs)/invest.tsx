@@ -168,6 +168,7 @@ export default function Invest() {
                 <Button title={busy ? "Processing..." : "Lock investment"} onPress={() => { setFormError(null); setAuthorizationOpen(true); }} disabled={busy || !validAmount || !biometricReady} />
               </View>
               <ErrorText>{formError}</ErrorText>
+              <View style={{ height: 32 }} />
             </View>
           </Card>
         </View>
