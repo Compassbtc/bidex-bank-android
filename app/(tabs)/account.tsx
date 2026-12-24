@@ -130,7 +130,10 @@ export default function Account() {
         })}
       </View>
 
-      {activeTab === "rates" ? <RatesTab /> : (
+      <View style={{ display: activeTab === "rates" ? "flex" : "none" }}>
+        <RatesTab />
+      </View>
+      <View style={{ display: activeTab === "account" ? "flex" : "none" }}>
         <View style={{ gap: 16 }}>
           <View style={{ marginHorizontal: 0, borderRadius: 12, backgroundColor: colors.primary, padding: 24, overflow: "hidden" }}>
             <Text style={{ color: "rgba(255,255,255,0.8)", fontSize: 19, fontWeight: "800", marginBottom: 8 }}>Account Holder</Text>
@@ -191,7 +194,7 @@ export default function Account() {
             </Pressable>
           </View>
         </View>
-      )}
+      </View>
     </ScrollView>
   );
 }
