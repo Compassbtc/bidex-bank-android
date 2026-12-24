@@ -143,53 +143,32 @@ export default function Invest() {
       </View>
 
       {tab === "fixed" ? (
-        <View>
-          <Card>
-          <Text style={s.h2}>Start a fixed deposit</Text>
-          <Text style={s.muted}>Available balance: {usd(balance)}</Text>
-          <View style={{ transform: [{ translateY: 12 }] }}>
-          <View style={{ flexDirection: "row", gap: 8 }}>
-            {TERMS.map((item) => (
-              <Pressable key={item.days} onPress={() => setTerm(item.days)} style={{ flex: 1, paddingVertical: 12, borderRadius: 12, alignItems: "center", borderWidth: 1, borderColor: term === item.days ? colors.primary : colors.border, backgroundColor: term === item.days ? colors.primary : "transparent" }}>
-                <Text style={{ color: term === item.days ? "#fff" : colors.text, fontWeight: "700" }}>{item.days}d</Text>
-                <Text style={{ color: term === item.days ? "#fff" : colors.muted, fontSize: 11 }}>{item.label}</Text>
-              </Pressable>
-            ))}
-          </View>
-          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-            <Text style={s.label}>Amount (USD)</Text>
-            <Pressable onPress={fillMaximum}><Text style={{ color: colors.primary, fontWeight: "700" }}>USE MAX</Text></Pressable>
-          </View>
-          <Field label="" value={amount} onChangeText={(text: string) => setAmount(text.replace(/[^0-9.]/g, ""))} keyboardType="decimal-pad" />
-          {validAmount ? (
-            <View style={{ padding: 12, borderRadius: 12, backgroundColor: colors.accent, gap: 4 }}>
-              <Text style={s.muted}>Estimated interest</Text>
-              <Text style={s.h2}>{usd(estimatedReturn - value)}</Text>
-              <Text style={s.muted}>Estimated maturity value: {usd(estimatedReturn)}</Text>
+        <View style={{ gap: 20, paddingHorizontal: 4 }}>
+          {activeInvestments.length > 0 && (
+            <View style={{ gap: 12 }}>
+              <Text style={[s.h2, { fontSize: 18, fontWeight: "800" }]}>Active deposits</Text>
+              {activeInvestments.map((investment) => (
+                <InvestmentCard key={investment.id} investment={investment} withdrawId={withdrawId} setWithdrawId={setWithdrawId} withdrawPin={withdrawPin} setWithdrawPin={setWithdrawPin} busy={busy} biometricEnabled={biometricEnabled} usePin={withdrawUsePin} setUsePin={setWithdrawUsePin} onWithdraw={() => withdraw(investment)} error={formError} />
+              ))}
             </View>
-          ) : <Text style={s.muted}>Minimum investment: $100.</Text>}
-          <ErrorText>{formError}</ErrorText>
-          <View style={{ transform: [{ translateY: 24 }] }}>
-            <Button title={busy ? "Processing..." : "Lock investment"} onPress={() => { setFormError(null); setAuthorizationOpen(true); }} disabled={busy || !validAmount || !biometricReady} />
-          </View>
-          </View>
-          </Card>
-        </View>
-      ) : (
-        <View style={{ gap: 12 }}>
-          <Text style={s.h2}>Active deposits</Text>
-          {activeInvestments.length === 0 ? <Text style={s.muted}>You have no active fixed deposits.</Text> : activeInvestments.map((investment) => (
-            <InvestmentCard key={investment.id} investment={investment} withdrawId={withdrawId} setWithdrawId={setWithdrawId} withdrawPin={withdrawPin} setWithdrawPin={setWithdrawPin} busy={busy} biometricEnabled={biometricEnabled} usePin={withdrawUsePin} setUsePin={setWithdrawUsePin} onWithdraw={() => withdraw(investment)} error={formError} />
-          ))}
-          <Text style={s.h2}>Completed</Text>
-          {completedInvestments.length === 0 ? <Text style={s.muted}>No completed deposits yet.</Text> : completedInvestments.map((investment) => (
-            <Card key={investment.id}>
-              <View style={s.row}><Text style={s.h2}>{usd(investment.amount)}</Text><Text style={s.muted}>{investment.status}</Text></View>
-              <Text style={s.muted}>{investment.term_days}-day fixed deposit · {Number(investment.apy)}% APY</Text>
-              <Text style={s.muted}>Matured {new Date(investment.maturity_at).toLocaleDateString()}</Text>
-              <Text style={s.h2}>Paid value: {usd(investment.total_return)}</Text>
-            </Card>
-          ))}
+          )}
+          {completedInvestments.length > 0 && (
+            <View style={{ gap: 12 }}>
+              <Text style={[s.h2, { fontSize: 18, fontWeight: "800" }]}>Completed</Text>
+              <View style={{ borderRadius: 16, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, overflow: "hidden" }}>
+                {completedInvestments.map((investment, index) => (
+                  <View key={investment.id} style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: index === completedInvestments.length - 1 ? 0 : 1, borderBottomColor: colors.border }}>
+                    <View style={{ flex: 1, gap: 4 }}>
+                      <Text style={{ color: colors.text, fontSize: 14, fontWeight: "700" }}>{investment.term_days}-day fixed deposit</Text>
+                      <Text style={{ color: colors.muted, fontSize: 12 }}>Matured {new Date(investment.maturity_at).toLocaleDateString()} · {investment.status}</Text>
+                    </View>
+                    <Text style={{ color: colors.text, fontSize: 14, fontWeight: "700", fontVariant: ["tabular-nums"] }}>{usd(investment.total_return)}</Text>
+                  </View>
+                ))}
+              </View>
+            </View>
+          )}
+          {activeInvestments.length === 0 && completedInvestments.length === 0 && <Text style={s.muted}>You have no active or completed fixed deposits.</Text>}
           <ErrorText>{formError}</ErrorText>
         </View>
       )}
@@ -215,20 +194,31 @@ function InvestmentCard({ investment, withdrawId, setWithdrawId, withdrawPin, se
   const matured = new Date(investment.maturity_at).getTime() <= Date.now();
   const selected = withdrawId === investment.id;
   return (
-    <Card>
-      <View style={s.row}><Text style={s.h2}>{usd(investment.amount)}</Text><Text style={s.muted}>{investment.status}</Text></View>
-      <Text style={s.muted}>{investment.term_days}-day fixed deposit · {Number(investment.apy)}% APY</Text>
-      <Text style={s.muted}>Maturity date: {new Date(investment.maturity_at).toLocaleDateString()}</Text>
-      <Text style={s.muted}>Maturity value: {usd(investment.total_return)}</Text>
-      {matured ? (
-        selected ? (
-          <View style={{ gap: 8 }}>
-            <Button title="Confirm withdrawal" onPress={() => setAuthorizationOpen(true)} loading={busy} disabled={busy} />
-            <PaymentAuthorizationModal visible={authorizationOpen} biometricEnabled={biometricEnabled} usePin={usePin} busy={busy} pin={withdrawPin} onPinChange={setWithdrawPin} onBiometric={onWithdraw} onConfirmPin={onWithdraw} onUsePin={() => setUsePin(true)} onBackToBiometrics={() => { setUsePin(false); setWithdrawPin(""); }} onClose={() => { setAuthorizationOpen(false); setUsePin(false); setWithdrawPin(""); setWithdrawId(null); }} error={error} title="Authorize withdrawal" />
-            <Button title="Cancel" variant="outline" onPress={() => { setWithdrawId(null); setWithdrawPin(""); setUsePin(false); }} disabled={busy} />
-          </View>
-        ) : <Button title="Withdraw to USD balance" onPress={() => setWithdrawId(investment.id)} />
-      ) : <Text style={s.muted}>Locked until maturity.</Text>}
-    </Card>
+    <View style={{ borderRadius: 16, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, padding: 16, gap: 12 }}>
+      <View style={{ flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: 8 }}>
+        <View style={{ flex: 1, gap: 4 }}>
+          <Text style={{ color: colors.text, fontSize: 14, fontWeight: "800" }}>{investment.term_days}-day fixed deposit</Text>
+          <Text style={{ color: colors.muted, fontSize: 13 }}>Matures {new Date(investment.maturity_at).toLocaleDateString()}</Text>
+        </View>
+        <View style={{ alignItems: "flex-end", gap: 3 }}>
+          <Text style={{ color: colors.muted, fontSize: 11, textTransform: "uppercase", letterSpacing: 0.5 }}>Maturity value</Text>
+          <Text style={{ color: colors.primary, fontSize: 14, fontWeight: "800", fontVariant: ["tabular-nums"] }}>{usd(investment.total_return)}</Text>
+        </View>
+      </View>
+      <View style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 12, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+        <Text style={{ color: colors.muted, fontSize: 12, flex: 1 }}>{usd(investment.amount)} locked · {Number(investment.apy)}% APY</Text>
+        {matured ? (
+          selected ? (
+            <View style={{ flex: 1, gap: 8 }}>
+              <Button title="Confirm withdrawal" onPress={() => setAuthorizationOpen(true)} loading={busy} disabled={busy} />
+              <Button title="Cancel" variant="outline" onPress={() => { setWithdrawId(null); setWithdrawPin(""); setUsePin(false); }} disabled={busy} />
+              <PaymentAuthorizationModal visible={authorizationOpen} biometricEnabled={biometricEnabled} usePin={usePin} busy={busy} pin={withdrawPin} onPinChange={setWithdrawPin} onBiometric={onWithdraw} onConfirmPin={onWithdraw} onUsePin={() => setUsePin(true)} onBackToBiometrics={() => { setUsePin(false); setWithdrawPin(""); }} onClose={() => { setAuthorizationOpen(false); setUsePin(false); setWithdrawPin(""); setWithdrawId(null); }} error={error} title="Withdraw deposit" />
+            </View>
+          ) : (
+            <Pressable onPress={() => setWithdrawId(investment.id)} disabled={busy} style={{ borderWidth: 1, borderColor: colors.primary, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8 }}><Text style={{ color: colors.primary, fontSize: 13, fontWeight: "700" }}>Withdraw</Text></Pressable>
+          )
+        ) : <Text style={{ color: colors.muted, fontSize: 11, textTransform: "uppercase", letterSpacing: 0.4 }}>Locked until maturity</Text>}
+      </View>
+    </View>
   );
 }
