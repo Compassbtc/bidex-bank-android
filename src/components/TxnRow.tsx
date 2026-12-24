@@ -77,19 +77,36 @@ export function TxnRow({ t }: { t: Txn }) {
         accessibilityLabel={`View receipt for ${title}`}
         style={({ pressed }) => ({
           flexDirection: "row",
-          justifyContent: "space-between",
           alignItems: "center",
+          gap: 12,
           paddingVertical: 12,
           borderBottomWidth: 1,
           borderBottomColor: colors.border,
           opacity: pressed ? 0.72 : 1,
         })}
       >
-        <View style={{ flex: 1, paddingRight: 12 }}>
-          <Text style={{ color: colors.text, fontWeight: "500" }} numberOfLines={1}>{title}</Text>
-          <Text style={{ color: colors.muted, fontSize: 12 }}>{date} · {t.status}</Text>
+        <View style={{
+          width: 40,
+          height: 40,
+          flexShrink: 0,
+          borderRadius: 9,
+          alignItems: "center",
+          justifyContent: "center",
+          backgroundColor: credit ? "#DCFCE7" : colors.primary,
+        }}>
+          <Text style={{ color: credit ? "#14532D" : "#FFFFFF", fontSize: 18, fontWeight: "800" }}>
+            {credit ? "+" : "−"}
+          </Text>
         </View>
-        <Text style={{ fontWeight: "600", color: credit ? colors.success : colors.text }}>{amount}</Text>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={{ color: colors.text, fontSize: 14, fontWeight: "600" }} numberOfLines={1}>{title}</Text>
+          <Text style={{ color: colors.muted, fontSize: 12 }} numberOfLines={1}>
+            {String(t.status).toLowerCase() === "pending" ? "Pending · " : ""}
+            {String(t.status).toLowerCase() === "cancelled" ? "Cancelled · " : ""}
+            {date}
+          </Text>
+        </View>
+        <Text style={{ color: credit ? colors.success : colors.text, fontSize: 14, fontWeight: "600", fontVariant: ["tabular-nums"] }}>{amount}</Text>
       </Pressable>
 
       <Modal visible={open} animationType="slide" transparent onRequestClose={() => setOpen(false)}>
