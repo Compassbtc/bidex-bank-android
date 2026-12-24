@@ -130,6 +130,7 @@ export default function Account() {
         })}
       </View>
 
+      <View style={{ transform: [{ translateY: -8 }] }}>
       <View style={{ display: activeTab === "rates" ? "flex" : "none" }}>
         <RatesTab />
       </View>
@@ -194,6 +195,7 @@ export default function Account() {
             </Pressable>
           </View>
         </View>
+      </View>
       </View>
     </ScrollView>
   );
