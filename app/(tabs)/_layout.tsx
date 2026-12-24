@@ -32,7 +32,7 @@ export default function TabsLayout() {
       }}
     >
       <Tabs.Screen name="index" options={{ title: "Home", headerShown: false, tabBarIcon: navIcon("⌂") }} />
-      <Tabs.Screen name="history" options={{ title: "History", tabBarIcon: navIcon("◷") }} />
+      <Tabs.Screen name="history" options={{ title: "History", tabBarIcon: navIcon("◷", 24) }} />
       <Tabs.Screen name="invest" options={{ href: null, headerShown: false, lazy: false }} />
       <Tabs.Screen name="deposit" options={{ href: null, title: "Deposit", lazy: false }} />
       <Tabs.Screen name="transfer" options={{ href: null, title: "Send money", lazy: false }} />
