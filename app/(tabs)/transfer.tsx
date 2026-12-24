@@ -194,7 +194,7 @@ export default function Transfer() {
           ) : country && banks.length > 0 ? (
             bankCurrency === "NGN" ? (
               <View style={{ gap: 8 }}>
-                <Field label="Bank Name" value={bankSearch} onChangeText={(value) => { setBankSearch(value); setBankSearchOpen(true); setBankCode(""); setBankName(""); }} onFocus={() => setBankSearchOpen(true)} onPressIn={() => setBankSearchOpen(true)} />
+                <Field label="Bank Name" value={bankSearch} onChangeText={(value) => { setBankSearch(value); setBankSearchOpen(value.trim().length > 0); setBankCode(""); setBankName(""); }} onFocus={() => { if (bankSearch.trim()) setBankSearchOpen(true); }} onPressIn={() => { if (bankSearch.trim()) setBankSearchOpen(true); }} />
                 {banksLoading ? <Text style={s.muted}>Loading banks…</Text> : null}
                 {bankSearchOpen ? (
                   <View style={{ borderWidth: 1, borderColor: colors.border, borderRadius: 10, backgroundColor: "#fff", overflow: "hidden" }}>
