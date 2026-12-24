@@ -25,7 +25,7 @@ export function Chips({ options, value, onChange }: { options: Option[]; value: 
 }
 
 /** Tappable field that opens a searchable list, for long lists (banks, plans, services). */
-export function Select({ label, options, value, onChange, placeholder = "Choose…", loading, modalTopOffset = 0 }: { label: string; options: Option[]; value: string; onChange: (v: string) => void; placeholder?: string; loading?: boolean; modalTopOffset?: number }) {
+export function Select({ label, options, value, onChange, placeholder = "Choose…", loading, modalTopOffset = 0, listTopOffset = 0 }: { label: string; options: Option[]; value: string; onChange: (v: string) => void; placeholder?: string; loading?: boolean; modalTopOffset?: number; listTopOffset?: number }) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const current = options.find((o) => o.value === value);
@@ -49,6 +49,7 @@ export function Select({ label, options, value, onChange, placeholder = "Choose�
           </View>
           {options.length > 8 && <TextInput placeholder="Search" value={q} onChangeText={setQ} style={s.input} placeholderTextColor={colors.muted} />}
           <FlatList
+            contentContainerStyle={{ paddingTop: listTopOffset }}
             data={list}
             keyExtractor={(o) => o.value}
             keyboardShouldPersistTaps="handled"
