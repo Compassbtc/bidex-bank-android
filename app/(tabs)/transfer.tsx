@@ -191,7 +191,7 @@ export default function Transfer() {
           {country && banks.length > 0 ? (
             ["USD", "NGN", "ZAR"].includes(bankCurrency) ? (
               <View style={{ borderWidth: 1, borderColor: colors.border, borderRadius: 12, backgroundColor: "#fff", padding: 10, gap: 8 }}>
-                <Text style={s.label}>Search bank {banksLoading ? "· Loading…" : ""}</Text>
+                <Text style={s.label}>{banksLoading ? "Loading banks…" : ""}</Text>
                 <Field label="Search bank" value={bankSearch} onChangeText={setBankSearch} />
                 <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
                   {banks.filter((b) => b.name.toLowerCase().includes(bankSearch.toLowerCase())).slice(0, 40).map((b) => (
