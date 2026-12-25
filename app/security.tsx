@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
+import * as LocalAuthentication from "expo-local-authentication";
 import { Alert, Pressable, ScrollView, Switch, Text, View } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { supabase } from "@/lib/supabase";
 import { Button, Card, ErrorText, Field, s } from "@/components/ui";
 import { nativeBiometricStatus, registerNativePaymentDevice, revokeNativePaymentDevice, deleteNativePaymentKey } from "@/lib/native-payment";
 import { setLockEnabled } from "@/lib/biometric";
+import PaymentAuthorizationModal from "@/components/PaymentAuthorizationModal";
 
 export default function Security() {
   return (
@@ -115,22 +117,70 @@ function FingerprintSetting() {
 }
 
 
+
+function useSecurityBiometrics() {
+  const [enabled, setEnabled] = useState(false);
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      const { data } = await supabase.auth.getUser();
+      if (!data.user) return;
+      const result = await supabase.from("profiles").select("biometrics_enabled").eq("id", data.user.id).maybeSingle();
+      if (active) setEnabled(result.data?.biometrics_enabled === true);
+    })().catch(() => undefined);
+    return () => { active = false; };
+  }, []);
+  return enabled;
+}
+
+async function verifySecurityPin(pin: string) {
+  const { data, error } = await supabase.rpc("verify_pin", { _pin: pin });
+  if (error || data !== true) throw new Error("That Transaction PIN is incorrect.");
+}
+
+async function verifySecurityBiometrics() {
+  const [hardware, enrolled] = await Promise.all([LocalAuthentication.hasHardwareAsync(), LocalAuthentication.isEnrolledAsync()]);
+  if (!hardware || !enrolled) throw new Error("Set up fingerprint or face unlock on your phone first.");
+  const result = await LocalAuthentication.authenticateAsync({
+    promptMessage: "Confirm your identity for this security change",
+    cancelLabel: "Cancel",
+    disableDeviceFallback: true,
+    biometricsSecurityLevel: "strong",
+  });
+  if (!result.success) throw new Error("Biometric verification was cancelled.");
+}
+
 function ChangeEmail() {
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [currentEmail, setCurrentEmail] = useState("");
+  const biometricEnabled = useSecurityBiometrics();
+  const [authorizationOpen, setAuthorizationOpen] = useState(false);
+  const [authorizationBusy, setAuthorizationBusy] = useState(false);
+  const [authorizationPin, setAuthorizationPin] = useState("");
+  const [usePin, setUsePin] = useState(false);
+  const [authorizationError, setAuthorizationError] = useState<string | null>(null);
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => setCurrentEmail(data.user?.email ?? ""));
   }, []);
 
   async function save() {
-    setBusy(true); setError(null);
+    const next = email.trim().toLowerCase();
+    setError(null);
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(next)) { setError("Enter a valid email address."); return; }
+    if (next === currentEmail.toLowerCase()) { setError("That is already your email."); return; }
+    setAuthorizationError(null);
+    setAuthorizationPin("");
+    setUsePin(false);
+    setAuthorizationOpen(true);
+  }
+
+  async function performUpdate() {
+    setBusy(true);
     try {
       const next = email.trim().toLowerCase();
-      if (!/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(next)) throw new Error("Enter a valid email address.");
-      if (next === currentEmail.toLowerCase()) throw new Error("That is already your email.");
       const { data: taken, error: takenError } = await supabase.rpc("email_taken", { _email: next });
       if (takenError) throw takenError;
       if (taken) throw new Error("That email is already in use.");
@@ -140,24 +190,45 @@ function ChangeEmail() {
       if (authError) throw authError;
       const { error: profileError } = await supabase.from("profiles").update({ email: next }).eq("id", userData.user.id);
       if (profileError) throw profileError;
-      setCurrentEmail(next); setEmail("");
+      setCurrentEmail(next);
+      setEmail("");
+      setAuthorizationOpen(false);
       Alert.alert("Email updated", "Check your inbox if email confirmation is required.");
-    } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
-    finally { setBusy(false); }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+      setAuthorizationError(e instanceof Error ? e.message : String(e));
+    } finally { setBusy(false); }
+  }
+
+  async function withBiometrics() {
+    setAuthorizationBusy(true); setAuthorizationError(null);
+    try { await verifySecurityBiometrics(); await performUpdate(); }
+    catch (e) { setAuthorizationError(e instanceof Error ? e.message : String(e)); }
+    finally { setAuthorizationBusy(false); }
+  }
+
+  async function withPin() {
+    setAuthorizationBusy(true); setAuthorizationError(null);
+    try { await verifySecurityPin(authorizationPin); await performUpdate(); }
+    catch (e) { setAuthorizationError(e instanceof Error ? e.message : String(e)); }
+    finally { setAuthorizationBusy(false); }
   }
 
   return (
-    <Card>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 8 }}>
-        <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: "#EAF3EC", alignItems: "center", justifyContent: "center" }}><Text style={{ color: "#14532D", fontSize: 20 }}>@</Text></View>
-        <View style={{ flex: 1, gap: 2 }}><Text style={s.h2}>Change email</Text></View>
-      </View>
-      <Text style={s.label}>Current email</Text>
-      <Text style={{ color: "#64748B", paddingVertical: 10 }}>{currentEmail || "Loading..."}</Text>
-      <Field label="New email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" />
-      <ErrorText>{error}</ErrorText>
-      <Button title="Update email" onPress={save} loading={busy} disabled={!email.trim()} />
-    </Card>
+    <>
+      <Card>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 8 }}>
+          <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: "#EAF3EC", alignItems: "center", justifyContent: "center" }}><Text style={{ color: "#14532D", fontSize: 20 }}>@</Text></View>
+          <View style={{ flex: 1, gap: 2 }}><Text style={s.h2}>Change email</Text></View>
+        </View>
+        <Text style={s.label}>Current email</Text>
+        <Text style={{ color: "#64748B", paddingVertical: 10 }}>{currentEmail || "Loading..."}</Text>
+        <Field label="New email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" />
+        <ErrorText>{error}</ErrorText>
+        <Button title="Update email" onPress={save} loading={busy} disabled={!email.trim()} />
+      </Card>
+      <PaymentAuthorizationModal visible={authorizationOpen} biometricEnabled={biometricEnabled} usePin={usePin} busy={authorizationBusy || busy} pin={authorizationPin} onPinChange={setAuthorizationPin} onBiometric={withBiometrics} onConfirmPin={withPin} onUsePin={() => setUsePin(true)} onBackToBiometrics={() => setUsePin(false)} onClose={() => { if (!authorizationBusy && !busy) setAuthorizationOpen(false); }} error={authorizationError} title="Confirm security change" />
+    </>
   );
 }
 
@@ -165,31 +236,63 @@ function ChangePassword() {
   const [pw, setPw] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
+  const biometricEnabled = useSecurityBiometrics();
+  const [authorizationOpen, setAuthorizationOpen] = useState(false);
+  const [authorizationBusy, setAuthorizationBusy] = useState(false);
+  const [authorizationPin, setAuthorizationPin] = useState("");
+  const [usePin, setUsePin] = useState(false);
+  const [authorizationError, setAuthorizationError] = useState<string | null>(null);
+
   async function save() {
-    setBusy(true);
-    const { error } = await supabase.auth.updateUser({ password: pw });
-    setBusy(false);
-    if (error) return Alert.alert("Couldn't change password", error.message);
-    setPw(""); Alert.alert("Password changed");
+    setAuthorizationError(null);
+    setAuthorizationPin("");
+    setUsePin(false);
+    setAuthorizationOpen(true);
   }
+
+  async function performUpdate() {
+    setBusy(true);
+    try {
+      const { error } = await supabase.auth.updateUser({ password: pw });
+      if (error) throw error;
+      setPw("");
+      setAuthorizationOpen(false);
+      Alert.alert("Password changed");
+    } catch (e) {
+      setAuthorizationError(e instanceof Error ? e.message : String(e));
+    } finally { setBusy(false); }
+  }
+
+  async function withBiometrics() {
+    setAuthorizationBusy(true); setAuthorizationError(null);
+    try { await verifySecurityBiometrics(); await performUpdate(); }
+    catch (e) { setAuthorizationError(e instanceof Error ? e.message : String(e)); }
+    finally { setAuthorizationBusy(false); }
+  }
+
+  async function withPin() {
+    setAuthorizationBusy(true); setAuthorizationError(null);
+    try { await verifySecurityPin(authorizationPin); await performUpdate(); }
+    catch (e) { setAuthorizationError(e instanceof Error ? e.message : String(e)); }
+    finally { setAuthorizationBusy(false); }
+  }
+
   return (
-    <Card>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 8 }}>
-        <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: "#EAF3EC", alignItems: "center", justifyContent: "center" }}><Text style={{ color: "#14532D", fontSize: 20 }}>▣</Text></View>
-        <View style={{ flex: 1, gap: 2 }}><Text style={s.h2}>Change password</Text></View>
-      </View>
-      <View style={{ position: "relative", justifyContent: "center" }}>
-        <Field label="New password" value={pw} onChangeText={setPw} secureTextEntry={!showPassword} autoComplete="new-password" />
-        <Pressable
-          onPress={() => setShowPassword((visible) => !visible)}
-          accessibilityRole="button"
-          accessibilityLabel={showPassword ? "Hide password" : "Show password"}
-          style={{ position: "absolute", right: 14, top: 35, padding: 8 }}
-        >
-          <MaterialCommunityIcons name={showPassword ? "eye" : "eye-off"} size={23} color="#4B4B4B" />
-        </Pressable>
-      </View>
-      <Button title="Update password" onPress={save} loading={busy} disabled={pw.length < 6} />
-    </Card>
+    <>
+      <Card>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 8 }}>
+          <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: "#EAF3EC", alignItems: "center", justifyContent: "center" }}><Text style={{ color: "#14532D", fontSize: 20 }}>▣</Text></View>
+          <View style={{ flex: 1, gap: 2 }}><Text style={s.h2}>Change password</Text></View>
+        </View>
+        <View style={{ position: "relative", justifyContent: "center" }}>
+          <Field label="New password" value={pw} onChangeText={setPw} secureTextEntry={!showPassword} autoComplete="new-password" />
+          <Pressable onPress={() => setShowPassword((visible) => !visible)} accessibilityRole="button" accessibilityLabel={showPassword ? "Hide password" : "Show password"} style={{ position: "absolute", right: 14, top: 35, padding: 8 }}>
+            <MaterialCommunityIcons name={showPassword ? "eye" : "eye-off"} size={23} color="#4B4B4B" />
+          </Pressable>
+        </View>
+        <Button title="Update password" onPress={save} loading={busy} disabled={pw.length < 6} />
+      </Card>
+      <PaymentAuthorizationModal visible={authorizationOpen} biometricEnabled={biometricEnabled} usePin={usePin} busy={authorizationBusy || busy} pin={authorizationPin} onPinChange={setAuthorizationPin} onBiometric={withBiometrics} onConfirmPin={withPin} onUsePin={() => setUsePin(true)} onBackToBiometrics={() => setUsePin(false)} onClose={() => { if (!authorizationBusy && !busy) setAuthorizationOpen(false); }} error={authorizationError} title="Confirm security change" />
+    </>
   );
 }
