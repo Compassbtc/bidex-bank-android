@@ -1,9 +1,11 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import * as SecureStore from "expo-secure-store";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
 import { router, useFocusEffect } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { getDashboard } from "@/lib/api";
+import { supabase } from "@/lib/supabase";
 import { useAsync } from "@/lib/useAsync";
 import { ErrorText, s } from "@/components/ui";
 import { TxnRow } from "@/components/TxnRow";
@@ -24,7 +26,25 @@ const displayUsd = (value: number | string | null | undefined) =>
 export default function Home() {
   const { data, error, loading, reload } = useAsync(getDashboard);
   const [hidden, setHidden] = useState(false);
+  const [cachedBalances, setCachedBalances] = useState<{ balance: number; locked: number } | null>(null);
   const hasFocused = useRef(false);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!session?.user.id) return;
+        const saved = await SecureStore.getItemAsync(`bidex.home.balance.${session.user.id}`);
+        if (!saved || !active) return;
+        const parsed = JSON.parse(saved);
+        if (typeof parsed.balance === "number" && typeof parsed.locked === "number") {
+          setCachedBalances(parsed);
+        }
+      } catch { /* The live dashboard remains the source of truth. */ }
+    })();
+    return () => { active = false; };
+  }, []);
 
   useFocusEffect(useCallback(() => {
     // useAsync already loads the dashboard on mount. Skip a duplicate request
@@ -41,6 +61,15 @@ export default function Home() {
   const locked = (data?.investments ?? [])
     .filter((i) => i.status === "active")
     .reduce((total, i) => total + Number(i.amount), 0);
+  const shownBalance = p?.balance ?? cachedBalances?.balance;
+  const shownLocked = data ? locked : cachedBalances?.locked;
+
+  useEffect(() => {
+    if (!p?.id || typeof p.balance !== "number" || !data) return;
+    const snapshot = { balance: p.balance, locked };
+    setCachedBalances(snapshot);
+    SecureStore.setItemAsync(`bidex.home.balance.${p.id}`, JSON.stringify(snapshot)).catch(() => {});
+  }, [data, p?.id, p?.balance, locked]);
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={["top"]}>
@@ -63,7 +92,7 @@ export default function Home() {
             <Text style={{ color: "#FFFFFF", fontFamily: "sans-serif", fontSize: 23, lineHeight: 23, fontWeight: "800", letterSpacing: 0.8 }}>USD BALANCE</Text>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 4, marginTop: 4, transform: [{ translateY: -2 }] }}>
               <Text style={{ color: "#FFFFFF", fontFamily: "sans-serif", fontSize: 32, lineHeight: 38, fontWeight: "800", fontVariant: ["tabular-nums"], letterSpacing: -1.2, flexShrink: 1, transform: [{ translateY: 4 }] }} numberOfLines={1}>
-                {loading && !data ? "—" : hidden ? "••••••" : "$" + displayUsd(p?.balance)}
+                {hidden ? "••••••" : shownBalance === undefined ? "—" : "$" + displayUsd(shownBalance)}
               </Text>
               <Pressable
                 onPress={() => setHidden((value) => !value)}
@@ -77,7 +106,7 @@ export default function Home() {
             </View>
             <View style={{ flexDirection: "row", alignItems: "center", marginTop: 12, transform: [{ translateY: -2 }] }}>
               <Text style={{ color: "#FFFFFF", fontFamily: "sans-serif", fontSize: 32, lineHeight: 38, fontWeight: "800", fontVariant: ["tabular-nums"], letterSpacing: -1.2 }} numberOfLines={1}>
-                {loading && !data ? "—" : hidden ? "••••••" : "$" + displayUsd(locked)}
+                {hidden ? "••••••" : shownLocked === undefined ? "—" : "$" + displayUsd(shownLocked)}
               </Text>
               <Text style={{ fontSize: 24, lineHeight: 27, marginLeft: 0 }}>🔒</Text>
             </View>
