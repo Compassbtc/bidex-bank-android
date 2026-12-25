@@ -53,19 +53,39 @@ export default function Admin() {
 function Users({ users, reload }: { users: User[]; reload: () => void }) {
   const [q, setQ] = useState("");
   const [open, setOpen] = useState<User | null>(null);
-  const list = useMemo(() => { const t = q.trim().toLowerCase(); return t ? users.filter((u) => u.email.toLowerCase().includes(t) || (u.full_name ?? "").toLowerCase().includes(t)) : users; }, [q, users]);
+  const list = useMemo(() => {
+    const name = (u: User) => u.full_name?.trim() || u.email;
+    const sorted = [...users].sort((a, b) => {
+      const aFunded = a.balance > 0;
+      const bFunded = b.balance > 0;
+      if (aFunded !== bFunded) return aFunded ? -1 : 1;
+      if (aFunded && a.balance !== b.balance) return b.balance - a.balance;
+      return name(a).localeCompare(name(b), "en", { sensitivity: "base" })
+        || a.email.localeCompare(b.email, "en", { sensitivity: "base" });
+    });
+    const term = q.trim().toLowerCase();
+    return term ? sorted.filter((u) => u.email.toLowerCase().includes(term) || (u.full_name ?? "").toLowerCase().includes(term)) : sorted;
+  }, [q, users]);
   return (
     <>
-      <TextInput placeholder="Search name or email" value={q} onChangeText={setQ} style={s.input} placeholderTextColor={colors.muted} autoCapitalize="none" />
-      <Card>
+      <TextInput placeholder="Search users by name or email" value={q} onChangeText={setQ} style={s.input} placeholderTextColor={colors.muted} autoCapitalize="none" />
+      <View style={{ gap: 8 }}>
         {list.length === 0 ? <Empty>No users found.</Empty> : list.slice(0, 100).map((u) => (
-          <Pressable key={u.id} onPress={() => setOpen(u)} style={{ paddingVertical: 10, borderBottomWidth: 1, borderColor: colors.border }}>
-            <View style={s.row}><Text style={[s.label, { flex: 1 }]} numberOfLines={1}>{u.full_name || u.email}</Text><Text style={s.label}>{usd(u.balance)}</Text></View>
-            <Text style={s.muted}>{u.email}</Text>
-            <Text style={[s.muted, { fontSize: 11 }]}>Joined {new Date(u.created_at).toLocaleDateString()} · {u.frozen ? "Frozen" : "Active"}</Text>
+          <Pressable key={u.id} onPress={() => setOpen(u)} style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, padding: 14, borderRadius: 12, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card }}>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={[s.label, { fontSize: 14 }]} numberOfLines={1}>{u.full_name || u.email}</Text>
+              <Text style={[s.muted, { fontSize: 12 }]} numberOfLines={1}>{u.email}</Text>
+              <Text style={[s.muted, { fontSize: 11, marginTop: 4 }]}>Joined {new Date(u.created_at).toLocaleDateString()}</Text>
+            </View>
+            <View style={{ alignItems: "flex-end", gap: 5 }}>
+              <Text style={{ fontSize: 14, fontWeight: "700", color: colors.primary }}>{usd(u.balance)}</Text>
+              <View style={{ paddingHorizontal: 6, paddingVertical: 3, borderRadius: 4, backgroundColor: u.frozen ? colors.danger + "1A" : colors.primary + "1A" }}>
+                <Text style={{ fontSize: 10, fontWeight: "600", textTransform: "uppercase", color: u.frozen ? colors.danger : colors.primary }}>{u.frozen ? "Frozen" : "Active"}</Text>
+              </View>
+            </View>
           </Pressable>
         ))}
-      </Card>
+      </View>
       {open && <UserSheet user={open} close={() => setOpen(null)} reload={reload} />}
     </>
   );
