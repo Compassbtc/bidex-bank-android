@@ -117,6 +117,7 @@ function FingerprintSetting() {
 
 function ChangeEmail() {
   const [email, setEmail] = useState("");
+  const [currentPassword, setCurrentPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [currentEmail, setCurrentEmail] = useState("");
@@ -129,6 +130,11 @@ function ChangeEmail() {
     setBusy(true); setError(null);
     try {
       const next = email.trim().toLowerCase();
+      if (!currentPassword) throw new Error("Enter your current password to confirm this change.");
+      const { data: authData, error: authUserError } = await supabase.auth.getUser();
+      if (authUserError || !authData.user?.email) throw new Error("Please sign in again.");
+      const { error: verifyError } = await supabase.auth.signInWithPassword({ email: authData.user.email, password: currentPassword });
+      if (verifyError) throw new Error("Your current password is incorrect. Please try again.");
       if (!/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(next)) throw new Error("Enter a valid email address.");
       if (next === currentEmail.toLowerCase()) throw new Error("That is already your email.");
       const { data: taken, error: takenError } = await supabase.rpc("email_taken", { _email: next });
@@ -140,7 +146,7 @@ function ChangeEmail() {
       if (authError) throw authError;
       const { error: profileError } = await supabase.from("profiles").update({ email: next }).eq("id", userData.user.id);
       if (profileError) throw profileError;
-      setCurrentEmail(next); setEmail("");
+      setCurrentEmail(next); setEmail(""); setCurrentPassword("");
       Alert.alert("Email updated", "Check your inbox if email confirmation is required.");
     } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
     finally { setBusy(false); }
@@ -155,22 +161,28 @@ function ChangeEmail() {
       <Text style={s.label}>Current email</Text>
       <Text style={{ color: "#64748B", paddingVertical: 10 }}>{currentEmail || "Loading..."}</Text>
       <Field label="New email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" />
+      <Field label="Current password (authentication)" value={currentPassword} onChangeText={setCurrentPassword} secureTextEntry autoComplete="current-password" />
       <ErrorText>{error}</ErrorText>
-      <Button title="Update email" onPress={save} loading={busy} disabled={!email.trim()} />
+      <Button title="Update email" onPress={save} loading={busy} disabled={!email.trim() || !currentPassword} />
     </Card>
   );
 }
 
 function ChangePassword() {
   const [pw, setPw] = useState("");
+  const [currentPassword, setCurrentPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   async function save() {
     setBusy(true);
+    const { data: authData, error: authUserError } = await supabase.auth.getUser();
+    if (authUserError || !authData.user?.email) { setBusy(false); return Alert.alert("Authentication required", "Please sign in again."); }
+    const { error: verifyError } = await supabase.auth.signInWithPassword({ email: authData.user.email, password: currentPassword });
+    if (verifyError) { setBusy(false); return Alert.alert("Authentication failed", "Your current password is incorrect."); }
     const { error } = await supabase.auth.updateUser({ password: pw });
     setBusy(false);
     if (error) return Alert.alert("Couldn't change password", error.message);
-    setPw(""); Alert.alert("Password changed");
+    setPw(""); setCurrentPassword(""); Alert.alert("Password changed");
   }
   return (
     <Card>
@@ -178,6 +190,7 @@ function ChangePassword() {
         <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: "#EAF3EC", alignItems: "center", justifyContent: "center" }}><Text style={{ color: "#14532D", fontSize: 20 }}>▣</Text></View>
         <View style={{ flex: 1, gap: 2 }}><Text style={s.h2}>Change password</Text></View>
       </View>
+      <Field label="Current password (authentication)" value={currentPassword} onChangeText={setCurrentPassword} secureTextEntry autoComplete="current-password" />
       <View style={{ position: "relative", justifyContent: "center" }}>
         <Field label="New password" value={pw} onChangeText={setPw} secureTextEntry={!showPassword} autoComplete="new-password" />
         <Pressable
@@ -189,7 +202,7 @@ function ChangePassword() {
           <MaterialCommunityIcons name={showPassword ? "eye" : "eye-off"} size={23} color="#4B4B4B" />
         </Pressable>
       </View>
-      <Button title="Update password" onPress={save} loading={busy} disabled={pw.length < 6} />
+      <Button title="Update password" onPress={save} loading={busy} disabled={pw.length < 6 || !currentPassword} />
     </Card>
   );
 }
