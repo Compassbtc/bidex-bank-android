@@ -63,6 +63,8 @@ export const prefetchDashboard = () => {
   return prefetchedDashboard;
 };
 
+export const getCachedDashboard = () => cachedDashboard;
+
 export const getDashboard = () => {
   if (cachedDashboard) return Promise.resolve(cachedDashboard);
   return prefetchDashboard();
