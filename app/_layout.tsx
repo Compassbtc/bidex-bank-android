@@ -33,11 +33,16 @@ function Gate() {
 
   useEffect(() => {
     if (loading) return;
-    if (session) void prefetchDashboard().catch(() => {});
     const inAuth = segments[0] === "(auth)";
     const isResetPassword = segments[0] === "reset-password";
     if (!session && !inAuth && !isResetPassword) router.replace("/(auth)/sign-in");
-    if (session && inAuth) router.replace("/(tabs)");
+    if (session && inAuth) {
+      // Keep the sign-in screen in place until the dashboard request has
+      // completed, so Home is ready when navigation happens.
+      void prefetchDashboard().catch(() => {}).finally(() => router.replace("/(tabs)"));
+      return;
+    }
+    if (session) void prefetchDashboard().catch(() => {});
   }, [session, loading, segments, router]);
   if (loading) return <Loading />;
   return (
