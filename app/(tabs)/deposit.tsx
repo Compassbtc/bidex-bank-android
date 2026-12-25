@@ -200,6 +200,17 @@ export default function Deposit() {
         sharedCookiesEnabled
         thirdPartyCookiesEnabled
         setSupportMultipleWindows={false}
+        onShouldStartLoadWithRequest={(request) => {
+          const url = request.url;
+          // Flutterwave returns to BIDEX's website after cancellation. Keep that
+          // redirect inside the native app by closing the checkout WebView.
+          if (/^https?:\\/\\/(?:[^/]+\\.)?(?:bidexbank\\.com|bidexmobileapp\\.com)(?:[/:?#]|$)/i.test(url)) {
+            setCheckoutUrl(null);
+            setCheckoutTxRef(null);
+            return false;
+          }
+          return true;
+        }}
         startInLoadingState
         onError={({ nativeEvent }) => setFormError(nativeEvent.description || "Could not load the secure checkout page.")}
       />
