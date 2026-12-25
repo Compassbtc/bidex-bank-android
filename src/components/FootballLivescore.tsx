@@ -205,7 +205,7 @@ export default function FootballLivescore() {
 
   const listHeader = (
     <View style={{ gap: 14 }}>
-      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, transform: [{ translateY: -4 }] }}>
         <Pressable onPress={() => setSearchOpen((v) => !v)} style={{ height: 34, paddingHorizontal: 12, borderRadius: 8, borderWidth: 1, borderColor: colors.border, justifyContent: "center" }}>
           <Text style={{ color: colors.text, fontSize: 11, fontWeight: "700" }}>⌕  SEARCH</Text>
         </Pressable>
