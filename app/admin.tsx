@@ -126,32 +126,59 @@ function UserSheet({ user, close, reload }: { user: User; close: () => void; rel
 
 const STATUSES = ["pending", "completed", "declined", "cancelled", "failed"];
 function Transactions({ txs, users, reload }: { txs: Tx[]; users: User[]; reload: () => void }) {
-  const [filter, setFilter] = useState("pending");
   const [q, setQ] = useState("");
-  const email = (id: string) => users.find((u) => u.id === id)?.email ?? id.slice(0, 8);
+  const [busy, setBusy] = useState(false);
+  const [pendingDelete, setPendingDelete] = useState<Tx | null>(null);
+  const email = (id: string) => {
+    const user = users.find((u) => u.id === id);
+    return user ? (user.full_name ? `${user.full_name} (${user.email})` : user.email) : id.slice(0, 8);
+  };
   const term = q.trim().toLowerCase();
-  const list = txs.filter((t) => {
-    const matchesStatus = filter === "all" || t.status === filter;
-    const matchesSearch = !term || [t.type, t.status, t.description ?? "", email(t.user_id)].some((value) => value.toLowerCase().includes(term));
-    return matchesStatus && matchesSearch;
-  });
+  const list = txs.filter((t) => !term || [t.type, t.status, t.description ?? "", email(t.user_id)].some((v) => v.toLowerCase().includes(term)));
+  const setStatus = async (tx: Tx, status: string) => {
+    setBusy(true);
+    await run(() => adminAction("set_transaction_status", { transaction_id: tx.id, status }), () => { setBusy(false); reload(); }, `Status set to ${status}`);
+  };
+  const remove = async () => {
+    if (!pendingDelete) return;
+    const tx = pendingDelete;
+    setBusy(true);
+    await run(() => adminAction("delete_transaction", { transaction_id: tx.id }), () => { setBusy(false); setPendingDelete(null); reload(); }, "Transaction deleted");
+  };
   return (
     <>
       <TextInput placeholder="Search by email, type or status" value={q} onChangeText={setQ} style={s.input} placeholderTextColor={colors.muted} autoCapitalize="none" />
-      <Chips value={filter} onChange={setFilter} options={["all", ...STATUSES].map((v) => ({ value: v, label: v }))} />
-      <Card>
-        {list.length === 0 ? <Empty>No transactions.</Empty> : list.map((t) => (
-          <Pressable key={t.id} style={{ paddingVertical: 10, borderBottomWidth: 1, borderColor: colors.border }}
-            onPress={() => Alert.alert(t.description ?? t.type, `${email(t.user_id)}\n${usd(t.amount)} · ${t.status}`, [
-              ...STATUSES.filter((x) => x !== t.status && x !== "pending").map((x) => ({ text: `Mark ${x}`, onPress: () => run(() => adminAction("set_transaction_status", { transaction_id: t.id, status: x }), reload) })),
-              { text: "Delete", style: "destructive" as const, onPress: () => confirm("Delete transaction?", "This cannot be undone.", () => run(() => adminAction("delete_transaction", { transaction_id: t.id }), reload)) },
-              { text: "Close", style: "cancel" as const },
-            ])}>
-            <View style={s.row}><Text style={[s.label, { flex: 1 }]} numberOfLines={1}>{t.description ?? t.type}</Text><Text style={{ color: t.direction === "credit" ? colors.success : colors.text, fontWeight: "600" }}>{t.direction === "credit" ? "+" : "−"}{usd(t.amount)}</Text></View>
-            <Text style={s.muted}>{email(t.user_id)} · {t.status} · {new Date(t.created_at).toLocaleString()}</Text>
-          </Pressable>
-        ))}
-      </Card>
+      {list.map((t) => (
+        <Card key={t.id}>
+          <View style={s.row}>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={s.label} numberOfLines={1}>{t.description || t.type}</Text>
+              <Text style={[s.muted, { fontSize: 11 }]} numberOfLines={1}>{email(t.user_id)}</Text>
+              <Text style={[s.muted, { fontSize: 11 }]}>{new Date(t.created_at).toLocaleString()} · {t.status}</Text>
+            </View>
+            <Text style={{ fontWeight: "700", color: t.direction === "credit" ? colors.primary : colors.text }}>{t.direction === "credit" ? "+" : "−"}{usd(t.amount)}</Text>
+          </View>
+          <View style={[s.row, { marginTop: 10, gap: 8 }]}>
+            <View style={{ flex: 1 }}>
+              <Select label="Status" value={t.status} onChange={(v) => setStatus(t, v)} options={STATUSES.map((v) => ({ value: v, label: v.charAt(0).toUpperCase() + v.slice(1) }))} />
+            </View>
+            <Button title="Delete" size="sm" variant="outline" disabled={busy} onPress={() => setPendingDelete(t)} />
+          </View>
+        </Card>
+      ))}
+      {list.length === 0 && <Empty>No transactions found.</Empty>}
+      <Modal visible={Boolean(pendingDelete)} transparent animationType="fade" onRequestClose={() => setPendingDelete(null)}>
+        <View style={{ flex: 1, justifyContent: "center", padding: 24, backgroundColor: "#0008" }}>
+          <Card>
+            <Text style={s.h2}>Delete this transaction?</Text>
+            <Text style={s.muted}>The balance change is reversed and the entry disappears from the customer's history. This cannot be undone.</Text>
+            <View style={[s.row, { marginTop: 16 }]}>
+              <Button title="Cancel" variant="outline" onPress={() => setPendingDelete(null)} />
+              <Button title="Delete" disabled={busy} onPress={remove} />
+            </View>
+          </Card>
+        </View>
+      </Modal>
     </>
   );
 }
@@ -172,21 +199,55 @@ function Investments({ invs, users, reload }: { invs: Inv[]; users: User[]; relo
 }
 
 function Rates({ rates, reload }: { rates: Rate[]; reload: () => void }) {
-  const blank: Rate = { code: "", name: "", symbol: "", deposit_rate: 1, withdraw_rate: 1, deposit_enabled: true, withdraw_enabled: true };
-  const [edit, setEdit] = useState<Rate | null>(null);
+  const usdt = rates.find((r) => r.code === "USDT");
+  const others = rates.filter((r) => r.code !== "USDT");
+  const [add, setAdd] = useState(false);
   return (
-    <>
-      <Button title="Add currency" variant="outline" onPress={() => setEdit(blank)} />
-      <Card>
-        {rates.map((r) => (
-          <Pressable key={r.code} onPress={() => setEdit(r)} style={{ paddingVertical: 10, borderBottomWidth: 1, borderColor: colors.border }}>
-            <View style={s.row}><Text style={s.label}>{r.code} · {r.name}</Text><Text style={s.muted}>{r.deposit_enabled ? "In" : "—"} / {r.withdraw_enabled ? "Out" : "—"}</Text></View>
-            <Text style={s.muted}>Deposit {r.deposit_rate} · Withdraw {r.withdraw_rate}</Text>
-          </Pressable>
-        ))}
-      </Card>
-      {edit && <RateSheet initial={edit} isNew={!edit.code} close={() => setEdit(null)} reload={reload} />}
-    </>
+    <View style={{ gap: 12 }}>
+      {usdt ? <RateCard key={usdt.code} initial={usdt} reload={reload} /> : <RateCard initial={{ code: "USDT", name: "Tether", symbol: "USDT", deposit_rate: 1, withdraw_rate: 0.99, deposit_enabled: true, withdraw_enabled: true }} preset reload={reload} />}
+      {others.map((rate) => <RateCard key={rate.code} initial={rate} reload={reload} />)}
+      <Button title="Add currency" variant="outline" onPress={() => setAdd(true)} />
+      {add && <RateSheet initial={{ code: "", name: "", symbol: "", deposit_rate: 1, withdraw_rate: 1, deposit_enabled: true, withdraw_enabled: true }} isNew close={() => setAdd(false)} reload={reload} />}
+    </View>
+  );
+}
+
+function RateCard({ initial, preset, reload }: { initial: Rate; preset?: boolean; reload: () => void }) {
+  const [r, setR] = useState({ ...initial, deposit_rate: String(initial.deposit_rate), withdraw_rate: String(initial.withdraw_rate) });
+  const [busy, setBusy] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const save = async () => {
+    const code = r.code.trim().toUpperCase();
+    const deposit = Number(r.deposit_rate);
+    const withdraw = Number(r.withdraw_rate);
+    if (!code || !r.name.trim() || !r.symbol.trim() || !Number.isFinite(deposit) || !Number.isFinite(withdraw) || deposit <= 0 || withdraw <= 0) {
+      Alert.alert("Check currency details", "Enter a currency code, name, symbol and rates greater than zero.");
+      return;
+    }
+    setBusy(true);
+    await run(() => adminAction("set_fx_rate", { ...r, code, deposit_rate: deposit, withdraw_rate: withdraw }), () => { setBusy(false); reload(); }, `${code} rates saved successfully`);
+  };
+  const remove = () => confirm(`Delete ${r.code}?`, "This will remove it from currency lists. You can add it again later.", () => run(() => adminAction("delete_currency", { code: r.code }), reload));
+  return (
+    <Card>
+      <View style={s.row}>
+        <Text style={[s.label, { flex: 1 }]}>{r.code} · {r.name}</Text>
+        {!preset && <Pressable onPress={() => setConfirmDelete(!confirmDelete)}><Text style={{ color: colors.danger, fontSize: 12 }}>Delete</Text></Pressable>}
+      </View>
+      <View style={{ flexDirection: "row", gap: 8, marginTop: 12 }}>
+        <View style={{ flex: 1 }}>{preset ? <Field label="Code" value={r.code} editable={false} /> : <Field label="Code" value={r.code} onChangeText={(v) => setR({ ...r, code: v.toUpperCase() })} autoCapitalize="characters" />}</View>
+        <View style={{ flex: 1 }}><Field label="Name" value={r.name} onChangeText={(v) => setR({ ...r, name: v })} /></View>
+        <View style={{ flex: 1 }}><Field label="Symbol" value={r.symbol} onChangeText={(v) => setR({ ...r, symbol: v })} /></View>
+      </View>
+      <View style={{ flexDirection: "row", gap: 8 }}>
+        <View style={{ flex: 1 }}><Field label="Deposit rate / USD" value={r.deposit_rate} onChangeText={(v) => setR({ ...r, deposit_rate: v })} keyboardType="decimal-pad" /></View>
+        <View style={{ flex: 1 }}><Field label="Withdrawal rate / USD" value={r.withdraw_rate} onChangeText={(v) => setR({ ...r, withdraw_rate: v })} keyboardType="decimal-pad" /></View>
+      </View>
+      <View style={[s.row, { marginTop: 8 }]}><Text style={s.label}>Show on deposit page</Text><Switch value={r.deposit_enabled} disabled={busy} onValueChange={(v) => { setR({ ...r, deposit_enabled: v }); if (!preset) setTimeout(() => run(() => adminAction("set_fx_rate", { ...r, deposit_enabled: v, deposit_rate: Number(r.deposit_rate), withdraw_rate: Number(r.withdraw_rate) }), reload), 0); }} trackColor={{ true: colors.primary }} /></View>
+      <View style={s.row}><Text style={s.label}>Show on transfer page</Text><Switch value={r.withdraw_enabled} disabled={busy} onValueChange={(v) => { setR({ ...r, withdraw_enabled: v }); if (!preset) setTimeout(() => run(() => adminAction("set_fx_rate", { ...r, withdraw_enabled: v, deposit_rate: Number(r.deposit_rate), withdraw_rate: Number(r.withdraw_rate) }), reload), 0); }} trackColor={{ true: colors.primary }} /></View>
+      {confirmDelete && <Text style={[s.muted, { color: colors.danger }]}>Delete {r.code}? It will be removed from deposit and transfer lists.</Text>}
+      <Button title={confirmDelete ? "Confirm delete" : preset ? "Save USDT rate" : "Save rate"} disabled={busy} onPress={confirmDelete ? remove : save} />
+    </Card>
   );
 }
 
@@ -197,16 +258,15 @@ function RateSheet({ initial, isNew, close, reload }: { initial: Rate; isNew: bo
     <Modal visible animationType="slide" onRequestClose={close}>
       <SafeAreaView style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={s.screen} keyboardShouldPersistTaps="handled">
-          <View style={s.row}><Text style={s.h2}>{isNew ? "Add currency" : r.code}</Text><Pressable onPress={close} hitSlop={12}><Text style={{ color: colors.primary, fontWeight: "600" }}>Close</Text></Pressable></View>
-          {isNew && <Field label="Code (e.g. CAD)" value={r.code} onChangeText={(t) => setR({ ...r, code: t.toUpperCase() })} autoCapitalize="characters" />}
+          <View style={s.row}><Text style={s.h2}>Add currency</Text><Pressable onPress={close}><Text style={{ color: colors.primary }}>Close</Text></Pressable></View>
+          <Field label="Code" value={r.code} onChangeText={(t) => setR({ ...r, code: t.toUpperCase() })} autoCapitalize="characters" />
           <Field label="Name" value={r.name} onChangeText={(t) => setR({ ...r, name: t })} />
-          <Field label="Symbol" value={r.symbol ?? ""} onChangeText={(t) => setR({ ...r, symbol: t })} />
-          <Field label="Deposit rate (per 1 USD)" value={r.deposit_rate} onChangeText={(t) => setR({ ...r, deposit_rate: t })} keyboardType="decimal-pad" />
-          <Field label="Withdraw rate (per 1 USD)" value={r.withdraw_rate} onChangeText={(t) => setR({ ...r, withdraw_rate: t })} keyboardType="decimal-pad" />
-          <View style={s.row}><Text style={s.label}>Deposits enabled</Text><Switch value={r.deposit_enabled} onValueChange={(v) => setR({ ...r, deposit_enabled: v })} trackColor={{ true: colors.primary }} /></View>
-          <View style={s.row}><Text style={s.label}>Withdrawals enabled</Text><Switch value={r.withdraw_enabled} onValueChange={(v) => setR({ ...r, withdraw_enabled: v })} trackColor={{ true: colors.primary }} /></View>
-          <Button title="Save" onPress={() => run(() => adminAction("set_fx_rate", { ...r, deposit_rate: Number(r.deposit_rate), withdraw_rate: Number(r.withdraw_rate) }), done, "Currency saved")} />
-          {!isNew && <Button title="Delete currency" variant="outline" onPress={() => confirm(`Delete ${r.code}?`, "Users will no longer see this currency.", () => run(() => adminAction("delete_currency", { code: r.code }), done))} />}
+          <Field label="Symbol" value={r.symbol} onChangeText={(t) => setR({ ...r, symbol: t })} />
+          <Field label="Deposit rate / USD" value={r.deposit_rate} onChangeText={(t) => setR({ ...r, deposit_rate: t })} keyboardType="decimal-pad" />
+          <Field label="Withdrawal rate / USD" value={r.withdraw_rate} onChangeText={(t) => setR({ ...r, withdraw_rate: t })} keyboardType="decimal-pad" />
+          <View style={s.row}><Text style={s.label}>Show on deposit page</Text><Switch value={r.deposit_enabled} onValueChange={(v) => setR({ ...r, deposit_enabled: v })} /></View>
+          <View style={s.row}><Text style={s.label}>Show on transfer page</Text><Switch value={r.withdraw_enabled} onValueChange={(v) => setR({ ...r, withdraw_enabled: v })} /></View>
+          <Button title="Add currency" onPress={() => run(() => adminAction("set_fx_rate", { ...r, code: r.code.toUpperCase(), deposit_rate: Number(r.deposit_rate), withdraw_rate: Number(r.withdraw_rate) }), done, "Currency saved")} />
         </ScrollView>
       </SafeAreaView>
     </Modal>
@@ -222,33 +282,85 @@ function Settings({ settings, reload }: { settings: Record<string, any> | null; 
   const [draft, setDraft] = useState<Record<string, any>>({});
   if (!settings) return <Empty>Settings are unavailable.</Empty>;
   const val = (k: string) => (k in draft ? draft[k] : settings[k]);
-  const changed = Object.keys(draft).length > 0;
-  const save = () => {
-    const patch = Object.fromEntries(Object.entries(draft).map(([k, v]) => [k, NUMBERS.includes(k) ? Number(v) : v]));
-    run(() => adminAction("update_settings", { patch }), () => { setDraft({}); reload(); }, "Settings saved");
+  const saveKeys = (keys: string[], message: string) => {
+    const patch: Record<string, any> = {};
+    for (const key of keys) {
+      const value = val(key);
+      if (NUMBERS.includes(key)) {
+        const n = Number(value);
+        const max = key.includes("percent") ? 1000 : 100000;
+        if (String(value ?? "").trim() === "" || !Number.isFinite(n) || n < 0 || n > max) {
+          Alert.alert("Invalid value", `Enter a value between 0 and ${max} for ${nice(key)}.`);
+          return;
+        }
+        patch[key] = n;
+      } else patch[key] = value;
+    }
+    run(() => adminAction("update_settings", { patch }), () => { setDraft({}); reload(); }, message);
   };
+  const feeFields = (keys: string[]) => keys.map((k) => <Field key={k} label={nice(k)} value={String(val(k) ?? "")} onChangeText={(t) => setDraft({ ...draft, [k]: t })} keyboardType="decimal-pad" />);
+  const toggleRows = ["deposit_enabled", "transfer_enabled", "invest_enabled", "store_enabled", "utility_enabled", "esim_enabled"].map((k) => (
+    <View key={k} style={s.row}><Text style={s.label}>{nice(k).replace(" Enabled", "")}</Text><Switch value={Boolean(val(k))} onValueChange={(v) => setDraft({ ...draft, [k]: v })} trackColor={{ true: colors.primary }} /></View>
+  ));
   return (
-    <>
+    <View style={{ gap: 12 }}>
       <Card>
-        <Text style={s.h2}>Features</Text>
-        {TOGGLES.map((k) => (
-          <View key={k} style={s.row}><Text style={s.label}>{nice(k).replace(" Enabled", "")}</Text><Switch value={Boolean(val(k))} onValueChange={(v) => setDraft({ ...draft, [k]: v })} trackColor={{ true: colors.primary }} /></View>
-        ))}
+        <Text style={s.h2}>Investment annual return</Text>
+        <Text style={s.muted}>Configure the yearly ROI. Fixed deposit plans calculate returns proportionally to this annual rate.</Text>
+        {feeFields(["investment_roi_percent"])}
+        <Button title="Save annual ROI" onPress={() => saveKeys(["investment_roi_percent"], "Investment annual ROI saved")} />
       </Card>
       <Card>
-        <Text style={s.h2}>Fees, rates & markups</Text>
-        {NUMBERS.map((k) => <Field key={k} label={nice(k)} value={String(val(k) ?? "")} onChangeText={(t) => setDraft({ ...draft, [k]: t })} keyboardType="decimal-pad" />)}
+        <Text style={s.h2}>Feature switches</Text>
+        <Text style={s.muted}>Turn a feature off to pause it for everyone.</Text>
+        {toggleRows}
+        <Button title="Save feature settings" onPress={() => saveKeys(["deposit_enabled", "transfer_enabled", "invest_enabled", "store_enabled", "utility_enabled", "esim_enabled"], "Feature settings saved")} />
       </Card>
       <Card>
-        <Text style={s.h2}>Providers</Text>
-        {PROVIDERS.map((k) => (
-          k === "betting_provider"
-            ? <Select key={k} label={nice(k)} value={String(val(k) ?? "")} onChange={(v) => setDraft({ ...draft, [k]: v })} options={[{ value: "bigisub", label: "Bigisub" }, { value: "payvessel", label: "PayVessel" }]} />
-            : <Field key={k} label={nice(k)} value={String(val(k) ?? "")} onChangeText={(t) => setDraft({ ...draft, [k]: t.trim() })} autoCapitalize="none" />
-        ))}
+        <Text style={s.h2}>Deposit and withdrawal fees</Text>
+        {feeFields(["deposit_fee_percent", "deposit_fee_flat", "withdraw_fee_percent", "withdraw_fee_flat"])}
+        <Button title="Save fees" onPress={() => saveKeys(["deposit_fee_percent", "deposit_fee_flat", "withdraw_fee_percent", "withdraw_fee_flat"], "Fees saved")} />
       </Card>
-      <Button title="Save settings" onPress={save} disabled={!changed} />
-    </>
+      <Card>
+        <Text style={s.h2}>Payment services</Text>
+        <Text style={s.muted}>Choose which service handles each deposit and withdrawal route.</Text>
+        {PROVIDERS.filter((k) => k !== "betting_provider").map((k) => <View key={k} style={{ marginTop: 8 }}><Field label={nice(k)} value={String(val(k) ?? "")} onChangeText={(v) => setDraft({ ...draft, [k]: v.trim() })} autoCapitalize="none" /></View>)}
+        <Button title="Save payment services" onPress={() => saveKeys(PROVIDERS.filter((k) => k !== "betting_provider"), "Payment services saved")} />
+      </Card>
+      <Card>
+        <Text style={s.h2}>Service NGN rate</Text>
+        <Text style={s.muted}>Naira per $1 used for betting funding and Airtime & Data purchases. Set 0 to follow the NGN currency withdrawal rate.</Text>
+        {feeFields(["service_ngn_rate"])}
+        <Button title="Save NGN rate" onPress={() => saveKeys(["service_ngn_rate"], "Service NGN rate saved")} />
+      </Card>
+      <Card>
+        <Text style={s.h2}>VTpass price increases</Text>
+        {feeFields(["vtpass_airtime_markup_percent", "vtpass_data_markup_percent", "vtpass_pin_markup_percent"])}
+        <Button title="Save VTpass markups" onPress={() => saveKeys(["vtpass_airtime_markup_percent", "vtpass_data_markup_percent", "vtpass_pin_markup_percent"], "VTpass price increases saved")} />
+      </Card>
+      <Card>
+        <Text style={s.h2}>eSIM price increase</Text>
+        {feeFields(["esim_markup_percent"])}
+        <Button title="Save eSIM markup" onPress={() => saveKeys(["esim_markup_percent"], "eSIM markup saved")} />
+      </Card>
+      <Card>
+        <Text style={s.h2}>Social Media price increase</Text>
+        {feeFields(["activestore_markup_percent"])}
+        <Button title="Save Social Media markup" onPress={() => saveKeys(["activestore_markup_percent"], "Social Media markup saved")} />
+      </Card>
+      <Card>
+        <Text style={s.h2}>Betting price increase</Text>
+        <Select label="Betting service" value={String(val("betting_provider") ?? "bigisub")} onChange={(v) => setDraft({ ...draft, betting_provider: v })} options={[{ value: "bigisub", label: "Bigisub" }, { value: "payvessel", label: "PayVessel" }]} />
+        {feeFields(["betting_markup_percent"])}
+        <Button title="Save betting settings" onPress={() => saveKeys(["betting_provider", "betting_markup_percent"], "Betting settings saved")} />
+      </Card>
+      <Card>
+        <Text style={s.h2}>Virtual number price increase</Text>
+        <Text style={s.muted}>Percentage added on top of the number provider's price.</Text>
+        {feeFields(["store_markup_percent"])}
+        <Button title="Save markup" onPress={() => saveKeys(["store_markup_percent"], "Virtual number markup saved")} />
+      </Card>
+    </View>
   );
 }
 
