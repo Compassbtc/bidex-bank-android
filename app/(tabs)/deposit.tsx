@@ -28,7 +28,6 @@ export default function Deposit() {
   const [checkoutUrl, setCheckoutUrl] = useState<string | null>(null);
   const [checkoutTxRef, setCheckoutTxRef] = useState<string | null>(null);
   const [checkingCheckout, setCheckingCheckout] = useState(false);
-  const [checkingTransfer, setCheckingTransfer] = useState(false);
   const [ngnTimeLeft, setNgnTimeLeft] = useState(0);
   const paymentCheckLock = useRef(false);
 
@@ -140,7 +139,6 @@ export default function Deposit() {
       const txRef = result.txRef;
       if (isNgn) {
         setNgnDetails(await depositAction("start_ngn_transfer", { txRef, amount: quote.pay }));
-        setStatus("Transfer the exact amount below. Your balance updates once the payment is confirmed.");
       } else {
         const { link } = await depositAction<{ link: string }>("start_checkout", { txRef, amount: quote.pay, currency: selected.code, paymentMethod: "card" });
         setCheckoutTxRef(txRef);
@@ -307,42 +305,14 @@ export default function Deposit() {
                 ["Beneficiary", ngnDetails?.beneficiary],
                 ["Transfer Reference", ngnDetails?.transferReference],
               ].filter((item) => item[1] !== undefined && item[1] !== null && String(item[1]) !== "").map(([label, value]) => (
-                <View key={String(label)} style={{ borderRadius: 12, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.background, padding: 14, gap: 5 }}>
+                <View key={String(label)} style={{ borderRadius: 12, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.background, padding: 14, gap: 8 }}>
                   <Text style={s.muted}>{String(label)}</Text>
-                  <Text selectable style={{ color: colors.text, fontSize: 16, fontWeight: "700" }}>{String(value)}</Text>
+                  <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+                    <Text selectable style={{ color: colors.text, fontSize: 16, fontWeight: "700", flex: 1 }}>{String(value)}</Text>
+                    {label === "Account Number" && <Button title="Copy" size="sm" variant="outline" onPress={() => Share.share({ message: String(value), title: "Copy account number" })} />}
+                  </View>
                 </View>
               ))}
-              <Text style={s.muted}>Transfer the exact amount to the account above. Your USD balance will update automatically after the payment is confirmed.</Text>
-              <Button title="Share / Copy transfer details" onPress={() => Share.share({ message: [
-                "BIDEX BANK — NGN BANK TRANSFER",
-                "Amount: ₦" + Number(ngnDetails?.amount ?? quote.pay).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
-                "Account Number: " + String(ngnDetails?.accountNumber ?? ""),
-                "Bank Name: " + String(ngnDetails?.bankName ?? ""),
-                "Beneficiary: " + String(ngnDetails?.beneficiary ?? ""),
-                ngnDetails?.transferReference ? "Transfer Reference: " + String(ngnDetails.transferReference) : "",
-              ].filter(Boolean).join("\\n") })} />
-              <Button title={checkingTransfer ? "Verifying Payment…" : "Check Payment Status"} loading={checkingTransfer} disabled={checkingTransfer} onPress={async () => {
-                const txRef = typeof ngnDetails?.txRef === "string" ? ngnDetails.txRef : null;
-                if (!txRef || paymentCheckLock.current) return;
-                paymentCheckLock.current = true;
-                setCheckingTransfer(true);
-                try {
-                  const result = await depositAction<{ ok: boolean; error?: string }>("check_payment", { txRef });
-                  if (result.ok) {
-                    setStatus("Payment received. Your balance has been updated.");
-                    setNgnDetails(null);
-                    setValue("");
-                  } else {
-                    setFormError(result.error ?? "Payment is not confirmed yet. Please check again shortly.");
-                  }
-                } catch (e) {
-                  setFormError(e instanceof Error ? e.message : String(e));
-                } finally {
-                  paymentCheckLock.current = false;
-                  setCheckingTransfer(false);
-                }
-              }} />
-              <Text style={{ color: colors.muted, fontSize: 11, textAlign: "center" }}>Keep this screen open while BIDEX checks your transfer.</Text>
             </ScrollView>
           </View>
         </View>
