@@ -32,12 +32,12 @@ export function TxnRow({ t }: { t: Txn }) {
   ];
 
   const receiptHtml = () => `<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>
-    body{font-family:Arial,sans-serif;color:#111;background:#fff;padding:24px}
-    h1{font-size:22px;margin:0 0 6px}p{color:#666;font-size:13px;margin:0 0 22px}
-    .amount{text-align:center;font-size:30px;font-weight:700;margin:24px 0}
-    .row{display:flex;justify-content:space-between;gap:18px;border-bottom:1px solid #e5e7eb;padding:13px 0;font-size:13px}
+    body{font-family:Arial,sans-serif;color:#111;background:#fff;padding:28px}
+    h1{font-size:26px;line-height:1.25;margin:0 0 8px}p{color:#666;font-size:15px;margin:0 0 24px}
+    .amount{text-align:center;font-size:36px;font-weight:700;margin:28px 0}
+    .row{display:flex;justify-content:space-between;gap:18px;border-bottom:1px solid #e5e7eb;padding:15px 0;font-size:15px}
     .key{color:#666}.value{text-align:right;font-weight:600;overflow-wrap:anywhere}
-    footer{text-align:center;color:#777;font-size:11px;margin-top:22px}
+    footer{text-align:center;color:#777;font-size:13px;margin-top:26px}
     </style></head><body><h1>${safe(title)}</h1><p>Transaction receipt</p><div class="amount">${safe(amount)}</div>
     ${details.map(([key, value]) => `<div class="row"><span class="key">${safe(key)}</span><span class="value">${safe(value)}</span></div>`).join("")}
     <footer>Bidex App · Transaction Receipt</footer></body></html>`;
@@ -46,7 +46,7 @@ export function TxnRow({ t }: { t: Txn }) {
     if (format === "pdf") return (await Print.printToFileAsync({ html: receiptHtml() })).uri;
     if (!receiptContentRef.current) throw new Error("Receipt preview is not ready. Please try again.");
     const { captureRef } = await import("react-native-view-shot");
-    return captureRef(receiptContentRef.current, { format: "png", quality: 1, result: "tmpfile" });
+    return captureRef(receiptScrollRef.current, { format: "png", quality: 1, result: "tmpfile", snapshotContentContainer: true });
   };
 
   const share = async (format: "pdf" | "png") => {
@@ -121,16 +121,16 @@ export function TxnRow({ t }: { t: Txn }) {
             </View>
             <ScrollView ref={receiptScrollRef} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 4 }}>
               <View ref={receiptContentRef} collapsable={false} style={{ backgroundColor: "#FFFFFF", paddingBottom: 8, width: "100%", alignSelf: "stretch" }}>
-              <Text style={{ color: "#111111", fontSize: 19, fontWeight: "700", marginBottom: 6 }}>{title}</Text>
-              <Text style={{ color: "#666666", fontSize: 14, marginBottom: 20 }}>Transaction details</Text>
-              <Text style={{ color: credit ? "#15803D" : "#111111", fontSize: 32, fontWeight: "800", textAlign: "center", marginBottom: 20 }}>{amount}</Text>
+              <Text style={{ color: "#111111", fontSize: 22, lineHeight: 28, fontWeight: "700", marginBottom: 8 }}>{title}</Text>
+              <Text style={{ color: "#666666", fontSize: 15, marginBottom: 22 }}>Transaction details</Text>
+              <Text style={{ color: credit ? "#15803D" : "#111111", fontSize: 36, lineHeight: 44, fontWeight: "800", textAlign: "center", marginBottom: 22 }}>{amount}</Text>
               {details.map(([key, value]) => (
                 <View key={key} style={{ width: "100%", flexDirection: "row", alignItems: "flex-start", gap: 12, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: "#E5E7EB" }}>
-                  <Text style={{ color: "#666666", fontSize: 14, width: "30%", flexShrink: 0 }}>{key}</Text>
-                  <Text selectable style={{ color: "#111111", fontSize: 14, fontWeight: "600", width: "70%", flexShrink: 1, minWidth: 0, textAlign: "right" }}>{value}</Text>
+                  <Text style={{ color: "#666666", fontSize: 15, flexBasis: "32%", flexShrink: 0 }}>{key}</Text>
+                  <Text selectable style={{ color: "#111111", fontSize: 15, lineHeight: 22, fontWeight: "600", flex: 1, minWidth: 0, textAlign: "right" }}>{value}</Text>
                 </View>
               ))}
-              <Text style={{ color: "#777777", textAlign: "center", fontSize: 12, marginTop: 20, marginBottom: 16 }}>Bidex App · Transaction Receipt</Text>
+              <Text style={{ color: "#777777", textAlign: "center", fontSize: 13, marginTop: 24, marginBottom: 18 }}>Bidex App · Transaction Receipt</Text>
               </View>
             </ScrollView>
             <Pressable
