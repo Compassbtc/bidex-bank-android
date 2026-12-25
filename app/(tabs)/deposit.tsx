@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from "react";
+import { router } from "expo-router";
 import { Alert, BackHandler, Modal, Pressable, ScrollView, Share, Text, View } from "react-native";
 import { useEffect } from "react";
 import { WebView } from "react-native-webview";
@@ -90,6 +91,7 @@ export default function Deposit() {
           setStatus("Payment received. Your balance has been updated.");
           setNgnDetails(null);
           setValue("");
+          router.replace("/");
         }
       } catch {
         // Retry automatically; temporary provider lookup errors are expected.
@@ -116,6 +118,7 @@ export default function Deposit() {
           setCheckoutUrl(null);
           setCheckoutTxRef(null);
           setValue("");
+          router.replace("/");
         }
       } catch {
         // Keep checking in the background if the provider is temporarily unavailable.
