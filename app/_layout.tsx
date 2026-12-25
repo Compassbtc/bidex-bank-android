@@ -7,6 +7,7 @@ import { AuthProvider, useAuth } from "@/lib/auth";
 import { Loading } from "@/components/ui";
 import { colors } from "@/lib/theme";
 import { supabase } from "@/lib/supabase";
+import { prefetchDashboard } from "@/lib/api";
 
 function Gate() {
   const { session, loading } = useAuth();
@@ -32,6 +33,7 @@ function Gate() {
 
   useEffect(() => {
     if (loading) return;
+    if (session) void prefetchDashboard().catch(() => {});
     const inAuth = segments[0] === "(auth)";
     const isResetPassword = segments[0] === "reset-password";
     if (!session && !inAuth && !isResetPassword) router.replace("/(auth)/sign-in");
