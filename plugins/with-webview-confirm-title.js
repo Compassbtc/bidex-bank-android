@@ -2,7 +2,7 @@ const { withDangerousMod } = require("@expo/config-plugins");
 const fs = require("fs");
 const path = require("path");
 
-const MARKER = "BIDEX_FLUTTERWAVE_CONFIRM_WITHOUT_URL_TITLE";
+const MARKER = "BIDEX_FLUTTERWAVE_CONFIRM_WITHOUT_URL_TITLE_V2";
 
 module.exports = function withWebViewConfirmTitle(config) {
   return withDangerousMod(config, [
@@ -25,15 +25,18 @@ module.exports = function withWebViewConfirmTitle(config) {
         );
 
         const method = `
-    // BIDEX_FLUTTERWAVE_CONFIRM_WITHOUT_URL_TITLE
-    private boolean isBidexFlutterwaveCheckout(String url) {
-        return url != null && url.toLowerCase().contains("checkout-v3.flutterwave.com");
+    // BIDEX_FLUTTERWAVE_CONFIRM_WITHOUT_URL_TITLE_V2
+    private boolean isBidexFlutterwaveCheckout(WebView view, String url) {
+        String callbackUrl = url == null ? "" : url.toLowerCase();
+        String currentUrl = view == null || view.getUrl() == null ? "" : view.getUrl().toLowerCase();
+        return callbackUrl.contains("flutterwave.com") || currentUrl.contains("flutterwave.com");
     }
 
     @Override
     public boolean onJsAlert(WebView view, String url, String message, JsResult result) {
-        if (isBidexFlutterwaveCheckout(url)) {
+        if (isBidexFlutterwaveCheckout(view, url)) {
             new AlertDialog.Builder(view.getContext())
+                .setTitle((CharSequence) null)
                 .setMessage(message)
                 .setPositiveButton(android.R.string.ok, (dialog, which) -> result.confirm())
                 .setOnCancelListener(dialog -> result.cancel())
@@ -45,8 +48,9 @@ module.exports = function withWebViewConfirmTitle(config) {
 
     @Override
     public boolean onJsConfirm(WebView view, String url, String message, JsResult result) {
-        if (isBidexFlutterwaveCheckout(url)) {
+        if (isBidexFlutterwaveCheckout(view, url)) {
             new AlertDialog.Builder(view.getContext())
+                .setTitle((CharSequence) null)
                 .setMessage(message)
                 .setPositiveButton(android.R.string.ok, (dialog, which) -> result.confirm())
                 .setNegativeButton(android.R.string.cancel, (dialog, which) -> result.cancel())
@@ -56,7 +60,6 @@ module.exports = function withWebViewConfirmTitle(config) {
         }
         return super.onJsConfirm(view, url, message, result);
     }
-
 
 `;
         const closingBrace = source.lastIndexOf("}");
