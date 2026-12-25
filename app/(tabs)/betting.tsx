@@ -94,48 +94,51 @@ export default function Betting() {
     finally { setBusy(false); }
   }
 
+  if (tab === "livescore") {
+    return (
+      <View style={[s.screen, { flex: 1 }]}
+      >
+        <View style={{ flexDirection: "row", borderRadius: 12, padding: 4, backgroundColor: "#E5E7EB", marginBottom: 16, transform: [{ translateY: -8 }] }}><Pressable onPress={() => setTab("fund")} style={{ flex: 1, minHeight: 40, borderRadius: 9, backgroundColor: "transparent", alignItems: "center", justifyContent: "center" }}><Text style={{ color: "#374151", fontSize: 14, fontWeight: "700" }}>BETTING</Text></Pressable><Pressable onPress={() => setTab("livescore")} style={{ flex: 1, minHeight: 40, borderRadius: 9, backgroundColor: "#14532D", alignItems: "center", justifyContent: "center" }}><Text style={{ color: "#FFFFFF", fontSize: 14, fontWeight: "700" }}>LIVESCORE</Text></Pressable></View>
+        <View style={{ flex: 1, minHeight: 0, transform: [{ translateY: -20 }] }}>
+          <FootballLivescore />
+        </View>
+      </View>
+    );
+  }
+
   return (
-    <View style={[s.screen, { flex: 1 }]}>
-      <View style={{ flexDirection: "row", borderRadius: 12, padding: 4, backgroundColor: "#E5E7EB", marginBottom: 16, transform: [{ translateY: -8 }] }}>
-        <Pressable onPress={() => setTab("fund")} style={{ flex: 1, minHeight: 40, borderRadius: 9, backgroundColor: tab === "fund" ? "#14532D" : "transparent", alignItems: "center", justifyContent: "center" }}>
-          <Text style={{ color: tab === "fund" ? "#FFFFFF" : "#374151", fontSize: 14, fontWeight: "700" }}>BETTING</Text>
-        </Pressable>
-        <Pressable onPress={() => setTab("livescore")} style={{ flex: 1, minHeight: 40, borderRadius: 9, backgroundColor: tab === "livescore" ? "#14532D" : "transparent", alignItems: "center", justifyContent: "center" }}>
-          <Text style={{ color: tab === "livescore" ? "#FFFFFF" : "#374151", fontSize: 14, fontWeight: "700" }}>LIVESCORE</Text>
-        </Pressable>
-      </View>
-      <View style={{ flex: 1, minHeight: 0, display: tab === "fund" ? "flex" : "none" }}>
-        <ScrollView contentContainerStyle={s.screen} keyboardShouldPersistTaps="handled">
+    <ScrollView contentContainerStyle={s.screen} keyboardShouldPersistTaps="handled">
+      <View style={{ flexDirection: "row", borderRadius: 12, padding: 4, backgroundColor: "#E5E7EB", marginBottom: 16, transform: [{ translateY: -8 }] }}><Pressable onPress={() => setTab("fund")} style={{ flex: 1, minHeight: 40, borderRadius: 9, backgroundColor: "#14532D", alignItems: "center", justifyContent: "center" }}><Text style={{ color: "#FFFFFF", fontSize: 14, fontWeight: "700" }}>BETTING</Text></Pressable><Pressable onPress={() => setTab("livescore")} style={{ flex: 1, minHeight: 40, borderRadius: 9, backgroundColor: "transparent", alignItems: "center", justifyContent: "center" }}><Text style={{ color: "#374151", fontSize: 14, fontWeight: "700" }}>LIVESCORE</Text></Pressable></View>
+      {tab === "fund" ? (
+        <>
           <View style={{ transform: [{ translateY: -12 }] }}>
-            <ErrorText>{billers.data?.error ?? billers.error}</ErrorText>
-            <View style={{ gap: 32 }}>
-              <Select label="Betting platform" loading={billers.loading} value={billerId} onChange={(v) => { setBillerId(v); setItemId(""); }} options={(billers.data?.billers ?? []).map((b) => ({ value: b.biller_id, label: b.biller_name }))} />
-              {(items.data?.length ?? 0) > 1 && <Select label="Product" loading={items.loading} value={itemId} onChange={setItemId} options={(items.data ?? []).map((i) => ({ value: i.item_id, label: i.item_name }))} />}
-              <Field label="Betting account / user ID" value={account} onChangeText={setAccount} autoCapitalize="none" maxLength={30} />
-              <Field label={`Amount (NGN)${biller?.min_amount ? ` · min ₦${biller.min_amount.toLocaleString()}` : ""}`} value={amount} onChangeText={(t) => setAmount(t.replace(/\D/g, ""))} keyboardType="number-pad" />
-              {quote ? (
-                <>
-                  <Card>
-                    <View style={s.row}><Text style={s.muted}>Account name</Text><Text style={s.label}>{quote.accountName}</Text></View>
-                    <View style={s.row}><Text style={s.muted}>You pay</Text><Text style={s.h2}>{usd(quote.usd)}</Text></View>
-                  </Card>
-                  <ErrorText>{error}</ErrorText>
-                  <Button title="Pay" onPress={() => { setError(null); setAuthorizationOpen(true); }} disabled={!biometricReady} />
-                  <PaymentAuthorizationModal visible={authorizationOpen} biometricEnabled={biometricEnabled} usePin={usePin} busy={busy} pin={pin} onPinChange={setPin} onBiometric={pay} onConfirmPin={pay} onUsePin={() => setUsePin(true)} onBackToBiometrics={() => { setUsePin(false); setPin(""); setError(null); }} onClose={() => { setAuthorizationOpen(false); setUsePin(false); setPin(""); setError(null); }} error={error} title="Authorize betting payment" />
-                </>
-              ) : (
-                <>
-                  <ErrorText>{error}</ErrorText>
-                  <View style={{ marginTop: 24 }}><Button title="Verify account & get price" onPress={getQuote} loading={busy} disabled={!provider || !billerId || !itemId || !account.trim() || ngn <= 0} /></View>
-                </>
-              )}
-            </View>
+          <ErrorText>{billers.data?.error ?? billers.error}</ErrorText>
+          <View style={{ gap: 32 }}>
+          <Select label="Betting platform" loading={billers.loading} value={billerId} onChange={(v) => { setBillerId(v); setItemId(""); }} options={(billers.data?.billers ?? []).map((b) => ({ value: b.biller_id, label: b.biller_name }))} />
+          {(items.data?.length ?? 0) > 1 && <Select label="Product" loading={items.loading} value={itemId} onChange={setItemId} options={(items.data ?? []).map((i) => ({ value: i.item_id, label: i.item_name }))} />}
+          <Field label="Betting account / user ID" value={account} onChangeText={setAccount} autoCapitalize="none" maxLength={30} />
+          <Field label={`Amount (NGN)${biller?.min_amount ? ` · min ₦${biller.min_amount.toLocaleString()}` : ""}`} value={amount} onChangeText={(t) => setAmount(t.replace(/\D/g, ""))} keyboardType="number-pad" />
+          {quote ? (
+            <>
+              <Card>
+                <View style={s.row}><Text style={s.muted}>Account name</Text><Text style={s.label}>{quote.accountName}</Text></View>
+                <View style={s.row}><Text style={s.muted}>You pay</Text><Text style={s.h2}>{usd(quote.usd)}</Text></View>
+              </Card>
+              <ErrorText>{error}</ErrorText>
+              <Button title="Pay" onPress={() => { setError(null); setAuthorizationOpen(true); }} disabled={!biometricReady} />
+              <PaymentAuthorizationModal visible={authorizationOpen} biometricEnabled={biometricEnabled} usePin={usePin} busy={busy} pin={pin} onPinChange={setPin} onBiometric={pay} onConfirmPin={pay} onUsePin={() => setUsePin(true)} onBackToBiometrics={() => { setUsePin(false); setPin(""); setError(null); }} onClose={() => { setAuthorizationOpen(false); setUsePin(false); setPin(""); setError(null); }} error={error} title="Authorize betting payment" />
+            </>
+          ) : (
+            <>
+              <ErrorText>{error}</ErrorText>
+              <View style={{ marginTop: 24 }}><Button title="Verify account & get price" onPress={getQuote} loading={busy} disabled={!provider || !billerId || !itemId || !account.trim() || ngn <= 0} /></View>
+            </>
+          )}
+
           </View>
-        </ScrollView>
-      </View>
-      <View style={{ flex: 1, minHeight: 0, display: tab === "livescore" ? "flex" : "none", transform: [{ translateY: -20 }] }}>
-        <FootballLivescore />
-      </View>
-    </View>
+          </View>
+        </>
+      ) : null}
+    </ScrollView>
   );
 }

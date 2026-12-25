@@ -42,12 +42,12 @@ export default function TabsLayout() {
     >
       <Tabs.Screen name="index" options={{ title: "Home", headerShown: false, tabBarIcon: navIcon("⌂"), lazy: false }} />
       <Tabs.Screen name="history" options={{ title: "History", tabBarIcon: historyIcon, lazy: true }} />
-      <Tabs.Screen name="invest" options={{ href: null, title: "Invest 20% ROI", lazy: false }} />
-      <Tabs.Screen name="deposit" options={{ href: null, title: "Deposit", lazy: false }} />
-      <Tabs.Screen name="transfer" options={{ href: null, title: "Send money", lazy: false }} />
-      <Tabs.Screen name="marketplace" options={{ href: null, title: "Marketplace", lazy: false }} />
-      <Tabs.Screen name="utilities" options={{ href: null, title: "Mobile Topup", lazy: false }} />
-      <Tabs.Screen name="betting" options={{ href: null, title: "Betting", lazy: false }} />
+      <Tabs.Screen name="invest" options={{ href: null, title: "Invest 20% ROI", lazy: true }} />
+      <Tabs.Screen name="deposit" options={{ href: null, title: "Deposit", lazy: true }} />
+      <Tabs.Screen name="transfer" options={{ href: null, title: "Send money", lazy: true }} />
+      <Tabs.Screen name="marketplace" options={{ href: null, title: "Marketplace", lazy: true }} />
+      <Tabs.Screen name="utilities" options={{ href: null, title: "Mobile Topup", lazy: true }} />
+      <Tabs.Screen name="betting" options={{ href: null, title: "Betting", lazy: true }} />
       <Tabs.Screen name="support" options={{ title: "Support", tabBarIcon: navIcon("@"), lazy: true }} />
       <Tabs.Screen name="security" options={{ title: "Security", tabBarIcon: navIcon("⬡", 26), lazy: true }} />
       <Tabs.Screen name="account" options={{ title: "Account", tabBarIcon: accountIcon, lazy: true }} />
