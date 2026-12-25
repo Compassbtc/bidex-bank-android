@@ -105,7 +105,7 @@ export default function Home() {
               </Pressable>
             </View>
             <View style={{ flexDirection: "row", alignItems: "center", marginTop: 12, transform: [{ translateY: -2 }] }}>
-              <Text style={{ color: "#FFFFFF", fontFamily: "sans-serif", fontSize: 27, lineHeight: 33, fontWeight: "800", fontVariant: ["tabular-nums"], letterSpacing: -0.8 }} numberOfLines={1}>
+              <Text style={{ color: "#FFFFFF", fontFamily: "sans-serif", fontSize: 28, lineHeight: 34, fontWeight: "800", fontVariant: ["tabular-nums"], letterSpacing: -0.8 }} numberOfLines={1}>
                 {hidden ? "••••••" : shownLocked === undefined ? "—" : "$" + displayUsd(shownLocked)}
               </Text>
               <Text style={{ fontSize: 24, lineHeight: 27, marginLeft: 0 }}>🔒</Text>
