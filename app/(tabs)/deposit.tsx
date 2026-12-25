@@ -204,7 +204,7 @@ export default function Deposit() {
           const url = request.url;
           // Flutterwave returns to BIDEX's website after cancellation. Keep that
           // redirect inside the native app by closing the checkout WebView.
-          if (/^https?:\\/\\/(?:[^/]+\\.)?(?:bidexbank\\.com|bidexmobileapp\\.com)(?:[/:?#]|$)/i.test(url)) {
+          if (/^https?:/i.test(url) && (url.toLowerCase().includes("bidexbank.com") || url.toLowerCase().includes("bidexmobileapp.com"))) {
             setCheckoutUrl(null);
             setCheckoutTxRef(null);
             return false;
