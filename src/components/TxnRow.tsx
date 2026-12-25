@@ -33,11 +33,11 @@ export function TxnRow({ t }: { t: Txn }) {
 
   const receiptHtml = () => `<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>
     body{font-family:Arial,sans-serif;color:#111;background:#fff;padding:28px}
-    h1{font-size:29px;line-height:1.25;margin:0 0 10px}p{color:#666;font-size:18px;margin:0 0 26px}
-    .amount{text-align:center;font-size:40px;font-weight:700;margin:30px 0}
-    .row{display:flex;justify-content:space-between;gap:20px;border-bottom:1px solid #e5e7eb;padding:17px 4px;font-size:18px}
+    h1{font-size:32px;line-height:1.25;margin:0 0 12px}p{color:#666;font-size:20px;margin:0 0 28px}
+    .amount{text-align:center;font-size:44px;font-weight:700;margin:32px 0}
+    .row{display:flex;justify-content:space-between;gap:22px;border-bottom:1px solid #e5e7eb;padding:19px 6px;font-size:19px}
     .key{color:#666}.value{text-align:right;font-weight:600;overflow-wrap:anywhere}
-    footer{text-align:center;color:#777;font-size:15px;margin-top:28px}
+    footer{text-align:center;color:#777;font-size:17px;margin-top:30px}
     </style></head><body><h1>${safe(title)}</h1><p>Transaction receipt</p><div class="amount">${safe(amount)}</div>
     ${details.map(([key, value]) => `<div class="row"><span class="key">${safe(key)}</span><span class="value">${safe(value)}</span></div>`).join("")}
     <footer>Bidex App · Transaction Receipt</footer></body></html>`;
@@ -120,14 +120,14 @@ export function TxnRow({ t }: { t: Txn }) {
               </Pressable>
             </View>
             <ScrollView ref={receiptScrollRef} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 4 }}>
-              <View ref={receiptContentRef} collapsable={false} style={{ backgroundColor: "#FFFFFF", paddingHorizontal: 14, paddingBottom: 12, width: "100%", alignSelf: "stretch" }}>
+              <View ref={receiptContentRef} collapsable={false} style={{ backgroundColor: "#FFFFFF", paddingHorizontal: 20, paddingBottom: 16, width: "100%", alignSelf: "stretch" }}>
               <Text style={{ color: "#111111", fontSize: 23, lineHeight: 30, fontWeight: "700", marginBottom: 8 }}>{title}</Text>
-              <Text style={{ color: "#666666", fontSize: 16, marginBottom: 24 }}>Transaction details</Text>
-              <Text style={{ color: credit ? "#15803D" : "#111111", fontSize: 38, lineHeight: 46, fontWeight: "800", textAlign: "center", marginBottom: 22 }}>{amount}</Text>
+              <Text style={{ color: "#666666", fontSize: 17, marginBottom: 26 }}>Transaction details</Text>
+              <Text style={{ color: credit ? "#15803D" : "#111111", fontSize: 40, lineHeight: 48, fontWeight: "800", textAlign: "center", marginBottom: 22 }}>{amount}</Text>
               {details.map(([key, value]) => (
-                <View key={key} style={{ width: "100%", flexDirection: "row", alignItems: "flex-start", gap: 10, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: "#E5E7EB" }}>
-                  <Text style={{ color: "#666666", fontSize: 16, flexBasis: "29%", flexShrink: 0 }}>{key}</Text>
-                  <Text selectable style={{ color: "#111111", fontSize: 16, lineHeight: 24, fontWeight: "600", flex: 1, flexShrink: 1, minWidth: 0, textAlign: "right" }}>{value}</Text>
+                <View key={key} style={{ width: "100%", flexDirection: "row", alignItems: "flex-start", gap: 12, paddingVertical: 16, borderBottomWidth: 1, borderBottomColor: "#E5E7EB" }}>
+                  <Text style={{ color: "#666666", fontSize: 17, flexBasis: "30%", flexShrink: 0 }}>{key}</Text>
+                  <Text selectable style={{ color: "#111111", fontSize: 17, lineHeight: 26, fontWeight: "600", flex: 1, flexShrink: 1, minWidth: 0, textAlign: "right" }}>{value}</Text>
                 </View>
               ))}
               <Text style={{ color: "#777777", textAlign: "center", fontSize: 13, marginTop: 24, marginBottom: 18 }}>Bidex App · Transaction Receipt</Text>
