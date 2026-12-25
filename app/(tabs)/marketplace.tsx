@@ -173,8 +173,8 @@ function MediaStore() {
                 <View style={{ flex: 1, gap: 3 }}><Text style={s.label}>{order.service_name}</Text><Text style={s.muted}>Account Purchase · {new Date(order.created_at).toLocaleDateString()}</Text></View>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                   <View style={{ alignItems: "flex-end", gap: 3 }}><Text style={s.label}>{usd(order.charged_usd)}</Text><Text style={{ color: colors.primary, fontSize: 11, fontWeight: "700" }}>{order.status.toUpperCase()}</Text></View>
-                  {batches.length > 0 && <Pressable onPress={() => setOpenOrders((v) => ({ ...v, [order.id]: !v[order.id] }))} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 3, paddingHorizontal: 8, height: 28, borderRadius: 6, borderWidth: 1, borderColor: colors.border, opacity: pressed ? 0.7 : 1 })}>
-                    <Text style={{ color: colors.primary, fontSize: 11, fontWeight: "600" }}>{opened ? "Close" : "Open"}</Text>
+                  {batches.length > 0 && <Pressable onPress={() => setOpenOrders((v) => ({ ...v, [order.id]: !v[order.id] }))} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 3, paddingHorizontal: 8, height: 32, borderRadius: 6, borderWidth: 1, borderColor: colors.border, opacity: pressed ? 0.7 : 1 })}>
+                    <Text style={{ color: colors.primary, fontSize: 13, fontWeight: "600" }}>{opened ? "Close" : "Open"}</Text>
                     <Text style={{ color: colors.primary, fontSize: 13 }}>{opened ? "⌃" : "⌄"}</Text>
                   </Pressable>}
                 </View>
