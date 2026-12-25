@@ -178,24 +178,6 @@ export default function Deposit() {
         <WebView
         source={{ uri: checkoutUrl }}
         style={{ flex: 1 }}
-        injectedJavaScriptBeforeContentLoaded={`(function () {
-          var bidexOriginalConfirm = window.confirm;
-          window.confirm = function (message) {
-            if (typeof message === "string" && /are you sure you want to cancel this payment\\?/i.test(message)) {
-              return true;
-            }
-            return bidexOriginalConfirm.call(window, message);
-          };
-        })(); true;`}
-        injectedJavaScript={`(function () {
-          var bidexOriginalConfirm = window.confirm;
-          window.confirm = function (message) {
-            if (typeof message === "string" && /are you sure you want to cancel this payment\\?/i.test(message)) {
-              return true;
-            }
-            return bidexOriginalConfirm.call(window, message);
-          };
-        })(); true;`}
         javaScriptEnabled
         domStorageEnabled
         sharedCookiesEnabled
