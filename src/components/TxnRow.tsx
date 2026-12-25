@@ -14,7 +14,8 @@ export function TxnRow({ t }: { t: Txn }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [shareOptions, setShareOptions] = useState(false);
-  const receiptContentRef = useRef<any>(null);\n  const receiptScrollRef = useRef<any>(null);
+  const receiptContentRef = useRef<any>(null);
+  const receiptScrollRef = useRef<any>(null);
   const credit = t.direction === "credit";
   const amount = `${credit ? "+" : "−"}${usd(t.amount)}`;
   const date = new Date(t.created_at).toLocaleString();
