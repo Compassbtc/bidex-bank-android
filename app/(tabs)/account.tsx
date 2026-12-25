@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "expo-router";
 import { Alert, Linking, Pressable, ScrollView, Share, Text, View } from "react-native";
-import { getAccountRates, getDashboard, type AccountRates } from "@/lib/api";
+import { getAccountRates, getCachedDashboard, getDashboard, type AccountRates } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
 import { useAsync } from "@/lib/useAsync";
 import { Button, Card, Loading, s } from "@/components/ui";
@@ -89,7 +89,7 @@ function RatesTab() {
 
 export default function Account() {
   const router = useRouter();
-  const { data, loading } = useAsync(getDashboard);
+  const { data } = useAsync(getDashboard, [], getCachedDashboard());
   const [activeTab, setActiveTab] = useState<"account" | "rates">("account");
   const [memberSince, setMemberSince] = useState<string | null>(null);
   const [referralCount, setReferralCount] = useState(0);
