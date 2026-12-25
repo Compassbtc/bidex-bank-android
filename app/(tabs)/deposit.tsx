@@ -91,7 +91,7 @@ export default function Deposit() {
           setStatus("Payment received. Your balance has been updated.");
           setNgnDetails(null);
           setValue("");
-          router.replace("/");
+          router.replace("/(tabs)");
         }
       } catch {
         // Retry automatically; temporary provider lookup errors are expected.
@@ -118,7 +118,7 @@ export default function Deposit() {
           setCheckoutUrl(null);
           setCheckoutTxRef(null);
           setValue("");
-          router.replace("/");
+          router.replace("/(tabs)");
         }
       } catch {
         // Keep checking in the background if the provider is temporarily unavailable.
