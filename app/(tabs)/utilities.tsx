@@ -141,7 +141,7 @@ export default function Utilities() {
           );
         })}
       </View>
-      <View>
+      <View style={{ transform: [{ translateY: 0 }] }}>
       <Select label="Country" loading={countries.loading} value={country} onChange={(c) => { setCountry(c); setType(null); setOp(""); setVariation(""); }}
         options={(countries.data ?? [{ code: "NG", name: "Nigeria" }]).map((c) => ({ value: c.code, label: c.name }))} />
       {(types.loading || activeOps.loading) && <Text style={s.muted}>Loading services…</Text>}
