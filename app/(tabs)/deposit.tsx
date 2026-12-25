@@ -309,7 +309,11 @@ export default function Deposit() {
                   <Text style={s.muted}>{String(label)}</Text>
                   <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
                     <Text selectable style={{ color: colors.text, fontSize: 16, fontWeight: "700", flex: 1 }}>{String(value)}</Text>
-                    {label === "Account Number" && <Button title="Copy" size="sm" variant="outline" onPress={() => Share.share({ message: String(value), title: "Copy account number" })} />}
+                    {label === "Account Number" && (
+                      <Pressable accessibilityRole="button" onPress={() => Share.share({ message: String(value), title: "Copy account number" })} style={{ borderWidth: 1, borderColor: colors.primary, borderRadius: 8, paddingHorizontal: 14, paddingVertical: 9 }}>
+                        <Text style={{ color: colors.primary, fontWeight: "700" }}>Copy</Text>
+                      </Pressable>
+                    )}
                   </View>
                 </View>
               ))}
