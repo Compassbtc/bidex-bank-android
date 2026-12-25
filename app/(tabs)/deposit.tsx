@@ -27,7 +27,6 @@ export default function Deposit() {
   const [walletError, setWalletError] = useState<string | null>(null);
   const [checkoutUrl, setCheckoutUrl] = useState<string | null>(null);
   const [checkoutTxRef, setCheckoutTxRef] = useState<string | null>(null);
-  const [checkingCheckout, setCheckingCheckout] = useState(false);
   const [ngnTimeLeft, setNgnTimeLeft] = useState(0);
   const paymentCheckLock = useRef(false);
 
@@ -105,6 +104,32 @@ export default function Deposit() {
   }, [ngnDetails?.txRef]);
 
   useEffect(() => {
+    if (!checkoutTxRef || !checkoutUrl) return;
+    let active = true;
+    let running = false;
+    const verify = async () => {
+      if (!active || running) return;
+      running = true;
+      try {
+        const result = await depositAction<{ ok: boolean; error?: string }>("check_payment", { txRef: checkoutTxRef });
+        if (active && result.ok) {
+          setStatus("Payment confirmed. Your balance has been updated.");
+          setCheckoutUrl(null);
+          setCheckoutTxRef(null);
+          setValue("");
+        }
+      } catch {
+        // Keep checking in the background if the provider is temporarily unavailable.
+      } finally {
+        running = false;
+      }
+    };
+    void verify();
+    const timer = setInterval(() => { void verify(); }, 5000);
+    return () => { active = false; clearInterval(timer); };
+  }, [checkoutTxRef, checkoutUrl]);
+
+  useEffect(() => {
     if (!walletAddress) return;
     let active = true;
     let running = false;
@@ -151,29 +176,14 @@ export default function Deposit() {
   if (loading) return <Loading />;
   if (checkoutUrl && checkoutTxRef) return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
-      <View style={{ padding: 14, gap: 10, borderBottomWidth: 1, borderBottomColor: colors.border }}>
-        <Text style={s.h2}>Secure card checkout</Text>
-        <Text style={s.muted}>Complete your payment securely. BIDEX will verify it with the payment provider before updating your balance.</Text>
-        <View style={{ flexDirection: "row", gap: 10 }}>
-          <Button title="Check payment" loading={checkingCheckout} disabled={checkingCheckout} onPress={async () => {
-            setCheckingCheckout(true);
-            try {
-              const result = await depositAction<{ ok: boolean; error?: string }>("check_payment", { txRef: checkoutTxRef });
-              if (result.ok) {
-                setStatus("Payment confirmed. Your balance has been updated.");
-                setCheckoutUrl(null);
-                setCheckoutTxRef(null);
-              } else {
-                setFormError(result.error ?? "Payment is not confirmed yet. If you have just paid, wait a moment and check again.");
-              }
-            } catch (e) {
-              setFormError(e instanceof Error ? e.message : String(e));
-            } finally { setCheckingCheckout(false); }
-          }} style={{ flex: 1 }} />
-          <Button title="Close" variant="outline" onPress={() => { setCheckoutUrl(null); setCheckoutTxRef(null); }} style={{ flex: 1 }} />
-        </View>
-        <ErrorText>{formError}</ErrorText>
-      </View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Close checkout"
+        onPress={() => { setCheckoutUrl(null); setCheckoutTxRef(null); }}
+        style={{ position: "absolute", zIndex: 2, top: 12, right: 12, width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.94)" }}
+      >
+        <Text style={{ color: "#111827", fontSize: 23, lineHeight: 26, fontWeight: "500" }}>×</Text>
+      </Pressable>
       <WebView
         source={{ uri: checkoutUrl }}
         style={{ flex: 1 }}
