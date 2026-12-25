@@ -320,7 +320,7 @@ export default function Deposit() {
                   <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
                     <Text selectable style={{ color: colors.text, fontSize: 16, fontWeight: "700", flex: 1 }}>{String(value)}</Text>
                     {label === "Account Number" && (
-                      <Pressable accessibilityRole="button" onPress={() => { void (async () => { try { const Clipboard = await import("expo-clipboard"); await Clipboard.setStringAsync(String(value), { android: { isSensitive: true } }); } catch { Alert.alert("Update required", "Please install the latest BIDEX app to use automatic copying."); } })(); }} style={{ borderWidth: 1, borderColor: colors.primary, borderRadius: 8, paddingHorizontal: 14, paddingVertical: 5 }}>
+                      <Pressable accessibilityRole="button" onPress={() => { void (async () => { try { const Clipboard = await import("expo-clipboard"); await Clipboard.setStringAsync(String(value), { android: { isSensitive: true } }); } catch { Alert.alert("Update required", "Please install the latest BIDEX app to use automatic copying."); } })(); }} style={{ borderWidth: 1, borderColor: colors.primary, backgroundColor: "#FFFFFF", borderRadius: 8, paddingHorizontal: 14, paddingVertical: 5 }}>
                         <Text style={{ color: colors.primary, fontWeight: "700" }}>Copy</Text>
                       </Pressable>
                     )}
