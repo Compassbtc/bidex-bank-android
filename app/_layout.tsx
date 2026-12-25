@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Linking } from "react-native";
 import { Stack, useRouter, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -13,6 +13,7 @@ function Gate() {
   const { session, loading } = useAuth();
   const segments = useSegments();
   const router = useRouter();
+  const [dashboardReady, setDashboardReady] = useState(false);
 
   useEffect(() => {
     const handleRecoveryUrl = async (url: string | null) => {
@@ -33,18 +34,27 @@ function Gate() {
 
   useEffect(() => {
     if (loading) return;
+    if (!session) {
+      setDashboardReady(false);
+      return;
+    }
+    let active = true;
+    setDashboardReady(false);
+    void prefetchDashboard()
+      .catch(() => {})
+      .finally(() => { if (active) setDashboardReady(true); });
+    return () => { active = false; };
+  }, [session, loading]);
+
+  useEffect(() => {
+    if (loading) return;
     const inAuth = segments[0] === "(auth)";
     const isResetPassword = segments[0] === "reset-password";
     if (!session && !inAuth && !isResetPassword) router.replace("/(auth)/sign-in");
-    if (session && inAuth) {
-      // Keep the sign-in screen in place until the dashboard request has
-      // completed, so Home is ready when navigation happens.
-      void prefetchDashboard().catch(() => {}).finally(() => router.replace("/(tabs)"));
-      return;
-    }
-    if (session) void prefetchDashboard().catch(() => {});
-  }, [session, loading, segments, router]);
-  if (loading) return <Loading />;
+    if (session && dashboardReady && inAuth) router.replace("/(tabs)");
+  }, [session, loading, dashboardReady, segments, router]);
+
+  if (loading || (session && !dashboardReady)) return <Loading />;
   return (
     <Stack screenOptions={{ headerTintColor: colors.primary, headerShadowVisible: false }}>
       <Stack.Screen name="(auth)" options={{ headerShown: false }} />
