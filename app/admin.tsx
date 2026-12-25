@@ -162,7 +162,7 @@ function Transactions({ txs, users, reload }: { txs: Tx[]; users: User[]; reload
             <View style={{ flex: 1 }}>
               <Select label="Status" value={t.status} onChange={(v) => setStatus(t, v)} options={STATUSES.map((v) => ({ value: v, label: v.charAt(0).toUpperCase() + v.slice(1) }))} />
             </View>
-            <Button title="Delete" size="sm" variant="outline" disabled={busy} onPress={() => setPendingDelete(t)} />
+            <Button title="Delete" variant="outline" disabled={busy} onPress={() => setPendingDelete(t)} />
           </View>
         </Card>
       ))}
@@ -273,7 +273,6 @@ function RateSheet({ initial, isNew, close, reload }: { initial: Rate; isNew: bo
   );
 }
 
-const TOGGLES = ["deposit_enabled", "withdraw_enabled", "transfer_enabled", "invest_enabled", "store_enabled", "utility_enabled", "esim_enabled"];
 const NUMBERS = ["investment_roi_percent", "deposit_fee_percent", "deposit_fee_flat", "withdraw_fee_percent", "withdraw_fee_flat", "service_ngn_rate", "store_markup_percent", "vtpass_airtime_markup_percent", "vtpass_data_markup_percent", "vtpass_pin_markup_percent", "esim_markup_percent", "activestore_markup_percent", "betting_markup_percent"];
 const PROVIDERS = ["ngn_deposit_provider", "ngn_withdraw_provider", "foreign_deposit_provider", "foreign_withdraw_provider", "betting_provider"];
 const nice = (k: string) => k.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()).replace("Vtpass", "VTpass").replace("Ngn", "NGN").replace("Roi", "ROI");
