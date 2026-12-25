@@ -175,7 +175,9 @@ function MediaStore() {
               </View>
               {batches.length > 0 && (
                 <View style={s.row}>
-                  <Button title={opened ? "Close credentials" : "Open credentials"} variant="outline" onPress={() => setOpenOrders((v) => ({ ...v, [order.id]: !v[order.id] }))} style={{ flex: 1, paddingVertical: 12 }} />
+                  <Pressable onPress={() => setOpenOrders((v) => ({ ...v, [order.id]: !v[order.id] }))} style={({ pressed }) => [{ flex: 1, paddingVertical: 12, borderRadius: 12, borderWidth: 1, borderColor: colors.primary, backgroundColor: "transparent", alignItems: "center", justifyContent: "center", opacity: pressed ? 0.8 : 1 }]}>
+                    <Text style={{ color: colors.primary, fontSize: 16, fontWeight: "600" }}>{opened ? "Close credentials" : "Open credentials"}</Text>
+                  </Pressable>
 
                 </View>
               )}
