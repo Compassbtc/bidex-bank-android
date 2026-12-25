@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import React, { useEffect } from "react";
 import { Linking } from "react-native";
 import { Stack, useRouter, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -8,6 +8,124 @@ import { Loading } from "@/components/ui";
 import { colors } from "@/lib/theme";
 import { supabase } from "@/lib/supabase";
 import { prefetchDashboard } from "@/lib/api";
+import { AppState, Pressable, Text, View, StyleSheet } from "react-native";
+
+
+const INTERNET_CHECK_URL = "https://web.bidexmobileapp.com/favicon.png";
+
+function OfflineGuard({ children }: { children: React.ReactNode }) {
+  const [offline, setOffline] = React.useState(false);
+  const [checking, setChecking] = React.useState(false);
+  const checkRef = React.useRef(false);
+
+  const checkConnection = React.useCallback(async () => {
+    if (checkRef.current) return;
+    checkRef.current = true;
+    setChecking(true);
+    try {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 5000);
+      try {
+        // Any HTTP response means the device has internet access; a failed
+        // request or timeout means the app should show its global offline state.
+        await fetch(INTERNET_CHECK_URL, { method: "HEAD", cache: "no-store", signal: controller.signal });
+        setOffline(false);
+      } finally {
+        clearTimeout(timeout);
+      }
+    } catch {
+      setOffline(true);
+    } finally {
+      checkRef.current = false;
+      setChecking(false);
+    }
+  }, []);
+
+  React.useEffect(() => {
+    void checkConnection();
+    const interval = setInterval(() => {
+      if (AppState.currentState === "active") void checkConnection();
+    }, 10000);
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") void checkConnection();
+    });
+    return () => {
+      clearInterval(interval);
+      subscription.remove();
+    };
+  }, [checkConnection]);
+
+  return (
+    <View style={{ flex: 1 }}>
+      {children}
+      {offline ? (
+        <View style={offlineStyles.backdrop}>
+          <View style={offlineStyles.card}>
+            <View style={offlineStyles.iconCircle}>
+              <Text style={offlineStyles.icon}>!</Text>
+            </View>
+            <Text style={offlineStyles.title}>No internet connection</Text>
+            <Text style={offlineStyles.message}>
+              Please check your data connection and try again.
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => void checkConnection()}
+              disabled={checking}
+              style={({ pressed }) => [offlineStyles.button, pressed && { opacity: 0.85 }]}
+            >
+              <Text style={offlineStyles.buttonText}>{checking ? "Checking..." : "Try again"}</Text>
+            </Pressable>
+          </View>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+const offlineStyles = StyleSheet.create({
+  backdrop: {
+    ...StyleSheet.absoluteFillObject,
+    zIndex: 9999,
+    elevation: 9999,
+    backgroundColor: "#FFFFFF",
+    alignItems: "center",
+    justifyContent: "center",
+    padding: 28,
+  },
+  card: {
+    width: "100%",
+    maxWidth: 340,
+    alignItems: "center",
+    padding: 24,
+    borderRadius: 20,
+    backgroundColor: "#F6F8F7",
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+  },
+  iconCircle: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: "#EAF3EC",
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 18,
+  },
+  icon: { color: "#14532D", fontSize: 34, fontWeight: "800" },
+  title: { color: "#0F172A", fontSize: 20, fontWeight: "800", textAlign: "center" },
+  message: { color: "#64748B", fontSize: 14, lineHeight: 21, textAlign: "center", marginTop: 8 },
+  button: {
+    width: "100%",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#14532D",
+    borderRadius: 12,
+    paddingVertical: 14,
+    marginTop: 22,
+  },
+  buttonText: { color: "#FFFFFF", fontSize: 15, fontWeight: "700" },
+});
 
 function Gate() {
   const { session, loading } = useAuth();
@@ -65,7 +183,7 @@ export default function Root() {
     <SafeAreaProvider>
       <AuthProvider>
         <StatusBar style="dark" />
-        <Gate />
+        <OfflineGuard><Gate /></OfflineGuard>
       </AuthProvider>
     </SafeAreaProvider>
   );
