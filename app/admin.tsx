@@ -105,8 +105,8 @@ function UserSheet({ user, close, reload }: { user: User; close: () => void; rel
           <Card>
             <Text style={s.label}>Adjust balance (use − to debit)</Text>
             <Field label="Amount (USD)" value={amount} onChangeText={setAmount} keyboardType="numbers-and-punctuation" />
-            <Field label="Note" value={note} onChangeText={setNote} maxLength={240} />
-            <Button title="Apply adjustment" disabled={!Number(amount) || !note.trim()} onPress={() => confirm("Adjust balance?", `${Number(amount) > 0 ? "Credit" : "Debit"} ${usd(Math.abs(Number(amount)))}`, () => run(() => adminAction("adjust_balance", { user_id: user.id, amount: Number(amount), note: note.trim() }), done, "Balance updated"))} />
+            <Field label="Note (optional)" value={note} onChangeText={setNote} maxLength={240} />
+            <Button title="Apply adjustment" disabled={!Number(amount)} onPress={() => confirm("Adjust balance?", `${Number(amount) > 0 ? "Credit" : "Debit"} ${usd(Math.abs(Number(amount)))}`, () => run(() => adminAction("adjust_balance", { user_id: user.id, amount: Number(amount), note: note.trim() }), done, "Balance updated"))} />
           </Card>
           <Card>
             <View style={s.row}><Text style={s.label}>Account frozen</Text>
