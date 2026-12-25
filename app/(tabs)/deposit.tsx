@@ -1,6 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import { Modal, Pressable, ScrollView, Share, Text, View } from "react-native";
-import * as Clipboard from "expo-clipboard";
+import { Alert, Modal, Pressable, ScrollView, Share, Text, View } from "react-native";
 import { useEffect } from "react";
 import { WebView } from "react-native-webview";
 import { depositAction, getDepositSetup } from "@/lib/api";
@@ -318,7 +317,7 @@ export default function Deposit() {
                   <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
                     <Text selectable style={{ color: colors.text, fontSize: 16, fontWeight: "700", flex: 1 }}>{String(value)}</Text>
                     {label === "Account Number" && (
-                      <Pressable accessibilityRole="button" onPress={() => { void Clipboard.setStringAsync(String(value), { android: { isSensitive: true } }); }} style={{ borderWidth: 1, borderColor: colors.primary, borderRadius: 8, paddingHorizontal: 14, paddingVertical: 5 }}>
+                      <Pressable accessibilityRole="button" onPress={() => { void (async () => { try { const Clipboard = await import("expo-clipboard"); await Clipboard.setStringAsync(String(value), { android: { isSensitive: true } }); } catch { Alert.alert("Update required", "Please install the latest BIDEX app to use automatic copying."); } })(); }} style={{ borderWidth: 1, borderColor: colors.primary, borderRadius: 8, paddingHorizontal: 14, paddingVertical: 5 }}>
                         <Text style={{ color: colors.primary, fontWeight: "700" }}>Copy</Text>
                       </Pressable>
                     )}
