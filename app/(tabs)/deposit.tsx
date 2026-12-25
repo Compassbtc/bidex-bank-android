@@ -186,19 +186,29 @@ export default function Deposit() {
       <WebView
         source={{ uri: checkoutUrl }}
         style={{ flex: 1 }}
+        injectedJavaScriptBeforeContentLoaded={`(function () {
+          var bidexOriginalConfirm = window.confirm;
+          window.confirm = function (message) {
+            if (typeof message === "string" && /are you sure you want to cancel this payment\\?/i.test(message)) {
+              return true;
+            }
+            return bidexOriginalConfirm.call(window, message);
+          };
+        })(); true;`}
+        injectedJavaScript={`(function () {
+          var bidexOriginalConfirm = window.confirm;
+          window.confirm = function (message) {
+            if (typeof message === "string" && /are you sure you want to cancel this payment\\?/i.test(message)) {
+              return true;
+            }
+            return bidexOriginalConfirm.call(window, message);
+          };
+        })(); true;`}
         javaScriptEnabled
         domStorageEnabled
         sharedCookiesEnabled
         thirdPartyCookiesEnabled
         setSupportMultipleWindows={false}
-        onJsConfirm={(event) => {
-          const { message, confirm } = event.nativeEvent;
-          Alert.alert("", message, [
-            { text: "CANCEL", style: "cancel", onPress: () => confirm(false) },
-            { text: "OK", onPress: () => confirm(true) },
-          ]);
-          return true;
-        }}
         onShouldStartLoadWithRequest={(request) => {
           const url = request.url;
           // Flutterwave returns to BIDEX's website after cancellation. Keep that
