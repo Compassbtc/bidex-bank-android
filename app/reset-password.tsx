@@ -10,11 +10,9 @@ import { colors } from "@/lib/theme";
 export default function ResetPassword() {
   const router = useRouter();
   const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [pin, setPin] = useState("");
   const [confirmPin, setConfirmPin] = useState("");
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -22,7 +20,6 @@ export default function ResetPassword() {
     setError(null);
     if (!password && !pin) { setError("Set a new password, a new PIN, or both."); return; }
     if (password && password.length < 6) { setError("Password must contain at least 6 characters."); return; }
-    if (password && password !== confirmPassword) { setError("Passwords do not match."); return; }
     if (pin && !/^\\d{4}$/.test(pin)) { setError("PIN must be exactly 4 digits."); return; }
     if (pin && pin !== confirmPin) { setError("PINs do not match."); return; }
 
@@ -58,10 +55,6 @@ export default function ResetPassword() {
           <View style={{ position: "relative", justifyContent: "center" }}>
             <Field label="New password" value={password} onChangeText={setPassword} secureTextEntry={!showPassword} autoComplete="new-password" />
             {eye(showPassword, () => setShowPassword(v => !v), "password")}
-          </View>
-          <View style={{ position: "relative", justifyContent: "center" }}>
-            <Field label="Confirm password" value={confirmPassword} onChangeText={setConfirmPassword} secureTextEntry={!showConfirmPassword} autoComplete="new-password" />
-            {eye(showConfirmPassword, () => setShowConfirmPassword(v => !v), "password")}
           </View>
           <PinField label="New PIN" value={pin} onChange={setPin} showToggle />
           <PinField label="Confirm PIN" value={confirmPin} onChange={setConfirmPin} showToggle />
