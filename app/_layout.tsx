@@ -13,7 +13,6 @@ function Gate() {
   const { session, loading } = useAuth();
   const segments = useSegments();
   const router = useRouter();
-  const [dashboardReady, setDashboardReady] = useState(false);
 
   useEffect(() => {
     const handleRecoveryUrl = async (url: string | null) => {
@@ -34,16 +33,9 @@ function Gate() {
 
   useEffect(() => {
     if (loading) return;
-    if (!session) {
-      setDashboardReady(false);
-      return;
-    }
-    let active = true;
-    setDashboardReady(false);
-    void prefetchDashboard()
-      .catch(() => {})
-      .finally(() => { if (active) setDashboardReady(true); });
-    return () => { active = false; };
+    if (!session) return;
+    // Warm the dashboard cache without blocking the first screen render.
+    void prefetchDashboard().catch(() => {});
   }, [session, loading]);
 
   useEffect(() => {
@@ -51,10 +43,10 @@ function Gate() {
     const inAuth = segments[0] === "(auth)";
     const isResetPassword = segments[0] === "reset-password";
     if (!session && !inAuth && !isResetPassword) router.replace("/(auth)/sign-in");
-    if (session && dashboardReady && inAuth) router.replace("/(tabs)");
-  }, [session, loading, dashboardReady, segments, router]);
+    if (session && inAuth) router.replace("/(tabs)");
+  }, [session, loading, segments, router]);
 
-  if (loading || (session && !dashboardReady)) return <Loading />;
+  if (loading) return <Loading />;
   return (
     <Stack screenOptions={{ headerTintColor: colors.primary, headerShadowVisible: false }}>
       <Stack.Screen name="(auth)" options={{ headerShown: false }} />
