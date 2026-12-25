@@ -43,30 +43,62 @@ export type Profile = { id: string; full_name: string | null; email: string; bal
 export type Txn = { id: string; type: string; direction: "credit" | "debit" | string; amount: number; status: string; description: string | null; created_at: string };
 export type Investment = { id: string; amount: number; term_days: number; apy: number; total_return: number; maturity_at: string; status: string; created_at: string };
 export type Dashboard = { profile: Profile; transactions: Txn[]; investments: Investment[]; beneficiaries: any[]; wallet: { address: string } | null };
+import * as SecureStore from "expo-secure-store";
+
 let prefetchedDashboard: Promise<Dashboard> | null = null;
 let cachedDashboard: Dashboard | null = null;
+let cachedDashboardUserId: string | null = null;
 
-// Fetch before Home mounts, then serve the resolved result immediately on arrival.
-export const prefetchDashboard = () => {
-  if (cachedDashboard) return Promise.resolve(cachedDashboard);
-  if (!prefetchedDashboard) {
-    prefetchedDashboard = request<Dashboard>("/api/native/v1/dashboard")
-      .then((dashboard) => {
-        cachedDashboard = dashboard;
-        return dashboard;
-      })
-      .catch((error) => {
-        prefetchedDashboard = null;
-        throw error;
-      });
-  }
+const dashboardCacheKey = (userId: string) => `bidex.dashboard.cache.${userId}`;
+
+const refreshDashboard = (userId: string) => {
+  if (prefetchedDashboard) return prefetchedDashboard;
+  prefetchedDashboard = request<Dashboard>("/api/native/v1/dashboard")
+    .then(async (dashboard) => {
+      cachedDashboard = dashboard;
+      cachedDashboardUserId = userId;
+      await SecureStore.setItemAsync(dashboardCacheKey(userId), JSON.stringify(dashboard)).catch(() => {});
+      return dashboard;
+    })
+    .catch((error) => {
+      throw error;
+    })
+    .finally(() => { prefetchedDashboard = null; });
   return prefetchedDashboard;
+};
+
+// Restore the last dashboard snapshot before Home mounts. A background refresh
+// then updates the saved snapshot, while Home can render the cached data at once.
+export const prefetchDashboard = async () => {
+  const { data } = await supabase.auth.getSession();
+  const userId = data.session?.user.id;
+  if (!userId) throw new Error("Please sign in again.");
+
+  if (cachedDashboardUserId !== userId || !cachedDashboard) {
+    cachedDashboard = null;
+    cachedDashboardUserId = userId;
+    try {
+      const saved = await SecureStore.getItemAsync(dashboardCacheKey(userId));
+      if (saved) cachedDashboard = JSON.parse(saved) as Dashboard;
+    } catch { /* Fetch a fresh dashboard if the saved snapshot is unavailable. */ }
+  }
+
+  if (cachedDashboard) {
+    void refreshDashboard(userId).catch(() => {});
+    return cachedDashboard;
+  }
+  return refreshDashboard(userId);
 };
 
 export const getCachedDashboard = () => cachedDashboard;
 
-export const getDashboard = () => {
-  if (cachedDashboard) return Promise.resolve(cachedDashboard);
+export const getDashboard = async () => {
+  const { data } = await supabase.auth.getSession();
+  const userId = data.session?.user.id;
+  if (!userId) throw new Error("Please sign in again.");
+  if (cachedDashboard && cachedDashboardUserId === userId) {
+    return refreshDashboard(userId);
+  }
   return prefetchDashboard();
 };
 export type AccountRate = { code: string; name: string; symbol: string | null; deposit_rate: number; withdraw_rate: number; deposit_enabled: boolean; withdraw_enabled: boolean };
