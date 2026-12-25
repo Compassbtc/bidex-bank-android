@@ -85,7 +85,11 @@ function OfflineGuard({ children }: { children: React.ReactNode }) {
 
 const offlineStyles = StyleSheet.create({
   backdrop: {
-    ...StyleSheet.absoluteFillObject,
+    position: "absolute",
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
     zIndex: 9999,
     elevation: 9999,
     backgroundColor: "#FFFFFF",
@@ -96,6 +100,7 @@ const offlineStyles = StyleSheet.create({
   card: {
     width: "100%",
     maxWidth: 340,
+    alignSelf: "center",
     alignItems: "center",
     padding: 24,
     borderRadius: 20,
