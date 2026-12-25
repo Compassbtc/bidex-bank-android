@@ -2,7 +2,6 @@ import { useMemo, useRef, useState } from "react";
 import { Modal, Pressable, ScrollView, Share, Text, View } from "react-native";
 import { useEffect } from "react";
 import { WebView } from "react-native-webview";
-import { router } from "expo-router";
 import { depositAction, getDepositSetup } from "@/lib/api";
 import { useAsync } from "@/lib/useAsync";
 import { Button, Card, ErrorText, Field, Loading, s } from "@/components/ui";
@@ -280,8 +279,6 @@ export default function Deposit() {
       </View>
       </View>
       </View>
-      {status && <Text style={{ color: colors.text }}>{status}</Text>}
-      {status && <Button title="Back to home" variant="outline" onPress={() => router.back()} />}
       <Modal visible={Boolean(ngnDetails)} transparent animationType="slide" statusBarTranslucent onRequestClose={() => {}}>
         <View style={{ flex: 1, justifyContent: "center", backgroundColor: "rgba(0,0,0,0.62)", padding: 16 }}>
           <View style={{ maxHeight: "90%", borderRadius: 18, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, padding: 18 }}>
