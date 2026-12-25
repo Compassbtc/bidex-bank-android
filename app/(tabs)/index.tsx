@@ -129,7 +129,7 @@ export default function Home() {
                 opacity: pressed ? 0.8 : 1,
               })}
             >
-              <MaterialCommunityIcons name="plus" size={19} color="#FFFFFF" />
+              <MaterialCommunityIcons name="plus" size={20} color="#FFFFFF" />
               <Text style={{ color: "#FFFFFF", fontFamily: "sans-serif", fontSize: 21, fontWeight: "800", letterSpacing: 0.2 }}>Add Money</Text>
             </Pressable>
             {p?.frozen && <Text style={{ color: "#FECACA", fontWeight: "600", marginTop: 10 }}>Your account is frozen. Contact support.</Text>}
