@@ -50,7 +50,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="betting" options={{ href: null, title: "Betting" }} />
       <Tabs.Screen name="support" options={{ title: "Support", tabBarIcon: navIcon("@") }} />
       <Tabs.Screen name="security" options={{ title: "Security", tabBarIcon: navIcon("⬡", 26) }} />
-      <Tabs.Screen name="account" options={{ title: "Account", tabBarIcon: accountIcon }} />
+      <Tabs.Screen name="account" options={{ title: "Account", tabBarIcon: accountIcon, lazy: false }} />
     </Tabs>
   );
 }
