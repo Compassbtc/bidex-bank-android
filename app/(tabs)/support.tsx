@@ -121,6 +121,18 @@ export default function Socials() {
 
       <Modal visible={liveChatVisible} animationType="none" presentationStyle="fullScreen" onRequestClose={() => setLiveChatVisible(false)}>
         <View style={{ flex: 1, backgroundColor: colors.background, paddingTop: 36 }}>
+          <View style={{ minHeight: 54, paddingHorizontal: 14, flexDirection: "row", alignItems: "center", justifyContent: "flex-end", backgroundColor: colors.background }}>
+            <Pressable
+              onPress={() => setLiveChatVisible(false)}
+              accessibilityRole="button"
+              accessibilityLabel="Close live chat"
+              hitSlop={8}
+              style={{ minHeight: 38, paddingHorizontal: 16, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, borderRadius: 10, borderWidth: 1, borderColor: colors.border, backgroundColor: "#FFFFFF" }}
+            >
+              <Text style={{ color: colors.primary, fontSize: 19, lineHeight: 22, fontWeight: "800" }}>×</Text>
+              <Text style={{ color: colors.primary, fontSize: 13, fontWeight: "700" }}>Close</Text>
+            </Pressable>
+          </View>
           <WebView source={{ uri: LIVE_CHAT }} style={{ flex: 1, backgroundColor: colors.background }} javaScriptEnabled domStorageEnabled cacheEnabled cacheMode="LOAD_DEFAULT" startInLoadingState setSupportMultipleWindows={false} />
         </View>
       </Modal>
