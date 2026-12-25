@@ -31,7 +31,7 @@ export default function SignUp() {
 
   const sendCode = () => run(async () => {
     if (password.length < 6) throw new Error("Use at least 6 characters for your password.");
-    if (!/^\\d{4}$/.test(pin)) throw new Error("Choose a 4-digit transaction PIN.");
+    if (!/^\d{4}$/.test(pin)) throw new Error("Choose a 4-digit transaction PIN.");
     const r = await signupAction({ action: "send", email: email.trim() });
     setInfo(r.message ?? "We sent a code to your email."); setStep("code");
   });
