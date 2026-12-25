@@ -161,7 +161,7 @@ function MediaStore() {
         <Button title={selected ? `Confirm Purchase · ${usd(selected.priceUsd)}` : "Confirm Purchase"} onPress={() => { setError(null); setAuthorizationOpen(true); }} disabled={!selected || selected.stock <= 0 || !biometricReady} />
         <PaymentAuthorizationModal visible={authorizationOpen} biometricEnabled={biometricEnabled} usePin={usePin} busy={busy} pin={pin} onPinChange={setPin} onBiometric={buy} onConfirmPin={buy} onUsePin={() => setUsePin(true)} onBackToBiometrics={() => { setUsePin(false); setPin(""); setError(null); }} onClose={() => { setAuthorizationOpen(false); setUsePin(false); setPin(""); setError(null); }} error={error} title="Authorize purchase" />
       </Card>
-      <View style={{ transform: [{ translateY: 4 }] }}>
+      <View style={{ transform: [{ translateY: 0 }] }}>
       <Card>
         <View style={s.row}><Text style={s.h2}>Your Social Orders</Text><Pressable onPress={orders.reload}><Text style={{ color: colors.primary }}>LOGINS</Text></Pressable></View>
         {(orders.data ?? []).length === 0 ? <Empty>No social orders placed yet.</Empty> : (orders.data ?? []).map((order) => {
