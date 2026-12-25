@@ -43,7 +43,25 @@ export type Profile = { id: string; full_name: string | null; email: string; bal
 export type Txn = { id: string; type: string; direction: "credit" | "debit" | string; amount: number; status: string; description: string | null; created_at: string };
 export type Investment = { id: string; amount: number; term_days: number; apy: number; total_return: number; maturity_at: string; status: string; created_at: string };
 export type Dashboard = { profile: Profile; transactions: Txn[]; investments: Investment[]; beneficiaries: any[]; wallet: { address: string } | null };
-export const getDashboard = () => request<Dashboard>("/api/native/v1/dashboard");
+let prefetchedDashboard: Promise<Dashboard> | null = null;
+
+// Start loading the dashboard as soon as an authenticated session is available.
+// Home consumes this in-flight request instead of starting a second one on arrival.
+export const prefetchDashboard = () => {
+  if (!prefetchedDashboard) {
+    prefetchedDashboard = request<Dashboard>("/api/native/v1/dashboard");
+  }
+  return prefetchedDashboard;
+};
+
+export const getDashboard = () => {
+  if (prefetchedDashboard) {
+    const pending = prefetchedDashboard;
+    prefetchedDashboard = null;
+    return pending;
+  }
+  return request<Dashboard>("/api/native/v1/dashboard");
+};
 export type AccountRate = { code: string; name: string; symbol: string | null; deposit_rate: number; withdraw_rate: number; deposit_enabled: boolean; withdraw_enabled: boolean };
 export type AccountRates = { rates: AccountRate[]; crypto: { BIDEX: number | null; SOL: number | null } };
 export const getAccountRates = () => nativeAction<AccountRates>("account.rates");
