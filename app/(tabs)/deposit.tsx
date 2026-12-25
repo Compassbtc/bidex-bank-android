@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import { Alert, Modal, Pressable, ScrollView, Share, Text, View } from "react-native";
+import { Alert, BackHandler, Modal, Pressable, ScrollView, Share, Text, View } from "react-native";
 import { useEffect } from "react";
 import { WebView } from "react-native-webview";
 import { depositAction, getDepositSetup } from "@/lib/api";
@@ -155,7 +155,21 @@ export default function Deposit() {
     return { creditUsd: n, fee, pay: +((n + fee) * rate).toFixed(2) };
   }, [valid, isNgn, n, rate, data?.settings]);
 
-  function cancelNgnCheckout() {\n    setNgnDetails(null);\n    setValue("");\n    setCurrency("NGN");\n  }\n\n  async function start() {
+  function cancelNgnCheckout() {
+    setNgnDetails(null);
+    setValue("");
+    setCurrency("NGN");
+  }
+
+  useEffect(() => {
+    if (!ngnDetails) return;
+    const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
+      cancelNgnCheckout();
+      return true;
+    });
+    return () => subscription.remove();
+  }, [ngnDetails]);
+\n  async function start() {
     if (!selected) return;
     setBusy(true); setFormError(null); setStatus(null);
     try {
