@@ -155,7 +155,7 @@ export default function Deposit() {
     return { creditUsd: n, fee, pay: +((n + fee) * rate).toFixed(2) };
   }, [valid, isNgn, n, rate, data?.settings]);
 
-  async function start() {
+  function cancelNgnCheckout() {\n    setNgnDetails(null);\n    setValue("");\n    setCurrency("NGN");\n  }\n\n  async function start() {
     if (!selected) return;
     setBusy(true); setFormError(null); setStatus(null);
     try {
@@ -292,13 +292,13 @@ export default function Deposit() {
       </View>
       </View>
       </View>
-      <Modal visible={Boolean(ngnDetails)} transparent animationType="slide" statusBarTranslucent onRequestClose={() => {}}>
+      <Modal visible={Boolean(ngnDetails)} transparent animationType="slide" statusBarTranslucent onRequestClose={cancelNgnCheckout}>
         <View style={{ flex: 1, justifyContent: "center", backgroundColor: "rgba(0,0,0,0.62)", padding: 16 }}>
           <View style={{ maxHeight: "90%", borderRadius: 18, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, padding: 18 }}>
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 14 }}>
               <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
                 <Text style={{ color: colors.text, fontSize: 20, fontWeight: "800", flex: 1 }}>Bank Transfer Details</Text>
-                <Pressable accessibilityRole="button" onPress={() => { setNgnDetails(null); setValue(""); setCurrency("NGN"); }} style={{ borderWidth: 1, borderColor: colors.primary, backgroundColor: "#FFFFFF", borderRadius: 8, paddingHorizontal: 14, paddingVertical: 5 }}><Text style={{ color: colors.primary, fontWeight: "700" }}>Cancel</Text></Pressable>
+                <Pressable accessibilityRole="button" onPress={cancelNgnCheckout} style={{ borderWidth: 1, borderColor: colors.primary, backgroundColor: "#FFFFFF", borderRadius: 8, paddingHorizontal: 14, paddingVertical: 5 }}><Text style={{ color: colors.primary, fontWeight: "700" }}>Cancel</Text></Pressable>
               </View>
               <View style={{ borderRadius: 12, borderWidth: 1, borderColor: "#FDBA74", backgroundColor: "#FFF7ED", padding: 14, gap: 5 }}>
                 <Text style={{ color: "#9A3412", fontSize: 13, fontWeight: "700" }}>TRANSFER SESSION</Text>
