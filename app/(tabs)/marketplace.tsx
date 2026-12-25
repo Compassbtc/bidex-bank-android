@@ -319,6 +319,7 @@ function VirtualNumbers() {
           </>}
         </Card>
       )}
+      <View style={{ transform: [{ translateY: 8 }] }}>
       <Card>
         <View style={s.row}><Text style={s.h2}>Your Number History</Text><Pressable onPress={history.reload}><Text style={{ color: colors.primary }}>Refresh</Text></Pressable></View>
         {(history.data ?? []).length === 0 ? <Empty>No SMS numbers ordered yet.</Empty> : (history.data ?? []).map((order) => (
@@ -328,6 +329,7 @@ function VirtualNumbers() {
           </View>
         ))}
       </Card>
+      </View>
     </>
   );
 }
