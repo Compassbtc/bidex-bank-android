@@ -44,23 +44,28 @@ export type Txn = { id: string; type: string; direction: "credit" | "debit" | st
 export type Investment = { id: string; amount: number; term_days: number; apy: number; total_return: number; maturity_at: string; status: string; created_at: string };
 export type Dashboard = { profile: Profile; transactions: Txn[]; investments: Investment[]; beneficiaries: any[]; wallet: { address: string } | null };
 let prefetchedDashboard: Promise<Dashboard> | null = null;
+let cachedDashboard: Dashboard | null = null;
 
-// Start loading the dashboard as soon as an authenticated session is available.
-// Home consumes this in-flight request instead of starting a second one on arrival.
+// Fetch before Home mounts, then serve the resolved result immediately on arrival.
 export const prefetchDashboard = () => {
+  if (cachedDashboard) return Promise.resolve(cachedDashboard);
   if (!prefetchedDashboard) {
-    prefetchedDashboard = request<Dashboard>("/api/native/v1/dashboard");
+    prefetchedDashboard = request<Dashboard>("/api/native/v1/dashboard")
+      .then((dashboard) => {
+        cachedDashboard = dashboard;
+        return dashboard;
+      })
+      .catch((error) => {
+        prefetchedDashboard = null;
+        throw error;
+      });
   }
   return prefetchedDashboard;
 };
 
 export const getDashboard = () => {
-  if (prefetchedDashboard) {
-    const pending = prefetchedDashboard;
-    prefetchedDashboard = null;
-    return pending;
-  }
-  return request<Dashboard>("/api/native/v1/dashboard");
+  if (cachedDashboard) return Promise.resolve(cachedDashboard);
+  return prefetchDashboard();
 };
 export type AccountRate = { code: string; name: string; symbol: string | null; deposit_rate: number; withdraw_rate: number; deposit_enabled: boolean; withdraw_enabled: boolean };
 export type AccountRates = { rates: AccountRate[]; crypto: { BIDEX: number | null; SOL: number | null } };
