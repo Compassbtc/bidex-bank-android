@@ -4,7 +4,7 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
 import { router, useFocusEffect } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { getDashboard } from "@/lib/api";
+import { getCachedDashboard, getDashboard } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
 import { useAsync } from "@/lib/useAsync";
 import { ErrorText, s } from "@/components/ui";
@@ -24,7 +24,7 @@ const displayUsd = (value: number | string | null | undefined) =>
   usd(value).replace("$", "").replace(/,/g, ".");
 
 export default function Home() {
-  const { data, error, loading, reload } = useAsync(getDashboard);
+  const { data, error, loading, reload } = useAsync(getDashboard, [], getCachedDashboard());
   const [hidden, setHidden] = useState(false);
   const [cachedBalances, setCachedBalances] = useState<{ balance: number; locked: number } | null>(null);
   const hasFocused = useRef(false);
