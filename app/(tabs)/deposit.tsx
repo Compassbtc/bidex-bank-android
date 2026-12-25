@@ -169,7 +169,8 @@ export default function Deposit() {
     });
     return () => subscription.remove();
   }, [ngnDetails]);
-\n  async function start() {
+
+  async function start() {
     if (!selected) return;
     setBusy(true); setFormError(null); setStatus(null);
     try {
