@@ -106,7 +106,20 @@ export default function Socials() {
         </View>
       </ScrollView>
 
-      <Modal visible={liveChatVisible} animationType="slide" presentationStyle="fullScreen" onRequestClose={() => setLiveChatVisible(false)}>
+      {/* Warm the Tawk.to page in the background so the chat opens faster when tapped. */}
+      <View pointerEvents="none" style={{ position: "absolute", width: 1, height: 1, opacity: 0, left: 0, top: 0, overflow: "hidden" }}>
+        <WebView
+          source={{ uri: LIVE_CHAT }}
+          style={{ width: 1, height: 1 }}
+          javaScriptEnabled
+          domStorageEnabled
+          cacheEnabled
+          cacheMode="LOAD_DEFAULT"
+          setSupportMultipleWindows={false}
+        />
+      </View>
+
+      <Modal visible={liveChatVisible} animationType="none" presentationStyle="fullScreen" onRequestClose={() => setLiveChatVisible(false)}>
         <View style={{ flex: 1, backgroundColor: colors.background, paddingTop: 36 }}>
           <View style={{ minHeight: 54, paddingHorizontal: 16, flexDirection: "row", alignItems: "center", justifyContent: "space-between", backgroundColor: "#FFFFFF", borderBottomWidth: 1, borderBottomColor: colors.border }}>
             <Text style={{ color: colors.text, fontSize: 17, fontWeight: "700" }}>Live chat</Text>
@@ -114,7 +127,7 @@ export default function Socials() {
               <Text style={{ color: colors.primary, fontSize: 25, lineHeight: 29, fontWeight: "700" }}>×</Text>
             </Pressable>
           </View>
-          <WebView source={{ uri: LIVE_CHAT }} style={{ flex: 1, backgroundColor: colors.background }} javaScriptEnabled domStorageEnabled startInLoadingState setSupportMultipleWindows={false} />
+          <WebView source={{ uri: LIVE_CHAT }} style={{ flex: 1, backgroundColor: colors.background }} javaScriptEnabled domStorageEnabled cacheEnabled cacheMode="LOAD_DEFAULT" startInLoadingState setSupportMultipleWindows={false} />
         </View>
       </Modal>
     </>
