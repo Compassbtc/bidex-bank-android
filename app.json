@@ -26,7 +26,8 @@
         {
           "faceIDPermission": "Allow BIDEX to unlock the app with Face ID."
         }
-      ]
+      ],
+      "./plugins/with-webview-confirm-title"
     ],
     "extra": {
       "router": {
