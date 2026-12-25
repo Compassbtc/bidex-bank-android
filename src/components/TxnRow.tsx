@@ -46,7 +46,7 @@ export function TxnRow({ t }: { t: Txn }) {
     if (format === "pdf") return (await Print.printToFileAsync({ html: receiptHtml() })).uri;
     if (!receiptContentRef.current) throw new Error("Receipt preview is not ready. Please try again.");
     const { captureRef } = await import("react-native-view-shot");
-    return captureRef(receiptScrollRef.current, { format: "png", quality: 1, result: "tmpfile", snapshotContentContainer: true });
+    return captureRef(receiptContentRef.current, { format: "png", quality: 1, result: "tmpfile" });
   };
 
   const share = async (format: "pdf" | "png") => {
@@ -120,7 +120,7 @@ export function TxnRow({ t }: { t: Txn }) {
               </Pressable>
             </View>
             <ScrollView ref={receiptScrollRef} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 4 }}>
-              <View ref={receiptContentRef} collapsable={false} style={{ backgroundColor: "#FFFFFF", paddingHorizontal: 20, paddingBottom: 16, width: "100%", alignSelf: "stretch" }}>
+              <View ref={receiptContentRef} collapsable={false} style={{ backgroundColor: "#FFFFFF", paddingHorizontal: 20, paddingTop: 4, paddingBottom: 40, width: "100%", alignSelf: "stretch", overflow: "visible" }}>
               <Text style={{ color: "#111111", fontSize: 23, lineHeight: 30, fontWeight: "700", marginBottom: 8 }}>{title}</Text>
               <Text style={{ color: "#666666", fontSize: 17, marginBottom: 26 }}>Transaction details</Text>
               <Text style={{ color: credit ? "#15803D" : "#111111", fontSize: 40, lineHeight: 48, fontWeight: "800", textAlign: "center", marginBottom: 22 }}>{amount}</Text>
