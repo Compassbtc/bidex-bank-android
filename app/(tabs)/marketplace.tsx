@@ -163,7 +163,7 @@ function MediaStore() {
       </Card>
       <View style={{ transform: [{ translateY: 8 }] }}>
       <Card>
-        <View style={s.row}><Text style={s.h2}>Your Social Orders</Text><Pressable onPress={orders.reload}><Text style={{ color: colors.primary }}>Refresh</Text></Pressable></View>
+        <View style={s.row}><Text style={s.h2}>Your Social Orders</Text><Pressable onPress={() => void orders.reload()}><Text style={{ color: colors.primary }}>Refresh</Text></Pressable></View>
         {(orders.data ?? []).length === 0 ? <Empty>No social orders placed yet.</Empty> : (orders.data ?? []).map((order) => {
           const batches = deliveryText(order.delivery);
           const opened = Boolean(openOrders[order.id]);
@@ -321,7 +321,7 @@ function VirtualNumbers() {
       )}
       <View style={{ transform: [{ translateY: 8 }] }}>
       <Card>
-        <View style={s.row}><Text style={s.h2}>Your Number History</Text><Pressable onPress={history.reload}><Text style={{ color: colors.primary }}>Refresh</Text></Pressable></View>
+        <View style={s.row}><Text style={s.h2}>Your Number History</Text><Pressable onPress={() => void history.reload()}><Text style={{ color: colors.primary }}>Refresh</Text></Pressable></View>
         {(history.data ?? []).length === 0 ? <Empty>No SMS numbers ordered yet.</Empty> : (history.data ?? []).map((order) => (
           <View key={order.id} style={{ paddingVertical: 10, borderBottomWidth: 1, borderColor: colors.border, gap: 4 }}>
             <View style={s.row}><View style={{ flex: 1 }}><Text style={s.label}>{order.service_name}</Text><Text selectable style={s.muted}>{formatPhone(order.number) || "No number"}</Text></View><View style={{ alignItems: "flex-end" }}><Text style={s.label}>{usd(order.price_usd)}</Text><Text style={{ color: order.refunded ? colors.danger : order.state === "completed" ? colors.success : colors.primary, fontSize: 11, fontWeight: "700" }}>{order.refunded ? "REFUNDED" : order.state.toUpperCase()}</Text></View></View>
