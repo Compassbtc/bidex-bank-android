@@ -249,7 +249,7 @@ export default function FootballLivescore() {
         {board?.warning ? <Text style={{ color: colors.muted, fontSize: 11 }}>{board.warning}</Text> : null}
         <Text style={{ color: colors.muted, fontSize: 11, textAlign: "center" }}>Powered by SportScore</Text>
       </View>}
-      ListEmptyComponent={loading ? <ActivityIndicator color={colors.primary} style={{ padding: 24 }} /> : null}
+      ListEmptyComponent={loading ? <ActivityIndicator color={colors.primary} style={{ padding: 24 }} /> : undefined}
       refreshing={refreshing}
       onRefresh={() => { void load(true); }}
       removeClippedSubviews
