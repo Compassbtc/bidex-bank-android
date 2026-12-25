@@ -7,7 +7,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { getCachedDashboard, getDashboard } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
 import { useAsync } from "@/lib/useAsync";
-import { ErrorText, s } from "@/components/ui";
+import { s } from "@/components/ui";
 import { TxnRow } from "@/components/TxnRow";
 import { colors, usd } from "@/lib/theme";
 
@@ -24,7 +24,7 @@ const displayUsd = (value: number | string | null | undefined) =>
   usd(value).replace("$", "").replace(/,/g, ".");
 
 export default function Home() {
-  const { data, error, loading, reload } = useAsync(getDashboard, [], getCachedDashboard());
+  const { data, loading, reload } = useAsync(getDashboard, [], getCachedDashboard());
   const [hidden, setHidden] = useState(false);
   const [cachedBalances, setCachedBalances] = useState<{ balance: number; locked: number } | null>(null);
   const hasFocused = useRef(false);
@@ -135,8 +135,6 @@ export default function Home() {
             {p?.frozen && <Text style={{ color: "#FECACA", fontWeight: "600", marginTop: 10 }}>Your account is frozen. Contact support.</Text>}
           </View>
         </View>
-
-        <ErrorText>{error}</ErrorText>
 
         <View style={{ marginTop: 24, paddingHorizontal: 20, flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 12, transform: [{ translateY: -14 }] }}>
           {ACTIONS.map((action) => (
