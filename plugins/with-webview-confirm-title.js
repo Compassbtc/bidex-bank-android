@@ -25,10 +25,27 @@ module.exports = function withWebViewConfirmTitle(config) {
         );
 
         const method = `
-    // ${MARKER}
+    // BIDEX_FLUTTERWAVE_CONFIRM_WITHOUT_URL_TITLE
+    private boolean isBidexFlutterwaveCheckout(String url) {
+        return url != null && url.toLowerCase().contains("checkout-v3.flutterwave.com");
+    }
+
+    @Override
+    public boolean onJsAlert(WebView view, String url, String message, JsResult result) {
+        if (isBidexFlutterwaveCheckout(url)) {
+            new AlertDialog.Builder(view.getContext())
+                .setMessage(message)
+                .setPositiveButton(android.R.string.ok, (dialog, which) -> result.confirm())
+                .setOnCancelListener(dialog -> result.cancel())
+                .show();
+            return true;
+        }
+        return super.onJsAlert(view, url, message, result);
+    }
+
     @Override
     public boolean onJsConfirm(WebView view, String url, String message, JsResult result) {
-        if (message != null && message.toLowerCase().contains("are you sure you want to cancel this payment?")) {
+        if (isBidexFlutterwaveCheckout(url)) {
             new AlertDialog.Builder(view.getContext())
                 .setMessage(message)
                 .setPositiveButton(android.R.string.ok, (dialog, which) -> result.confirm())
@@ -39,6 +56,7 @@ module.exports = function withWebViewConfirmTitle(config) {
         }
         return super.onJsConfirm(view, url, message, result);
     }
+
 
 `;
         const closingBrace = source.lastIndexOf("}");
