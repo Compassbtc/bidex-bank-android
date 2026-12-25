@@ -8,7 +8,7 @@ import { Loading } from "@/components/ui";
 import { colors } from "@/lib/theme";
 import { supabase } from "@/lib/supabase";
 import { prefetchDashboard } from "@/lib/api";
-import { AppState, Pressable, Text, View, StyleSheet } from "react-native";
+import { AppState, Modal, Pressable, Text, View, StyleSheet } from "react-native";
 
 
 const INTERNET_CHECK_URL = "https://web.bidexmobileapp.com/favicon.png";
@@ -58,16 +58,13 @@ function OfflineGuard({ children }: { children: React.ReactNode }) {
   return (
     <View style={{ flex: 1 }}>
       {children}
-      {offline ? (
+      <Modal visible={offline} animationType="none" transparent={false} statusBarTranslucent navigationBarTranslucent onRequestClose={() => {}}>
         <View style={offlineStyles.backdrop}>
           <View style={offlineStyles.card}>
             <View style={offlineStyles.iconCircle}>
               <Text style={offlineStyles.icon}>!</Text>
             </View>
             <Text style={offlineStyles.title}>No internet connection</Text>
-            <Text style={offlineStyles.message}>
-              Please check your data connection and try again.
-            </Text>
             <Pressable
               accessibilityRole="button"
               onPress={() => void checkConnection()}
@@ -78,7 +75,7 @@ function OfflineGuard({ children }: { children: React.ReactNode }) {
             </Pressable>
           </View>
         </View>
-      ) : null}
+      </Modal>
     </View>
   );
 }
@@ -119,7 +116,6 @@ const offlineStyles = StyleSheet.create({
   },
   icon: { color: "#14532D", fontSize: 34, fontWeight: "800" },
   title: { color: "#0F172A", fontSize: 20, fontWeight: "800", textAlign: "center" },
-  message: { color: "#64748B", fontSize: 14, lineHeight: 21, textAlign: "center", marginTop: 8 },
   button: {
     width: "100%",
     alignItems: "center",
