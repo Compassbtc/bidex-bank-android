@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import { Modal, Pressable, ScrollView, Share, Text, View } from "react-native";
+import * as Clipboard from "expo-clipboard";
 import { useEffect } from "react";
 import { WebView } from "react-native-webview";
 import { depositAction, getDepositSetup } from "@/lib/api";
@@ -285,7 +286,7 @@ export default function Deposit() {
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 14 }}>
               <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
                 <Text style={{ color: colors.text, fontSize: 20, fontWeight: "800", flex: 1 }}>Bank Transfer Details</Text>
-                <Button title="Cancel" variant="outline" onPress={() => { setNgnDetails(null); setValue(""); setCurrency("NGN"); }} />
+                <Button title="Cancel" variant="outline" onPress={() => { setNgnDetails(null); setValue(""); setCurrency("NGN"); }} style={{ paddingVertical: 10 }} />
               </View>
               <View style={{ borderRadius: 12, borderWidth: 1, borderColor: "#FDBA74", backgroundColor: "#FFF7ED", padding: 14, gap: 5 }}>
                 <Text style={{ color: "#9A3412", fontSize: 13, fontWeight: "700" }}>TRANSFER SESSION</Text>
@@ -307,7 +308,7 @@ export default function Deposit() {
                   <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
                     <Text selectable style={{ color: colors.text, fontSize: 16, fontWeight: "700", flex: 1 }}>{String(value)}</Text>
                     {label === "Account Number" && (
-                      <Pressable accessibilityRole="button" onPress={() => Share.share({ message: String(value), title: "Copy account number" })} style={{ borderWidth: 1, borderColor: colors.primary, borderRadius: 8, paddingHorizontal: 14, paddingVertical: 9 }}>
+                      <Pressable accessibilityRole="button" onPress={() => { void Clipboard.setStringAsync(String(value), { android: { isSensitive: true } }); }} style={{ borderWidth: 1, borderColor: colors.primary, borderRadius: 8, paddingHorizontal: 14, paddingVertical: 5 }}>
                         <Text style={{ color: colors.primary, fontWeight: "700" }}>Copy</Text>
                       </Pressable>
                     )}
