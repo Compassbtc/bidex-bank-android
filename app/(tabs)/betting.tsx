@@ -130,7 +130,7 @@ export default function Betting() {
           ) : (
             <>
               <ErrorText>{error}</ErrorText>
-              <Button title="Verify account & get price" onPress={getQuote} loading={busy} disabled={!provider || !billerId || !itemId || !account.trim() || ngn <= 0} />
+              <View style={{ marginTop: 16 }}><Button title="Verify account & get price" onPress={getQuote} loading={busy} disabled={!provider || !billerId || !itemId || !account.trim() || ngn <= 0} /></View>
             </>
           )}
 
