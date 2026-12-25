@@ -315,7 +315,7 @@ export default function Deposit() {
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 14 }}>
               <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
                 <Text style={{ color: colors.text, fontSize: 20, fontWeight: "800", flex: 1 }}>Bank Transfer Details</Text>
-                <Button title="Cancel" variant="outline" onPress={() => { setNgnDetails(null); setValue(""); setCurrency("NGN"); }} style={{ paddingVertical: 6 }} />
+                <Button title="Cancel" variant="outline" onPress={() => { setNgnDetails(null); setValue(""); setCurrency("NGN"); }} style={{ paddingVertical: 8 }} />
               </View>
               <View style={{ borderRadius: 12, borderWidth: 1, borderColor: "#FDBA74", backgroundColor: "#FFF7ED", padding: 14, gap: 5 }}>
                 <Text style={{ color: "#9A3412", fontSize: 13, fontWeight: "700" }}>TRANSFER SESSION</Text>
