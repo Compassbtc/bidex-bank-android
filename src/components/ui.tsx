@@ -2,15 +2,14 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View, type T
 import { colors } from "@/lib/theme";
 
 export function Button({ title, onPress, disabled, loading, variant = "primary", style }: { title: string; onPress: () => void; disabled?: boolean; loading?: boolean; variant?: "primary" | "outline"; style?: ViewStyle }) {
-  const outline = variant === "outline";
   return (
     <Pressable
       accessibilityRole="button"
       onPress={onPress}
       disabled={disabled || loading}
-      style={({ pressed }) => [s.btn, outline && s.btnOutline, (disabled || loading) && { opacity: 0.5 }, pressed && { opacity: 0.8 }, style]}
+      style={({ pressed }) => [s.btn, pressed && { opacity: 0.85 }, style]}
     >
-      {loading ? <ActivityIndicator color={outline ? colors.primary : colors.primaryText} /> : <Text style={[s.btnText, outline && { color: colors.primary }]}>{title}</Text>}
+      {loading ? <ActivityIndicator color={colors.primaryText} /> : <Text style={s.btnText}>{title}</Text>}
     </Pressable>
   );
 }
