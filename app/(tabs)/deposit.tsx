@@ -175,15 +175,7 @@ export default function Deposit() {
   if (loading) return <Loading />;
   if (checkoutUrl && checkoutTxRef) return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Close checkout"
-        onPress={() => { setCheckoutUrl(null); setCheckoutTxRef(null); }}
-        style={{ position: "absolute", zIndex: 2, top: 12, right: 12, width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.94)" }}
-      >
-        <Text style={{ color: "#111827", fontSize: 23, lineHeight: 26, fontWeight: "500" }}>×</Text>
-      </Pressable>
-      <WebView
+        <WebView
         source={{ uri: checkoutUrl }}
         style={{ flex: 1 }}
         injectedJavaScriptBeforeContentLoaded={`(function () {
