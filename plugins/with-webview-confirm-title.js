@@ -28,7 +28,7 @@ module.exports = function withWebViewConfirmTitle(config) {
     // ${MARKER}
     @Override
     public boolean onJsConfirm(WebView view, String url, String message, JsResult result) {
-        if (message != null && message.matches("(?i).*are you sure you want to cancel this payment\\\\?.*")) {
+        if (message != null && message.toLowerCase().contains("are you sure you want to cancel this payment?")) {
             new AlertDialog.Builder(view.getContext())
                 .setMessage(message)
                 .setPositiveButton(android.R.string.ok, (dialog, which) -> result.confirm())
