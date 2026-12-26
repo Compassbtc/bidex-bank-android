@@ -201,15 +201,20 @@ workflows:
               if depth:
                   raise SystemExit("Could not parse signingConfigs block")
               source = source[:i-1] + "\\n" + signing + source[i-1:]
-          pattern = r"(release\\s*\\{)(.*?)(\\n\\s*\\})"
-          m = re.search(pattern, source, re.S)
+          build_types = re.search(r"buildTypes\\s*\\{", source)
+          if not build_types:
+              raise SystemExit("Could not find buildTypes block")
+          tail = source[build_types.end():]
+          m = re.search(r"(release\\s*\\{)(.*?)(\\n\\s*\\})", tail, re.S)
           if not m:
               raise SystemExit("Could not find release buildType")
           body = m.group(2)
           body = re.sub(r"signingConfig\\s+signingConfigs\\.debug", "signingConfig signingConfigs.release", body)
           if "signingConfig signingConfigs.release" not in body:
               body = "\\n            signingConfig signingConfigs.release" + body
-          source = source[:m.start()] + m.group(1) + body + m.group(3) + source[m.end():]
+          start = build_types.end() + m.start()
+          end = build_types.end() + m.end()
+          source = source[:start] + m.group(1) + body + m.group(3) + source[end:]
           path.write_text(source)
           PY
 
