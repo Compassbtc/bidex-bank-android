@@ -261,11 +261,13 @@ export default function Deposit() {
         <Text style={s.muted}>3. Your deposit is added to your USD balance after confirmations.</Text>
       </Card>
       </View>
+      <View style={{ transform: [{ translateY: 16 }] }}>
       <Card>
         <Text style={s.label}>$BIDEX BANK Contract Address</Text>
         <Text selectable style={{ color: colors.text, fontFamily: "monospace", fontSize: 13 }}>{BIDEX_TOKEN_CONTRACT}</Text>
         <Text style={s.muted}>Buy $BIDEX on Solana Decentralized Exchanges. Don't send crypto asset on the contract address.</Text>
       </Card>
+      </View>
       <ErrorText>{walletError}</ErrorText>
       </View>
     </ScrollView>
