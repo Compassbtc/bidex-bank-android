@@ -134,9 +134,10 @@ export default function Invest() {
       <View style={{ transform: [{ translateY: tab === "fixed" ? -4 : 0 }] }}>
       {tab === "fixed" ? (
         <View style={{ gap: 12 }}>
+          <Text style={{ color: colors.muted, fontSize: 15, paddingHorizontal: 20, marginTop: 4 }}>
+            {"Lock USD for a fixed term of " + roi + "% ROI annually. Minimum $100 — principal and interest is paid after investment maturity."}
+          </Text>
           <Card>
-            <Text style={s.h2}>Start a fixed deposit</Text>
-            <Text style={s.muted}>Available balance: {usd(balance)}</Text>
             <View style={{ transform: [{ translateY: 12 }], gap: 16, marginTop: 8 }}>
               <View style={{ flexDirection: "row", gap: 8 }}>
                 {TERMS.map((item) => (
@@ -150,22 +151,20 @@ export default function Invest() {
                 <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", transform: [{ translateY: 8 }] }}>
                   <Text style={{ color: colors.text, fontSize: 16, fontWeight: "600" }}>Amount (USD)</Text>
                   <Pressable onPress={fillMaximum} disabled={busy}>
-                    <Text style={{ color: colors.primary, fontSize: 14, fontWeight: "700", textTransform: "uppercase" }}>USE MAX</Text>
+                    <Text style={{ color: colors.primary, fontSize: 14, fontWeight: "700", textTransform: "uppercase" }}>MAX {usd(balance)}</Text>
                   </Pressable>
                 </View>
                 <Field label="" value={amount} onChangeText={(text: string) => setAmount(text.replace(/[^0-9.]/g, ""))} keyboardType="decimal-pad" placeholder="100.00" editable={!busy} />
                 {validAmount ? (
                   <View style={{ gap: 4 }}>
-                    <Text style={{ color: colors.muted, fontSize: 14 }}>Estimated interest: {usd(estimatedInterest)}</Text>
-                    <Text style={{ color: colors.muted, fontSize: 14 }}>Estimated maturity value: {usd(estimatedReturn)}</Text>
-                    <Text style={{ color: colors.muted, fontSize: 13 }}>Matures {new Date(Date.now() + term * 24 * 60 * 60 * 1000).toLocaleDateString()}</Text>
+                    <Text style={{ color: colors.muted, fontSize: 14 }}>Maturity value: {usd(estimatedReturn)} · matures {new Date(Date.now() + term * 24 * 60 * 60 * 1000).toLocaleDateString()}</Text>
                   </View>
                 ) : (
                   <Text style={{ color: colors.muted, fontSize: 14 }}>Minimum $100 to start a deposit.</Text>
                 )}
               </View>
               <View style={{ transform: [{ translateY: 24 }] }}>
-                <Button title={busy ? "Processing..." : "Lock investment"} onPress={() => { setFormError(null); setAuthorizationOpen(true); }} disabled={busy || !validAmount || !biometricReady} />
+                <Button title={busy ? "Processing..." : "Lock " + (validAmount ? usd(value) : "deposit")} onPress={() => { setFormError(null); setAuthorizationOpen(true); }} disabled={busy || !validAmount || !biometricReady} />
               </View>
               <ErrorText>{formError}</ErrorText>
               <View style={{ height: 32 }} />
