@@ -18,7 +18,7 @@
       ],
       "adaptiveIcon": {
         "foregroundImage": "./assets/bidex-app-icon.png",
-        "backgroundColor": "#005b0f"
+        "backgroundColor": "#015307"
       }
     },
     "plugins": [
