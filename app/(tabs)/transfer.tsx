@@ -202,7 +202,7 @@ export default function Transfer() {
             currency: bankCurrency,
           });
           await beneficiaries.reload(false);
-        } catch (saveError) {
+        } catch {
           beneficiarySaveFailed = true;
         }
       }
