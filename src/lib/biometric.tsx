@@ -9,7 +9,10 @@ import type { Session } from "@supabase/supabase-js";
 const LOGIN_ACCOUNT_KEY = "bidex.biometric-login-account";
 
 function accountStorageKey(kind: "credentials" | "session", userId: string) {
-  return `bidex.biometric-login-${kind}:${userId}`;
+  // SecureStore keys may contain only letters, numbers, ".", "-", and "_".
+  // Use a safe separator and sanitize the account ID before building the key.
+  const safeUserId = userId.replace(/[^A-Za-z0-9._-]/g, "_");
+  return `bidex.biometric-login-${kind}-${safeUserId}`;
 }
 
 export async function isBiometricLoginEnabled(userId?: string) {
