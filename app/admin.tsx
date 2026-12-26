@@ -167,7 +167,11 @@ function UserSheet({ user, close, reload }: { user: User; close: () => void; rel
   );
 }
 
-const STATUSES = ["pending", "completed", "declined", "cancelled", "failed"];
+const STATUSES = ["pending", "completed", "declined", "cancelled", "failed"] as const;
+const adminShortDate = (value: string) => {
+  const date = new Date(value);
+  return `${date.toLocaleString("en-US", { month: "short" })}.${date.getDate()}.${date.getFullYear()}`;
+};
 function Transactions({ txs, users, reload, loading }: { txs: Tx[]; users: User[]; reload: () => void; loading: boolean }) {
   const [q, setQ] = useState("");
   const [busy, setBusy] = useState(false);
@@ -237,7 +241,7 @@ function Transactions({ txs, users, reload, loading }: { txs: Tx[]; users: User[
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={s.label} numberOfLines={1}>{t.description || t.type}</Text>
                 <Text style={[s.muted, { fontSize: 11 }]} numberOfLines={1}>{userNames.get(t.user_id) ?? t.user_id.slice(0, 8)}</Text>
-                <Text style={[s.muted, { fontSize: 11 }]}>{new Date(t.created_at).toLocaleString()} · {t.status}</Text>
+                <Text style={[s.muted, { fontSize: 11 }]}>{adminShortDate(t.created_at)} · {t.status}</Text>
               </View>
               <Text style={{ fontWeight: "700", color: t.direction === "credit" ? colors.primary : colors.text }}>{t.direction === "credit" ? "+" : "−"}{usd(t.amount)}</Text>
             </View>
@@ -245,7 +249,7 @@ function Transactions({ txs, users, reload, loading }: { txs: Tx[]; users: User[
               <View style={{ flex: 1 }}>
                 <Select label="Status" value={t.status} onChange={(v) => setStatus(t, v)} options={STATUSES.map((v) => ({ value: v, label: v.charAt(0).toUpperCase() + v.slice(1) }))} />
               </View>
-              <Button title="Delete" variant="outline" disabled={busy} onPress={() => setPendingDelete(t)} />
+              <Pressable disabled={busy} onPress={() => setPendingDelete(t)} hitSlop={8} style={{ paddingHorizontal: 10, paddingVertical: 8, justifyContent: "center" }}><Text style={{ color: colors.danger, fontSize: 13, fontWeight: "600" }}>Delete</Text></Pressable>
             </View>
           </Card>
         )}
