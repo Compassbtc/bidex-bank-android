@@ -131,7 +131,7 @@ export default function Betting() {
                 <View style={s.row}><Text style={s.muted}>You pay</Text><Text style={s.h2}>{usd(quote.usd)}</Text></View>
               </Card>
               <ErrorText>{error}</ErrorText>
-              <Button title="Pay" onPress={openPaymentAuthorization} disabled={!biometricReady} />
+              <Button title="Pay" onPress={openPaymentAuthorization} loading={busy} disabled={busy || !biometricReady} />
               <PaymentAuthorizationModal visible={authorizationOpen} biometricEnabled={biometricEnabled} usePin={usePin} busy={busy} pin={pin} onPinChange={setPin} onBiometric={pay} onConfirmPin={pay} onUsePin={() => setUsePin(true)} onBackToBiometrics={() => { setUsePin(false); setPin(""); setError(null); }} onClose={() => { setAuthorizationOpen(false); setPreparedPayment(null); setUsePin(false); setPin(""); setError(null); }} error={error} title="Authorize betting payment" />
             </>
           ) : (
