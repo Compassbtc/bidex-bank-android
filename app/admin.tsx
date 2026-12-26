@@ -268,20 +268,17 @@ function Transactions({ txs, users, reload, loading }: { txs: Tx[]; users: User[
 function Investments({ invs, users, reload }: { invs: Inv[]; users: User[]; reload: () => void }) {
   const email = (id: string) => users.find((u) => u.id === id)?.email ?? id.slice(0, 8);
   return (
-    <View style={{ gap: 10 }}>
+    <Card>
       {invs.length === 0 ? <Empty>No fixed deposits.</Empty> : invs.map((i) => (
-        <Card key={i.id}>
-          <Pressable onLongPress={() => confirm("Delete fixed deposit?", `${email(i.user_id)} · ${usd(i.amount)}`, () => run(() => adminAction("delete_investment", { investment_id: i.id }), reload))} style={{ paddingVertical: 2 }}>
-            <View style={s.row}><Text style={s.label}>{usd(i.amount)} · {i.term_days} days</Text><Text style={s.muted}>{i.status}</Text></View>
-            <Text style={s.muted}>{email(i.user_id)} · {i.apy}% · matures {new Date(i.maturity_at).toLocaleDateString()}</Text>
-          </Pressable>
-        </Card>
+        <Pressable key={i.id} onLongPress={() => confirm("Delete fixed deposit?", `${email(i.user_id)} · ${usd(i.amount)}`, () => run(() => adminAction("delete_investment", { investment_id: i.id }), reload))} style={{ paddingVertical: 10, borderBottomWidth: 1, borderColor: colors.border }}>
+          <View style={s.row}><Text style={s.label}>{usd(i.amount)} · {i.term_days} days</Text><Text style={s.muted}>{i.status}</Text></View>
+          <Text style={s.muted}>{email(i.user_id)} · {i.apy}% · matures {new Date(i.maturity_at).toLocaleDateString()}</Text>
+        </Pressable>
       ))}
       {invs.length > 0 && <Text style={[s.muted, { fontSize: 12 }]}>Long-press to delete.</Text>}
-    </View>
+    </Card>
   );
 }
-
 function Rates({ rates, reload }: { rates: Rate[]; reload: () => void }) {
   const usdt = rates.find((r) => r.code === "USDT");
   const others = rates.filter((r) => r.code !== "USDT");
