@@ -75,7 +75,9 @@ function FingerprintSetting() {
         if (error) throw error;
         try {
           await registerNativePaymentDevice();
-          await setLockEnabled(true);
+          // Device registration above already performs the biometric-protected
+          // signature and displays the one required fingerprint prompt.
+          await setLockEnabled(true, false);
         } catch (registrationError) {
           await supabase.from("profiles").update({ biometrics_enabled: false }).eq("id", userData.user.id);
           await deleteNativePaymentKey().catch(() => undefined);
