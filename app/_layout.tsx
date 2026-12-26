@@ -7,7 +7,7 @@ import { AuthProvider, useAuth } from "@/lib/auth";
 import { Loading } from "@/components/ui";
 import { colors } from "@/lib/theme";
 import { supabase } from "@/lib/supabase";
-import { prefetchDashboard } from "@/lib/api";
+import { prefetchDashboard, prefetchMemberSince } from "@/lib/api";
 import { prefetchFootballLivescore } from "@/components/FootballLivescore";
 import { AppState, Modal, Pressable, Text, View, StyleSheet } from "react-native";
 
@@ -167,6 +167,9 @@ function Gate() {
     void Promise.all([
       prefetchDashboard().catch((error) => {
         console.warn("Dashboard preload failed; Home will retry:", error);
+      }),
+      prefetchMemberSince().catch((error) => {
+        console.warn("Member date preload failed; Account will retry:", error);
       }),
       prefetchFootballLivescore().catch((error) => {
         console.warn("Livescore preload failed; it will retry when opened:", error);
