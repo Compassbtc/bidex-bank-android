@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Alert, Modal, Pressable, RefreshControl, ScrollView, Switch, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { adminAction, adminGet } from "@/lib/api";
@@ -23,6 +23,11 @@ const confirm = (title: string, body: string, onYes: () => void) =>
 // Admin console over /api/native/v1/admin. The server verifies the admin role on every request.
 export default function Admin() {
   const { data, error, loading, reload } = useAsync(() => adminGet<Data>());
+  // Keep the native admin dashboard current like the web dashboard, even while it stays open.
+  useEffect(() => {
+    const timer = setInterval(() => { void reload(false); }, 30_000);
+    return () => clearInterval(timer);
+  }, [reload]);
   const [tab, setTab] = useState("users");
   const [txTab, setTxTab] = useState("transactions");
   if (loading && !data) return <Loading />;
