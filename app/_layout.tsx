@@ -4,7 +4,6 @@ import { Stack, useRouter, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AuthProvider, useAuth } from "@/lib/auth";
-import { Loading } from "@/components/ui";
 import { colors } from "@/lib/theme";
 import { supabase } from "@/lib/supabase";
 import { prefetchDashboard, prefetchMemberSince } from "@/lib/api";
