@@ -251,7 +251,7 @@ export default function Transfer() {
           <Text style={s.muted}>Available USD balance: {usd(availableBalance)}</Text>
           <Text style={{ color: colors.muted, fontSize: 13 }}>Recipient gets {selectedCurrency?.symbol ?? ""}{localAmount.toLocaleString("en-US", { maximumFractionDigits: 2 })} · Estimated debit {usd(debitAmount)}</Text>
           <ErrorText>{error}</ErrorText>
-          <Button title="Send to bank" onPress={openAuthorization} disabled={!biometricReady || !canSubmitBank} />
+          <Button title="Send to bank" onPress={openAuthorization} loading={busy} disabled={busy || !biometricReady || !canSubmitBank} />
           <View style={s.row}><Text style={s.label}>Save this account for next time</Text><Switch value={saveBank} onValueChange={setSaveBank} trackColor={{ true: colors.primary }} /></View>
           {saveBank ? <Field label="Nickname (optional)" value={saveBankLabel} onChangeText={setSaveBankLabel} /> : null}
         </View>
@@ -264,7 +264,7 @@ export default function Transfer() {
           <View style={s.row}><Text style={s.label}>Save this user for next time</Text><Switch value={save} onValueChange={setSave} trackColor={{ true: colors.primary }} /></View>
           {save ? <Field label="Nickname (optional)" value={saveLabel} onChangeText={setSaveLabel} /> : null}
           <ErrorText>{error}</ErrorText>
-          <View style={{ transform: [{ translateY: 16 }] }}><Button title="Send instantly" onPress={() => { setError(null); setUsePin(false); setAuthorizationOpen(true); }} disabled={!biometricReady || !email.trim() || !(internalValue > 0) || internalValue > availableBalance} /></View>
+          <View style={{ transform: [{ translateY: 16 }] }}><Button title="Send instantly" onPress={openAuthorization} loading={busy} disabled={busy || !biometricReady || !email.trim() || !(internalValue > 0) || internalValue > availableBalance} /></View>
           {(recipients.data ?? []).length > 0 && <View style={{ transform: [{ translateY: 8 }] }}><Card><Text style={s.label}>Saved users</Text><View style={{ gap: 8 }}>{recipients.data!.map((r) => <View key={r.id} style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: colors.border }}><Pressable onPress={() => setEmail(r.recipient_email)} style={{ flex: 1, paddingVertical: 6, paddingHorizontal: 12, borderRadius: 9, backgroundColor: colors.accent }}><Text style={{ color: colors.primary, fontWeight: "600" }}>{r.label || r.recipient_email}</Text><Text style={{ color: colors.muted, fontSize: 12, marginTop: 2 }}>{r.recipient_email}</Text></Pressable><Pressable onPress={() => Alert.alert("Delete saved user?", r.label || r.recipient_email, [{ text: "Cancel", style: "cancel" }, { text: "Delete", style: "destructive", onPress: async () => { try { await nativeAction("recipients.delete", { id: r.id }); recipients.reload(); } catch (e) { setError(e instanceof Error ? e.message : String(e)); } } }])} style={{ paddingVertical: 9, paddingHorizontal: 12, borderRadius: 8, borderWidth: 1, borderColor: "#DC2626" }}><Text style={{ color: "#DC2626", fontWeight: "700", fontSize: 12 }}>DELETE</Text></Pressable></View>)}</View></Card></View>}
         </View>
       )}
