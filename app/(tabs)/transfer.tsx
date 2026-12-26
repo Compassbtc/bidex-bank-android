@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
 import { Alert, Pressable, ScrollView, Switch, Text, View } from "react-native";
-import { router } from "expo-router";
 import { getDashboard, getAccountRates, nativeAction, type AccountRate } from "@/lib/api";
 import { completeNativePaymentAuthorization, prepareNativePaymentAuthorization, isNativePaymentEnabled, type PreparedNativePaymentAuthorization } from "@/lib/native-payment";
 import { useAsync } from "@/lib/useAsync";
@@ -188,7 +187,7 @@ export default function Transfer() {
       }
       setAuthorizationOpen(false);
       setPreparedAuthorization(null);
-      Alert.alert("Transfer submitted", "Your bank transfer has been submitted for processing.", [{ text: "Done", onPress: () => router.back() }]);
+      Alert.alert("Transfer submitted", "Your bank transfer has been submitted for processing.", [{ text: "Done" }]);
     } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
     finally { setBusy(false); }
   }
