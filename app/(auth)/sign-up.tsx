@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Alert, Pressable, ScrollView, Text, View } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { signupAction } from "@/lib/api";
@@ -7,6 +7,7 @@ import { supabase } from "@/lib/supabase";
 import { Button, ErrorText, Field, s } from "@/components/ui";
 import { colors } from "@/lib/theme";
 import { AuthHeader } from "@/components/AuthHeader";
+import { enableBiometricLogin } from "@/lib/biometric";
 import { PinField } from "@/components/pickers";
 
 // Two steps, matching /api/native/v1/signup: "send" emails a 6-digit code,
@@ -43,6 +44,18 @@ export default function SignUp() {
     // Save the transaction PIN chosen above (only applies while none is set).
     const { error: pinError } = await supabase.rpc("set_signup_pin", { _pin: pin });
     if (pinError) throw new Error("Account created, but your PIN wasn't saved. Set it in Security.");
+    // Prompt each newly created account to set up its own biometric credentials.
+    Alert.alert("Enable biometrics?", "Set up fingerprint or face authorization for this BIDEX account. After sign-out, you can use biometrics to sign back into this account.", [
+      { text: "Not now", style: "cancel" },
+      { text: "Enable", onPress: async () => {
+        try {
+          await enableBiometricLogin(email.trim(), password);
+          Alert.alert("Biometrics enabled", "This account is now the last account available for biometric sign-in.");
+        } catch (e) {
+          Alert.alert("Biometric setup", e instanceof Error ? e.message : String(e));
+        }
+      } },
+    ]);
   });
 
   return (
