@@ -172,7 +172,7 @@ function MediaStore() {
         </View>
         <View style={s.row}><Text style={s.muted}>Price USD</Text><Text style={s.h2}>{selected ? usd(selected.priceUsd) : "—"}</Text></View>
         <ErrorText>{catalogue.error ?? catalogue.data?.catalogueError ?? error}</ErrorText>
-        <Button title={selected ? `Confirm Purchase · ${usd(selected.priceUsd)}` : "Confirm Purchase"} onPress={openPurchaseAuthorization} disabled={!selected || selected.stock <= 0 || !biometricReady} />
+        <Button title={selected ? `Confirm Purchase · ${usd(selected.priceUsd)}` : "Confirm Purchase"} onPress={openPurchaseAuthorization} loading={busy} disabled={busy || !selected || selected.stock <= 0 || !biometricReady} />
         <PaymentAuthorizationModal visible={authorizationOpen} biometricEnabled={biometricEnabled} usePin={usePin} busy={busy} pin={pin} onPinChange={setPin} onBiometric={buy} onConfirmPin={buy} onUsePin={() => setUsePin(true)} onBackToBiometrics={() => { setUsePin(false); setPin(""); setError(null); }} onClose={() => { setAuthorizationOpen(false); setPreparedAuthorization(null); setUsePin(false); setPin(""); setError(null); }} error={error} title="Authorize purchase" />
       </Card>
       <View style={{ transform: [{ translateY: 8 }] }}>
@@ -322,7 +322,7 @@ function VirtualNumbers() {
         <Select label="Select Service" options={(services.data ?? []).map((x) => ({ value: x.name, label: x.label || x.name }))} value={service} onChange={(v) => { setService(v); setPin(""); setUsePin(false); }} placeholder="Search service…" loading={services.loading} />
         <View style={s.row}><Text style={s.muted}>Price</Text><Text style={s.h2}>{price.loading ? "…" : price.data != null ? usd(price.data) : "—"}</Text></View>
         <ErrorText>{services.error ?? price.error ?? error}</ErrorText>
-        <Button title="Buy Number" onPress={openNumberAuthorization} disabled={!biometricReady || !service || price.data == null} />
+        <Button title="Buy Number" onPress={openNumberAuthorization} loading={busy} disabled={busy || !biometricReady || !service || price.data == null} />
         <PaymentAuthorizationModal visible={authorizationOpen} biometricEnabled={biometricEnabled} usePin={usePin} busy={busy} pin={pin} onPinChange={setPin} onBiometric={buy} onConfirmPin={buy} onUsePin={() => setUsePin(true)} onBackToBiometrics={() => { setUsePin(false); setPin(""); setError(null); }} onClose={() => { setAuthorizationOpen(false); setPreparedAuthorization(null); setUsePin(false); setPin(""); setError(null); }} error={error} title="Authorize number purchase" />
         <View style={{ paddingTop: 8, gap: 4 }}>
           <Text style={s.label}>Receive SMS & OTP from 1,900+ services</Text>
