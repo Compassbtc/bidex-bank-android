@@ -8,7 +8,7 @@ import { supabase } from "@/lib/supabase";
 import { Button, ErrorText, Field, s } from "@/components/ui";
 import { colors } from "@/lib/theme";
 import { AuthHeader } from "@/components/AuthHeader";
-import { biometricLogin, enableBiometricLogin, isBiometricLoginEnabled } from "@/lib/biometric";
+import { biometricLogin, enableBiometricLogin, hasBiometricLoginCredentials, isBiometricLoginEnabled } from "@/lib/biometric";
 
 export default function SignIn() {
   const [email, setEmail] = useState("");
@@ -27,8 +27,9 @@ export default function SignIn() {
     else if (signedIn.user) {
       try {
         const alreadyEnabled = await isBiometricLoginEnabled(signedIn.user.id);
-        setFingerprintEnabled(alreadyEnabled);
-        if (!alreadyEnabled) {
+        const credentialsReady = await hasBiometricLoginCredentials(signedIn.user.id);
+        setFingerprintEnabled(alreadyEnabled && credentialsReady);
+        if (!alreadyEnabled || !credentialsReady) {
           Alert.alert("Enable biometrics?", "Set up your own fingerprint or face authorization for this BIDEX account.", [
             { text: "Not now", style: "cancel" },
             { text: "Enable", onPress: async () => { try { await enableBiometricLogin(email.trim(), password); setFingerprintEnabled(true); } catch (e) { Alert.alert("Biometric setup", e instanceof Error ? e.message : String(e)); } } },
