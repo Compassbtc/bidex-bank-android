@@ -10,7 +10,7 @@ export type Option = { value: string; label: string; hint?: string };
 /** Horizontal row of pill buttons for short lists. */
 export function Chips({ options, value, onChange }: { options: Option[]; value: string; onChange: (v: string) => void }) {
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, alignItems: "center" }}>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
       {options.map((o) => {
         const on = o.value === value;
         return (
