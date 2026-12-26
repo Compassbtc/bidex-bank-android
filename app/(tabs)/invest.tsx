@@ -267,7 +267,7 @@ function InvestmentCard({ investment, withdrawId, setWithdrawId, withdrawPin, se
             <View style={{ flex: 1, gap: 8 }}>
               <Button title="Confirm withdrawal" onPress={async () => { try { await onPrepareWithdraw(); setAuthorizationOpen(true); } catch { /* The parent displays the preparation error. */ } }} loading={busy} disabled={busy} />
               <Button title="Cancel" variant="outline" onPress={() => { setWithdrawId(null); setWithdrawPin(""); setUsePin(false); }} disabled={busy} />
-              <PaymentAuthorizationModal visible={authorizationOpen} biometricEnabled={biometricEnabled} usePin={usePin} busy={busy} pin={withdrawPin} onPinChange={setWithdrawPin} onBiometric={onWithdraw} onConfirmPin={onWithdraw} onUsePin={() => setUsePin(true)} onBackToBiometrics={() => { setUsePin(false); setWithdrawPin(""); }} onClose={() => { setAuthorizationOpen(false); setPreparedAuthorization(null); setUsePin(false); setWithdrawPin(""); setWithdrawId(null); }} error={error} title="Withdraw deposit" />
+              <PaymentAuthorizationModal visible={authorizationOpen} biometricEnabled={biometricEnabled} usePin={usePin} busy={busy} pin={withdrawPin} onPinChange={setWithdrawPin} onBiometric={onWithdraw} onConfirmPin={onWithdraw} onUsePin={() => setUsePin(true)} onBackToBiometrics={() => { setUsePin(false); setWithdrawPin(""); }} onClose={() => { setAuthorizationOpen(false); setUsePin(false); setWithdrawPin(""); setWithdrawId(null); }} error={error} title="Withdraw deposit" />
             </View>
           ) : (
             <Pressable onPress={() => setWithdrawId(investment.id)} disabled={busy} style={{ borderWidth: 1, borderColor: colors.primary, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8 }}>
