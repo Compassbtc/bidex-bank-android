@@ -143,25 +143,11 @@ export const depositAction = <T = any>(action: string, data: Record<string, unkn
 export const signupAction = (body: Record<string, unknown>) => request<{ ok: true; message?: string; userId?: string }>("/api/native/v1/signup", { method: "POST", body: JSON.stringify(body) }, false);
 export const recoveryAction = (email: string) => request<{ success: true }>("/api/native/v1/recovery", { method: "POST", body: JSON.stringify({ email }) }, false);
 export const adminGet = async <T = any>(): Promise<T> => {
-  // Keep the Android admin transaction list in sync with the web dashboard:
-  // both read every transaction from the shared Supabase table in 500-row pages.
-  // The admin API request above still performs the server-side admin-role check
-  // and supplies users, investments, rates and settings.
-  const dashboard = await request<Record<string, any>>("/api/native/v1/admin");
-  const transactions: any[] = [];
-  const pageSize = 500;
-  for (let start = 0; ; start += pageSize) {
-    const { data, error } = await supabase
-      .from("transactions")
-      .select("*")
-      .order("created_at", { ascending: false })
-      .range(start, start + pageSize - 1);
-    if (error) throw error;
-    const page = data ?? [];
-    transactions.push(...page);
-    if (page.length < pageSize) break;
-  }
-  return { ...dashboard, transactions } as T;
+  // The admin API performs the server-side admin-role check and returns the
+  // complete, paginated transaction history alongside users and settings.
+  // Use that authorized result directly instead of a client-side query that
+  // may be restricted by transaction-table row-level security.
+  return request<T>("/api/native/v1/admin");
 };
 export async function adminAction<T = any>(action: string, data: Record<string, unknown> = {}) {
   await authorizeTransaction();
