@@ -8,7 +8,7 @@ import { supabase } from "@/lib/supabase";
 import { Button, ErrorText, Field, s } from "@/components/ui";
 import { colors } from "@/lib/theme";
 import { AuthHeader } from "@/components/AuthHeader";
-import { biometricLogin, enableBiometricLogin, hasBiometricLoginCredentials, isBiometricLoginEnabled } from "@/lib/biometric";
+import { biometricLogin, canBiometricLoginForEmail, enableBiometricLogin, hasBiometricLoginCredentials, isBiometricLoginEnabled } from "@/lib/biometric";
 
 export default function SignIn() {
   const [email, setEmail] = useState("");
@@ -18,7 +18,7 @@ export default function SignIn() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => { isBiometricLoginEnabled().then(setFingerprintEnabled); }, []);
+  useEffect(() => { canBiometricLoginForEmail(email).then(setFingerprintEnabled).catch(() => setFingerprintEnabled(false)); }, [email]);
 
   async function submit() {
     setBusy(true); setError(null);
@@ -53,7 +53,7 @@ export default function SignIn() {
             <Pressable onPress={() => setShowPassword((v) => !v)} accessibilityRole="button" accessibilityLabel={showPassword ? "Hide password" : "Show password"} style={{ position: "absolute", right: 56, top: 35, padding: 8 }}>
               <MaterialCommunityIcons name={showPassword ? "eye" : "eye-off"} size={23} color="#4B4B4B" />
             </Pressable>
-            <Pressable onPress={async () => { setBusy(true); setError(null); try { if (!fingerprintEnabled) throw new Error("Enable fingerprint login first by signing in with your email and password."); await biometricLogin(); } catch (e) { setError(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); } }} disabled={busy} accessibilityRole="button" accessibilityLabel="Sign in with fingerprint" style={{ position: "absolute", right: 10, top: 35, padding: 7 }}>
+            <Pressable onPress={async () => { setBusy(true); setError(null); try { if (!fingerprintEnabled) throw new Error("Enable biometrics for this email by signing in with your password first."); await biometricLogin(); } catch (e) { setError(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); } }} disabled={busy || !fingerprintEnabled} accessibilityRole="button" accessibilityLabel="Sign in with fingerprint" style={{ position: "absolute", right: 10, top: 35, padding: 7 }}>
               <MaterialCommunityIcons name="fingerprint" size={28} color="#000000" style={{ transform: [{ rotate: "90deg" }] }} />
             </Pressable>
           </View>
