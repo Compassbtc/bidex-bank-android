@@ -155,7 +155,7 @@ export default function Invest() {
         </Pressable>
       </View>
 
-      <View style={{ transform: [{ translateY: tab === "fixed" ? -4 : 0 }] }}>
+      <View style={{ transform: [{ translateY: tab === "fixed" ? -12 : 0 }] }}>
       {tab === "fixed" ? (
         <View style={{ gap: 12 }}>
           <Text style={{ color: colors.muted, fontSize: 15, paddingHorizontal: 20, marginTop: 4 }}>
