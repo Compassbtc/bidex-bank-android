@@ -120,14 +120,14 @@ export function TxnRow({ t }: { t: Txn }) {
                 <MaterialCommunityIcons name="close" size={24} color="#111111" />
               </Pressable>
             </View>
-            <View ref={receiptExportContentRef} collapsable={false} pointerEvents="none" style={{ position: "absolute", left: -10000, top: 0, width: "100%", backgroundColor: "#FFFFFF", paddingHorizontal: 20, paddingTop: 4, paddingBottom: 40 }}>
-              <Text style={{ color: "#111111", fontSize: 23, lineHeight: 30, fontWeight: "700", marginBottom: 8 }}>{title}</Text>
-              <Text style={{ color: "#666666", fontSize: 17, marginBottom: 26 }}>Transaction details</Text>
-              <Text style={{ color: credit ? "#15803D" : "#111111", fontSize: 40, lineHeight: 48, fontWeight: "800", textAlign: "center", marginBottom: 22 }}>{amount}</Text>
+            <View ref={receiptExportContentRef} collapsable={false} pointerEvents="none" style={{ position: "absolute", left: -10000, top: 0, width: "100%", backgroundColor: "#FFFFFF", paddingHorizontal: 20, paddingTop: 4, paddingBottom: 40, borderRadius: 0, overflow: "hidden" }}>
+              <Text style={{ color: "#111111", fontSize: 21, lineHeight: 27, fontWeight: "700", marginBottom: 8 }}>{title}</Text>
+              <Text style={{ color: "#666666", fontSize: 15, marginBottom: 23 }}>Transaction details</Text>
+              <Text style={{ color: credit ? "#15803D" : "#111111", fontSize: 36, lineHeight: 43, fontWeight: "800", textAlign: "center", marginBottom: 22 }}>{amount}</Text>
               {details.map(([key, value]) => (
                 <View key={key} style={{ width: "100%", flexDirection: "row", alignItems: "flex-start", gap: 12, paddingVertical: 16, borderBottomWidth: 1, borderBottomColor: "#E5E7EB" }}>
-                  <Text style={{ color: "#666666", fontSize: 17, flexBasis: "30%", flexShrink: 0 }}>{key}</Text>
-                  <Text selectable style={{ color: "#111111", fontSize: 17, lineHeight: 26, fontWeight: "600", flex: 1, flexShrink: 1, minWidth: 0, textAlign: "right" }}>{value}</Text>
+                  <Text style={{ color: "#666666", fontSize: 15, flexBasis: "30%", flexShrink: 0 }}>{key}</Text>
+                  <Text selectable style={{ color: "#111111", fontSize: 15, lineHeight: 23, fontWeight: "600", flex: 1, flexShrink: 1, minWidth: 0, textAlign: "right" }}>{value}</Text>
                 </View>
               ))}
               <Text style={{ color: "#777777", textAlign: "center", fontSize: 13, marginTop: 24, marginBottom: 18 }}>Bidex App · Transaction Receipt</Text>
