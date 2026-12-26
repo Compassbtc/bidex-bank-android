@@ -72,8 +72,8 @@ export default function Admin() {
         {tabButtons}
         <Chips value={txTab} onChange={setTxTab} options={[{ value: "transactions", label: "Transactions" }, { value: "investments", label: "Fixed deposits" }]} />
         {txTab === "transactions"
-          ? <Transactions txs={safeData.transactions} users={safeData.users} reload={reload} />
-          : <ScrollView keyboardShouldPersistTaps="handled"><Investments invs={safeData.investments} users={safeData.users} reload={reload} /></ScrollView>}
+          ? <Transactions txs={safeData.transactions} users={safeData.users} reload={reload} loading={loading} />
+          : <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled"><Investments invs={safeData.investments} users={safeData.users} reload={reload} /></ScrollView>}
       </View>
     );
   }
@@ -168,7 +168,7 @@ function UserSheet({ user, close, reload }: { user: User; close: () => void; rel
 }
 
 const STATUSES = ["pending", "completed", "declined", "cancelled", "failed"];
-function Transactions({ txs, users, reload }: { txs: Tx[]; users: User[]; reload: () => void }) {
+function Transactions({ txs, users, reload, loading }: { txs: Tx[]; users: User[]; reload: () => void; loading: boolean }) {
   const [q, setQ] = useState("");
   const [busy, setBusy] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<Tx | null>(null);
@@ -219,6 +219,7 @@ function Transactions({ txs, users, reload }: { txs: Tx[]; users: User[]; reload
         data={list}
         keyExtractor={(item) => item.id}
         keyboardShouldPersistTaps="handled"
+        refreshControl={<RefreshControl refreshing={loading} onRefresh={reload} />}
         initialNumToRender={10}
         maxToRenderPerBatch={10}
         updateCellsBatchingPeriod={40}
