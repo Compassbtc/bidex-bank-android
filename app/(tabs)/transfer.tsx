@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Alert, Pressable, ScrollView, Switch, Text, View } from "react-native";
 import { router } from "expo-router";
 import { getDashboard, getAccountRates, nativeAction, type AccountRate } from "@/lib/api";
-import { createNativePaymentAuthorization, isNativePaymentEnabled } from "@/lib/native-payment";
+import { completeNativePaymentAuthorization, prepareNativePaymentAuthorization, isNativePaymentEnabled, type PreparedNativePaymentAuthorization } from "@/lib/native-payment";
 import { useAsync } from "@/lib/useAsync";
 import { Button, Card, ErrorText, Field, Loading, s } from "@/components/ui";
 import { colors, usd } from "@/lib/theme";
@@ -55,6 +55,7 @@ export default function Transfer() {
   const [biometricReady, setBiometricReady] = useState(false);
   const [usePin, setUsePin] = useState(false);
   const [authorizationOpen, setAuthorizationOpen] = useState(false);
+  const [preparedAuthorization, setPreparedAuthorization] = useState<PreparedNativePaymentAuthorization | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -120,13 +121,31 @@ export default function Transfer() {
     setBankCurrency(b.currency);
   }
 
+  async function openAuthorization() {
+    setError(null); setUsePin(false); setBusy(true);
+    try {
+      const prepared = tab === "internal"
+        ? await prepareNativePaymentAuthorization("internal_transfer", { email: email.trim().toLowerCase(), amount: internalValue, currency: "USD", note })
+        : await prepareNativePaymentAuthorization("bank_transfer", { amount: debitAmount, meta: {
+            account_name: finalAccountName, account_number: accountNumber, bank_name: banks.find((b) => b.code === bankCode)?.name ?? bankName,
+            bank_code: bankCode || swiftCode || bankName, swift_code: swiftCode, routing_number: routingNumber,
+            country: country?.name ?? "International", country_code: country?.code ?? "", payout_currency: bankCurrency,
+            payout_amount: localAmount, payout_rate: Number(selectedCurrency?.withdraw_rate) || 1,
+          } });
+      setPreparedAuthorization(prepared);
+      setAuthorizationOpen(true);
+    } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
+    finally { setBusy(false); }
+  }
+
   async function submitInternal() {
     setBusy(true); setError(null);
     try {
       const details = { email: email.trim().toLowerCase(), amount: internalValue, currency: "USD", note };
       if (biometricEnabled && !usePin) {
         try {
-          const authorizationId = await createNativePaymentAuthorization("internal_transfer", details);
+          if (!preparedAuthorization) throw new Error("Biometric authorization is still preparing. Please try again.");
+          const authorizationId = await completeNativePaymentAuthorization(preparedAuthorization);
           await nativeAction("transfer.internal-biometric", { email: email.trim(), amount: internalValue, note, saveRecipient: save, label: saveLabel, authorizationId });
         } catch (e) {
           if (e instanceof Error && e.message === "USE_PIN_INSTEAD") { setUsePin(true); setError("Enter your transaction PIN to continue."); return; }
@@ -136,6 +155,7 @@ export default function Transfer() {
         await nativeAction("transfer.internal", { email: email.trim(), amount: internalValue, pin, note, saveRecipient: save, label: saveLabel });
       }
       setAuthorizationOpen(false);
+      setPreparedAuthorization(null);
       if (save) {
         await recipients.reload(false);
         setSave(false);
@@ -157,7 +177,8 @@ export default function Transfer() {
       };
       if (biometricEnabled && !usePin) {
         try {
-          const authorizationId = await createNativePaymentAuthorization("bank_transfer", { amount: debitAmount, meta });
+          if (!preparedAuthorization) throw new Error("Biometric authorization is still preparing. Please try again.");
+          const authorizationId = await completeNativePaymentAuthorization(preparedAuthorization);
           await nativeAction("transfer.bank-biometric", { amount: debitAmount, meta, authorizationId, saveBeneficiary: saveBank, beneficiary: { label: saveBankLabel || finalAccountName, account_name: finalAccountName, account_number: accountNumber, bank_name: banks.find((b) => b.code === bankCode)?.name ?? bankName, bank_code: bankCode, swift_code: swiftCode, routing_number: routingNumber, country: country?.name ?? "International", currency: bankCurrency } });
         } catch (e) {
           if (e instanceof Error && e.message === "USE_PIN_INSTEAD") { setUsePin(true); setError("Enter your transaction PIN to continue."); return; }
@@ -167,6 +188,7 @@ export default function Transfer() {
         await nativeAction("transfer.bank", { amount: debitAmount, pin, meta, saveBeneficiary: saveBank, beneficiary: { label: saveBankLabel || finalAccountName, account_name: finalAccountName, account_number: accountNumber, bank_name: banks.find((b) => b.code === bankCode)?.name ?? bankName, bank_code: bankCode, swift_code: swiftCode, routing_number: routingNumber, country: country?.name ?? "International", currency: bankCurrency } });
       }
       setAuthorizationOpen(false);
+      setPreparedAuthorization(null);
       Alert.alert("Transfer submitted", "Your bank transfer has been submitted for processing.", [{ text: "Done", onPress: () => router.back() }]);
     } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
     finally { setBusy(false); }
@@ -230,7 +252,7 @@ export default function Transfer() {
           <Text style={s.muted}>Available USD balance: {usd(availableBalance)}</Text>
           <Text style={{ color: colors.muted, fontSize: 13 }}>Recipient gets {selectedCurrency?.symbol ?? ""}{localAmount.toLocaleString("en-US", { maximumFractionDigits: 2 })} · Estimated debit {usd(debitAmount)}</Text>
           <ErrorText>{error}</ErrorText>
-          <Button title="Send to bank" onPress={() => { setError(null); setUsePin(false); setAuthorizationOpen(true); }} disabled={!biometricReady || !canSubmitBank} />
+          <Button title="Send to bank" onPress={openAuthorization} disabled={!biometricReady || !canSubmitBank} />
           <View style={s.row}><Text style={s.label}>Save this account for next time</Text><Switch value={saveBank} onValueChange={setSaveBank} trackColor={{ true: colors.primary }} /></View>
           {saveBank ? <Field label="Nickname (optional)" value={saveBankLabel} onChangeText={setSaveBankLabel} /> : null}
         </View>
@@ -247,7 +269,7 @@ export default function Transfer() {
           {(recipients.data ?? []).length > 0 && <View style={{ transform: [{ translateY: 8 }] }}><Card><Text style={s.label}>Saved users</Text><View style={{ gap: 8 }}>{recipients.data!.map((r) => <View key={r.id} style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: colors.border }}><Pressable onPress={() => setEmail(r.recipient_email)} style={{ flex: 1, paddingVertical: 6, paddingHorizontal: 12, borderRadius: 9, backgroundColor: colors.accent }}><Text style={{ color: colors.primary, fontWeight: "600" }}>{r.label || r.recipient_email}</Text><Text style={{ color: colors.muted, fontSize: 12, marginTop: 2 }}>{r.recipient_email}</Text></Pressable><Pressable onPress={() => Alert.alert("Delete saved user?", r.label || r.recipient_email, [{ text: "Cancel", style: "cancel" }, { text: "Delete", style: "destructive", onPress: async () => { try { await nativeAction("recipients.delete", { id: r.id }); recipients.reload(); } catch (e) { setError(e instanceof Error ? e.message : String(e)); } } }])} style={{ paddingVertical: 9, paddingHorizontal: 12, borderRadius: 8, borderWidth: 1, borderColor: "#DC2626" }}><Text style={{ color: "#DC2626", fontWeight: "700", fontSize: 12 }}>DELETE</Text></Pressable></View>)}</View></Card></View>}
         </View>
       )}
-      <PaymentAuthorizationModal visible={authorizationOpen} biometricEnabled={biometricEnabled} usePin={usePin} busy={busy} pin={pin} onPinChange={setPin} onBiometric={tab === "bank" ? submitBank : submitInternal} onConfirmPin={tab === "bank" ? submitBank : submitInternal} onUsePin={() => setUsePin(true)} onBackToBiometrics={() => { setUsePin(false); setPin(""); setError(null); }} onClose={() => { setAuthorizationOpen(false); setUsePin(false); setPin(""); setError(null); }} error={error} title={tab === "bank" ? `Authorize ${usd(debitAmount)} bank transfer` : "Authorize transfer"} />
+      <PaymentAuthorizationModal visible={authorizationOpen} biometricEnabled={biometricEnabled} usePin={usePin} busy={busy} pin={pin} onPinChange={setPin} onBiometric={tab === "bank" ? submitBank : submitInternal} onConfirmPin={tab === "bank" ? submitBank : submitInternal} onUsePin={() => setUsePin(true)} onBackToBiometrics={() => { setUsePin(false); setPin(""); setError(null); }} onClose={() => { setAuthorizationOpen(false); setPreparedAuthorization(null); setUsePin(false); setPin(""); setError(null); }} error={error} title={tab === "bank" ? `Authorize ${usd(debitAmount)} bank transfer` : "Authorize transfer"} />
     </ScrollView>
   );
 }
