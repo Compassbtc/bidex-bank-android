@@ -141,7 +141,6 @@ export default function Transfer() {
   async function submitInternal() {
     setBusy(true); setError(null);
     try {
-      const details = { email: email.trim().toLowerCase(), amount: internalValue, currency: "USD", note };
       if (biometricEnabled && !usePin) {
         try {
           if (!preparedAuthorization) throw new Error("Biometric authorization is still preparing. Please try again.");
