@@ -122,16 +122,31 @@ export async function completeNativePaymentAuthorization(prepared: PreparedNativ
     if (/E_USE_PIN|Use PIN instead/i.test(message)) throw new Error("USE_PIN_INSTEAD");
     throw error;
   }
-  const result = await edge<{ success: boolean; authorizationId: string }>({
-    action: "verify-payment",
-    deviceId: prepared.deviceId,
-    challengeId: prepared.challengeId,
-    signature,
-  });
-  if (!result.success || result.authorizationId !== prepared.authorizationId) {
-    throw new Error("The server did not verify this payment signature.");
+  try {
+    const result = await edge<{ success: boolean; authorizationId: string }>({
+      action: "verify-payment",
+      deviceId: prepared.deviceId,
+      challengeId: prepared.challengeId,
+      signature,
+    });
+    if (!result.success || result.authorizationId !== prepared.authorizationId) {
+      throw new Error("The server did not verify this payment signature.");
+    }
+    return prepared.authorizationId;
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    if (!/Biometric payment signature verification failed/i.test(message)) {
+      throw error;
+    }
+
+    // Marketplace and other prepared-payment screens call this function
+    // directly. If the server's registered public key is stale, refresh the
+    // device registration with a fresh biometric signature and retry using a
+    // newly issued challenge for the same pending authorization.
+    await registerNativePaymentDevice();
+    await createAndVerifyNativePayment(prepared.authorizationId, prepared.deviceId, prepared.reason);
+    return prepared.authorizationId;
   }
-  return prepared.authorizationId;
 }
 
 async function createAndVerifyNativePayment(authorizationId: string, deviceId: string, reason: string) {
