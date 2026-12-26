@@ -7,7 +7,7 @@ import { supabase } from "@/lib/supabase";
 import { Button, ErrorText, Field, s } from "@/components/ui";
 import { colors } from "@/lib/theme";
 import { AuthHeader } from "@/components/AuthHeader";
-import { enableBiometricLogin } from "@/lib/biometric";
+import { enableBiometricLogin, setActiveBiometricAccount } from "@/lib/biometric";
 import { PinField } from "@/components/pickers";
 
 // Two steps, matching /api/native/v1/signup: "send" emails a 6-digit code,
@@ -39,8 +39,9 @@ export default function SignUp() {
 
   const verify = () => run(async () => {
     await signupAction({ action: "verify", email: email.trim(), code: code.trim(), password, fullName: fullName.trim() });
-    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+    const { data: signedIn, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
     if (error) throw error;
+    if (signedIn.user) await setActiveBiometricAccount(signedIn.user.id);
     // Save the transaction PIN chosen above (only applies while none is set).
     const { error: pinError } = await supabase.rpc("set_signup_pin", { _pin: pin });
     if (pinError) throw new Error("Account created, but your PIN wasn't saved. Set it in Security.");
