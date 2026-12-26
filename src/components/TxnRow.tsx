@@ -16,8 +16,9 @@ export function TxnRow({ t }: { t: Txn }) {
   const [busy, setBusy] = useState(false);
   const [shareOptions, setShareOptions] = useState(false);
   const closeSwipe = useRef(PanResponder.create({
-    onMoveShouldSetPanResponder: (_event, gesture) => receiptScrollOffset.current <= 0 && gesture.dy > 8 && Math.abs(gesture.dy) > Math.abs(gesture.dx) * 1.2,
-    onPanResponderRelease: (_event, gesture) => { if (receiptScrollOffset.current <= 0 && gesture.dy > 65 && gesture.vy > 0.15) setOpen(false); },
+    onMoveShouldSetPanResponderCapture: (_event, gesture) => receiptScrollOffset.current <= 0 && gesture.dy > 8 && Math.abs(gesture.dy) > Math.abs(gesture.dx) * 1.2,
+    onPanResponderTerminationRequest: () => false,
+    onPanResponderRelease: (_event, gesture) => { if (receiptScrollOffset.current <= 0 && gesture.dy > 55) setOpen(false); },
   })).current;
   const receiptContentRef = useRef<any>(null);
   const receiptExportContentRef = useRef<any>(null);
