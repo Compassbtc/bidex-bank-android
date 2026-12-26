@@ -108,29 +108,36 @@ export const prefetchDashboard = async () => {
 
 export const getCachedDashboard = () => cachedDashboard;
 
-/** Load the user's complete transaction history for the previous calendar month. */
+/** Load the same transaction set and ordering used by the BIDEX web history. */
 export const getTransactionHistory = async (): Promise<Txn[]> => {
   const { data: authData, error: authError } = await supabase.auth.getUser();
   if (authError || !authData.user) throw new Error("Please sign in again.");
 
-  const from = new Date();
-  from.setMonth(from.getMonth() - 1);
   const rows: Txn[] = [];
   const pageSize = 500;
   for (let start = 0; ; start += pageSize) {
     const { data, error } = await supabase
       .from("transactions")
-      .select("id, type, direction, amount, status, description, created_at")
+      .select("*")
       .eq("user_id", authData.user.id)
-      .gte("created_at", from.toISOString())
+      // Match web: deposits appear only after completion; other transaction
+      // types remain visible regardless of status.
+      .or("type.neq.deposit,status.eq.completed")
       .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
       .range(start, start + pageSize - 1);
     if (error) throw error;
     const page = (data ?? []) as Txn[];
     rows.push(...page);
     if (page.length < pageSize) break;
   }
-  return rows;
+
+  // Match web's final validation: only credit/debit ledger entries are shown,
+  // and incomplete deposits are excluded.
+  return rows.filter((t) =>
+    (t.direction === "credit" || t.direction === "debit") &&
+    !(t.type === "deposit" && t.status !== "completed")
+  );
 };
 
 
