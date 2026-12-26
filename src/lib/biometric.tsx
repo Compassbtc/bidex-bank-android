@@ -32,11 +32,20 @@ export async function hasBiometricLoginCredentials(userId: string) {
 }
 
 export async function canBiometricLogin() {
-  // Fingerprint always targets the most recently signed-in account. The user
-  // does not need to re-enter that account's email before using biometrics.
+  // This check runs on the signed-out screen, where Supabase profile reads are
+  // blocked by RLS. The credentials are stored only after biometric setup has
+  // completed successfully, so use their presence to enable the fingerprint.
   const userId = await SecureStore.getItemAsync(LOGIN_ACCOUNT_KEY);
-  if (!userId || !(await isBiometricLoginEnabled(userId))) return false;
+  if (!userId) return false;
   return hasBiometricLoginCredentials(userId);
+}
+
+export async function clearBiometricLoginCredentials(userId: string) {
+  await SecureStore.deleteItemAsync(accountStorageKey("credentials", userId));
+  const activeUserId = await SecureStore.getItemAsync(LOGIN_ACCOUNT_KEY);
+  if (activeUserId === userId) {
+    await SecureStore.deleteItemAsync(LOGIN_ACCOUNT_KEY);
+  }
 }
 
 export async function setActiveBiometricAccount(userId: string) {
@@ -76,7 +85,7 @@ export async function enableBiometricLogin(email: string, password: string) {
 
 export async function biometricLogin() {
   const userId = await SecureStore.getItemAsync(LOGIN_ACCOUNT_KEY);
-  if (!userId || !(await isBiometricLoginEnabled(userId))) throw new Error("Fingerprint login is not enabled for the last used account. Sign in with your password first.");
+  if (!userId || !(await hasBiometricLoginCredentials(userId))) throw new Error("Fingerprint login is not enabled for the last used account. Sign in with your password first.");
   const result = await LocalAuthentication.authenticateAsync({ promptMessage: "Sign in to BIDEX", fallbackLabel: "Use device passcode" });
   if (!result.success) throw new Error("Fingerprint verification was cancelled.");
   const saved = await SecureStore.getItemAsync(accountStorageKey("credentials", userId));
