@@ -8,7 +8,7 @@ import { supabase } from "@/lib/supabase";
 import { Button, ErrorText, Field, s } from "@/components/ui";
 import { colors } from "@/lib/theme";
 import { AuthHeader } from "@/components/AuthHeader";
-import { biometricLogin, canBiometricLoginForEmail, enableBiometricLogin, hasBiometricLoginCredentials, isBiometricLoginEnabled } from "@/lib/biometric";
+import { biometricLogin, canBiometricLogin, enableBiometricLogin, hasBiometricLoginCredentials, isBiometricLoginEnabled, setActiveBiometricAccount } from "@/lib/biometric";
 
 export default function SignIn() {
   const [email, setEmail] = useState("");
@@ -18,7 +18,7 @@ export default function SignIn() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => { canBiometricLoginForEmail(email).then(setFingerprintEnabled).catch(() => setFingerprintEnabled(false)); }, [email]);
+  useEffect(() => { canBiometricLogin().then(setFingerprintEnabled).catch(() => setFingerprintEnabled(false)); }, []);
 
   async function submit() {
     setBusy(true); setError(null);
@@ -26,6 +26,9 @@ export default function SignIn() {
     if (error) setError(error.message);
     else if (signedIn.user) {
       try {
+        // Make this the active biometric account even when the user chooses
+        // "Not now"; an older account must never receive this account's login.
+        await setActiveBiometricAccount(signedIn.user.id);
         const alreadyEnabled = await isBiometricLoginEnabled(signedIn.user.id);
         const credentialsReady = await hasBiometricLoginCredentials(signedIn.user.id);
         setFingerprintEnabled(alreadyEnabled && credentialsReady);
