@@ -121,7 +121,7 @@ export default function FootballLivescore() {
   const load = useCallback(async (manual = false) => {
     if (loadingRef.current) return;
     loadingRef.current = true;
-    if (manual) setRefreshing(true); else setLoading(true);
+    if (manual) setRefreshing(true); else if (!cachedBoard) setLoading(true);
     try {
       const next = manual ? await getBoard() : await prefetchFootballLivescore();
       cachedBoard = next;
