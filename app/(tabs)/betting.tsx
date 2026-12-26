@@ -111,7 +111,7 @@ export default function Betting() {
       <View style={{ flexDirection: "row", borderRadius: 12, padding: 4, backgroundColor: "#E5E7EB", marginBottom: 16, transform: [{ translateY: -8 }] }}><Pressable onPress={() => setTab("fund")} style={{ flex: 1, minHeight: 40, borderRadius: 9, backgroundColor: "#14532D", alignItems: "center", justifyContent: "center" }}><Text style={{ color: "#FFFFFF", fontSize: 14, fontWeight: "700" }}>BETTING</Text></Pressable><Pressable onPress={() => setTab("livescore")} style={{ flex: 1, minHeight: 40, borderRadius: 9, backgroundColor: "transparent", alignItems: "center", justifyContent: "center" }}><Text style={{ color: "#374151", fontSize: 14, fontWeight: "700" }}>LIVESCORE</Text></Pressable></View>
       {tab === "fund" ? (
         <>
-          <View style={{ transform: [{ translateY: -12 }] }}>
+          <View style={{ transform: [{ translateY: -16 }] }}>
           <ErrorText>{billers.data?.error ?? billers.error}</ErrorText>
           <View style={{ gap: 32 }}>
           <Select label="Betting platform" loading={billers.loading} value={billerId} onChange={(v) => { setBillerId(v); setItemId(""); }} options={(billers.data?.billers ?? []).map((b) => ({ value: b.biller_id, label: b.biller_name }))} />
