@@ -7,7 +7,9 @@ import { colors } from "@/lib/theme";
 
 export default function History() {
   const { data, error, loading, reload } = useAsync(getDashboard);
-  const transactions = data?.transactions ?? [];
+  const transactions = (data?.transactions ?? []).filter(
+    (transaction) => String(transaction.status ?? "").trim().toLowerCase() !== "pending",
+  );
   if (loading && !data) return <Loading />;
   return (
     <FlatList
