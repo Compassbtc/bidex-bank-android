@@ -164,6 +164,32 @@ export default function Transfer() {
     finally { setBusy(false); }
   }
 
+  async function saveBankAccount() {
+    setError(null);
+    setBusy(true);
+    try {
+      const beneficiary = {
+        label: saveBankLabel || finalAccountName,
+        account_name: finalAccountName,
+        account_number: accountNumber,
+        bank_name: banks.find((b) => b.code === bankCode)?.name ?? bankName,
+        bank_code: bankCode || swiftCode || bankName,
+        swift_code: swiftCode,
+        routing_number: routingNumber,
+        country: country?.name ?? "International",
+        currency: bankCurrency,
+      };
+      await nativeAction("beneficiaries.save", beneficiary);
+      await beneficiaries.reload(false);
+      setSaveBank(true);
+      Alert.alert("Account saved", "This bank account has been saved for next time.");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function submitBank() {
     setBusy(true); setError(null);
     try {
@@ -194,6 +220,7 @@ export default function Transfer() {
 
   const finalAccountName = isNgn ? verifiedAccountName : accountName;
   const canSubmitBank = Boolean(accountNumber && bankAmount && debitAmount > 0 && debitAmount <= availableBalance && (needsWire ? bankName && accountName && swiftCode : ["USD", "ZAR"].includes(bankCurrency) ? bankName && finalAccountName && swiftCode : bankCode && finalAccountName) && (!isNgn || verifiedAccountName) && (!isNgn || Number(selectedCurrency?.withdraw_rate) > 0));
+  const canSaveBank = Boolean(accountNumber && (needsWire ? bankName && accountName && swiftCode : ["USD", "ZAR"].includes(bankCurrency) ? bankName && finalAccountName && swiftCode : bankCode && finalAccountName) && (!isNgn || verifiedAccountName));
   if (dashboard.loading && !dashboard.data) return <Loading />;
 
   return (
@@ -250,9 +277,10 @@ export default function Transfer() {
           <Text style={s.muted}>Available USD balance: {usd(availableBalance)}</Text>
           <Text style={{ color: colors.muted, fontSize: 13 }}>Recipient gets {selectedCurrency?.symbol ?? ""}{localAmount.toLocaleString("en-US", { maximumFractionDigits: 2 })} · Estimated debit {usd(debitAmount)}</Text>
           <ErrorText>{error}</ErrorText>
-          <Button title="Send to bank" onPress={openAuthorization} loading={busy} disabled={busy || !biometricReady || !canSubmitBank} />
           <View style={s.row}><Text style={s.label}>Save this account for next time</Text><Switch value={saveBank} onValueChange={setSaveBank} trackColor={{ true: colors.primary }} /></View>
           {saveBank ? <Field label="Nickname (optional)" value={saveBankLabel} onChangeText={setSaveBankLabel} /> : null}
+          <Button title="Save Account" onPress={saveBankAccount} loading={busy} disabled={busy || !canSaveBank} />
+          <Button title="Send to bank" onPress={openAuthorization} loading={busy} disabled={busy || !biometricReady || !canSubmitBank} />
         </View>
       ) : (
         <View style={{ gap: 14, transform: [{ translateY: -16 }] }}>
