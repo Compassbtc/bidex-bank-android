@@ -9,7 +9,7 @@ import { colors } from "@/lib/theme";
 import { supabase } from "@/lib/supabase";
 import { prefetchDashboard, prefetchMemberSince } from "@/lib/api";
 import { prefetchFootballLivescore } from "@/components/FootballLivescore";
-import { AppState, Modal, Pressable, Text, View, StyleSheet } from "react-native";
+import { AppState, Image, Modal, Pressable, Text, View, StyleSheet } from "react-native";
 
 
 const INTERNET_CHECK_URL = "https://web.bidexmobileapp.com/favicon.png";
@@ -190,7 +190,7 @@ function Gate() {
     if (session && dashboardReady && inAuth) router.replace("/(tabs)");
   }, [session, loading, preloadedUserId, segments, router]);
 
-  if (loading || (session && preloadedUserId !== session.user.id)) return <Loading />;
+  if (loading || (session && preloadedUserId !== session.user.id)) return <View style={launchStyles.container}><Image source={require("../assets/bidex-app-icon.png")} style={launchStyles.icon} resizeMode="contain" /></View>;
   return (
     <Stack screenOptions={{ headerTintColor: colors.primary, headerShadowVisible: false }}>
       <Stack.Screen name="(auth)" options={{ headerShown: false }} />
@@ -204,7 +204,7 @@ function Gate() {
   );
 }
 
-export default function Root() {
+const launchStyles = StyleSheet.create({\n  container: { flex: 1, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },\n  icon: { width: 280, height: 280 },\n});\n\nexport default function Root() {
   return (
     <SafeAreaProvider>
       <AuthProvider>
