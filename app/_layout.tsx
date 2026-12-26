@@ -132,6 +132,7 @@ function Gate() {
   const { session, loading } = useAuth();
   const segments = useSegments();
   const router = useRouter();
+  const [preloadedUserId, setPreloadedUserId] = React.useState<string | null>(null);
 
   useEffect(() => {
     const handleRecoveryUrl = async (url: string | null) => {
@@ -152,20 +153,37 @@ function Gate() {
 
   useEffect(() => {
     if (loading) return;
-    if (!session) return;
-    // Warm the dashboard cache without blocking the first screen render.
-    void prefetchDashboard().catch(() => {});
-  }, [session, loading]);
+    const userId = session?.user.id;
+    if (!userId) {
+      setPreloadedUserId(null);
+      return;
+    }
+
+    let active = true;
+    // Do not enter the authenticated app until the dashboard is ready.
+    // prefetchDashboard restores the saved snapshot first when available and
+    // otherwise waits for the first live dashboard response.
+    void prefetchDashboard()
+      .catch((error) => {
+        console.warn("Dashboard preload failed; Home will retry:", error);
+      })
+      .finally(() => {
+        if (active) setPreloadedUserId(userId);
+      });
+
+    return () => { active = false; };
+  }, [session?.user.id, loading]);
 
   useEffect(() => {
     if (loading) return;
     const inAuth = segments[0] === "(auth)";
     const isResetPassword = segments[0] === "reset-password";
+    const dashboardReady = Boolean(session?.user.id && preloadedUserId === session.user.id);
     if (!session && !inAuth && !isResetPassword) router.replace("/(auth)/sign-in");
-    if (session && inAuth) router.replace("/(tabs)");
-  }, [session, loading, segments, router]);
+    if (session && dashboardReady && inAuth) router.replace("/(tabs)");
+  }, [session, loading, preloadedUserId, segments, router]);
 
-  if (loading) return <Loading />;
+  if (loading || (session && preloadedUserId !== session.user.id)) return <Loading />;
   return (
     <Stack screenOptions={{ headerTintColor: colors.primary, headerShadowVisible: false }}>
       <Stack.Screen name="(auth)" options={{ headerShown: false }} />
