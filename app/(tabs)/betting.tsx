@@ -94,21 +94,14 @@ export default function Betting() {
     finally { setBusy(false); }
   }
 
-  if (tab === "livescore") {
-    return (
-      <View style={[s.screen, { flex: 1 }]}
-      >
-        <View style={{ flexDirection: "row", borderRadius: 12, padding: 4, backgroundColor: "#E5E7EB", marginBottom: 16, transform: [{ translateY: -8 }] }}><Pressable onPress={() => setTab("fund")} style={{ flex: 1, minHeight: 40, borderRadius: 9, backgroundColor: "transparent", alignItems: "center", justifyContent: "center" }}><Text style={{ color: "#374151", fontSize: 14, fontWeight: "700" }}>BETTING</Text></Pressable><Pressable onPress={() => setTab("livescore")} style={{ flex: 1, minHeight: 40, borderRadius: 9, backgroundColor: "#14532D", alignItems: "center", justifyContent: "center" }}><Text style={{ color: "#FFFFFF", fontSize: 14, fontWeight: "700" }}>LIVESCORE</Text></Pressable></View>
-        <View style={{ flex: 1, minHeight: 0, transform: [{ translateY: -20 }] }}>
-          <FootballLivescore />
-        </View>
-      </View>
-    );
-  }
-
   return (
-    <ScrollView contentContainerStyle={s.screen} keyboardShouldPersistTaps="handled">
-      <View style={{ flexDirection: "row", borderRadius: 12, padding: 4, backgroundColor: "#E5E7EB", marginBottom: 16, transform: [{ translateY: -8 }] }}><Pressable onPress={() => setTab("fund")} style={{ flex: 1, minHeight: 40, borderRadius: 9, backgroundColor: "#14532D", alignItems: "center", justifyContent: "center" }}><Text style={{ color: "#FFFFFF", fontSize: 14, fontWeight: "700" }}>BETTING</Text></Pressable><Pressable onPress={() => setTab("livescore")} style={{ flex: 1, minHeight: 40, borderRadius: 9, backgroundColor: "transparent", alignItems: "center", justifyContent: "center" }}><Text style={{ color: "#374151", fontSize: 14, fontWeight: "700" }}>LIVESCORE</Text></Pressable></View>
+    <View style={[s.screen, { flex: 1 }]}>
+      <View style={{ flexDirection: "row", borderRadius: 12, padding: 4, backgroundColor: "#E5E7EB", marginBottom: 16, transform: [{ translateY: -8 }] }}><Pressable onPress={() => setTab("fund")} style={{ flex: 1, minHeight: 40, borderRadius: 9, backgroundColor: tab === "fund" ? "#14532D" : "transparent", alignItems: "center", justifyContent: "center" }}><Text style={{ color: tab === "fund" ? "#FFFFFF" : "#374151", fontSize: 14, fontWeight: "700" }}>BETTING</Text></Pressable><Pressable onPress={() => setTab("livescore")} style={{ flex: 1, minHeight: 40, borderRadius: 9, backgroundColor: tab === "livescore" ? "#14532D" : "transparent", alignItems: "center", justifyContent: "center" }}><Text style={{ color: tab === "livescore" ? "#FFFFFF" : "#374151", fontSize: 14, fontWeight: "700" }}>LIVESCORE</Text></Pressable></View>
+      <View style={{ flex: 1, minHeight: 0, display: tab === "livescore" ? "flex" : "none", transform: [{ translateY: -20 }] }}>
+        <FootballLivescore />
+      </View>
+      <View style={{ flex: 1, display: tab === "fund" ? "flex" : "none" }}>
+        <ScrollView contentContainerStyle={s.screen} keyboardShouldPersistTaps="handled">
       {tab === "fund" ? (
         <>
           <View style={{ transform: [{ translateY: -12 }] }}>
@@ -139,6 +132,8 @@ export default function Betting() {
           </View>
         </>
       ) : null}
-    </ScrollView>
+        </ScrollView>
+      </View>
+    </View>
   );
 }
