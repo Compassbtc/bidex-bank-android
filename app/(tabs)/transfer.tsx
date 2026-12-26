@@ -235,7 +235,7 @@ export default function Transfer() {
           {saveBank ? <Field label="Nickname (optional)" value={saveBankLabel} onChangeText={setSaveBankLabel} /> : null}
         </View>
       ) : (
-        <View style={{ gap: 14, transform: [{ translateY: -12 }] }}>
+        <View style={{ gap: 14, transform: [{ translateY: -16 }] }}>
           <Field label="Recipient email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" />
           <Field label="Amount (USD)" value={amount} onChangeText={(v) => setAmount(v.replace(/[^0-9.]/g, ""))} keyboardType="decimal-pad" />
           <Text style={s.muted}>Available USD balance: {availableBalance.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</Text>
