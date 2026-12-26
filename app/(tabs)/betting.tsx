@@ -72,16 +72,6 @@ export default function Betting() {
     setBusy(true); setError(null);
     try {
       const requestId = preparedPayment?.requestId ?? uuid();
-      const details = {
-        provider,
-        request_id: requestId,
-        biller_id: billerId,
-        item_id: itemId,
-        account: account.trim(),
-        account_name: quote.accountName,
-        amount_ngn: ngn,
-        expected_usd: quote.usd,
-      };
       let r: { status: string; orderId: string; error?: string };
       if (biometricEnabled && !usePin) {
         try {
