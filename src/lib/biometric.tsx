@@ -24,6 +24,10 @@ export async function isBiometricLoginEnabled(userId?: string) {
   return data?.biometrics_enabled === true;
 }
 
+export async function hasBiometricLoginCredentials(userId: string) {
+  return (await SecureStore.getItemAsync(accountStorageKey("credentials", userId))) !== null;
+}
+
 export async function enableBiometricLogin(email: string, password: string) {
   const { hardware, enrolled } = await biometricSupport();
   if (!hardware || !enrolled) throw new Error("Set up fingerprint or face unlock on your phone first.");
