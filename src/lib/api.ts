@@ -45,7 +45,7 @@ export async function nativeAction<T = unknown>(action: string, data: Record<str
     // Some server-side PIN validation failures are returned with a generic message.
     const status = error && typeof error === "object" && "status" in error ? Number((error as { status?: unknown }).status) : 0;
     const message = error instanceof Error ? error.message : String(error);
-    if (typeof data.pin === "string" && data.pin.length > 0 && [400, 401, 403].includes(status) && /request could not be completed|something went wrong|unable to process/i.test(message)) {
+    if (typeof data.pin === "string" && data.pin.length > 0 && [200, 400, 401, 403].includes(status) && /request could not be completed|something went wrong|unable to process/i.test(message)) {
       throw new Error("Incorrect PIN. Please try again.");
     }
     throw error;
