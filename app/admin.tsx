@@ -30,7 +30,7 @@ export default function Admin() {
       if (refreshInFlight.current) return;
       refreshInFlight.current = true;
       try { await reload(false); } finally { refreshInFlight.current = false; }
-    }, 3_000);
+    }, 60_000);
     return () => clearInterval(timer);
   }, [reload]);
   const [tab, setTab] = useState("users");
