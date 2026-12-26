@@ -25,7 +25,7 @@ export function Chips({ options, value, onChange }: { options: Option[]; value: 
 }
 
 /** Tappable field that opens a searchable list, for long lists (banks, plans, services). */
-export function Select({ label, options, value, onChange, placeholder = "Choose…", loading, modalTopOffset = 0, listTopOffset = 0 }: { label: string; options: Option[]; value: string; onChange: (v: string) => void; placeholder?: string; loading?: boolean; modalTopOffset?: number; listTopOffset?: number }) {
+export function Select({ label, options, value, onChange, placeholder = "Choose…", loading, modalTopOffset = 0, listTopOffset = 0, compact = false }: { label: string; options: Option[]; value: string; onChange: (v: string) => void; placeholder?: string; loading?: boolean; modalTopOffset?: number; listTopOffset?: number; compact?: boolean }) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const current = options.find((o) => o.value === value);
@@ -34,10 +34,10 @@ export function Select({ label, options, value, onChange, placeholder = "Choose�
     return t ? options.filter((o) => o.label.toLowerCase().includes(t)) : options;
   }, [q, options]);
   return (
-    <View style={{ gap: 6 }}>
-      <Text style={s.label}>{label}</Text>
-      <Pressable onPress={() => setOpen(true)} disabled={loading} style={[s.input, { opacity: loading ? 0.6 : 1 }]}>
-        <Text style={{ fontSize: 16, color: current ? colors.text : colors.muted }} numberOfLines={1}>
+    <View style={{ gap: compact ? 0 : 6 }}>
+      {!compact ? <Text style={s.label}>{label}</Text> : null}
+      <Pressable onPress={() => setOpen(true)} disabled={loading} style={[s.input, compact ? { height: 36, paddingVertical: 6, paddingHorizontal: 12, borderRadius: 12 } : null, { opacity: loading ? 0.6 : 1 }]}>
+        <Text style={{ fontSize: compact ? 14 : 16, color: current ? colors.text : colors.muted }} numberOfLines={1}>
           {loading ? "Loading…" : current?.label ?? (options.length ? placeholder : "Nothing available")}
         </Text>
       </Pressable>
