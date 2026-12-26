@@ -17,8 +17,9 @@ export async function isBiometricLoginEnabled() {
 export async function enableBiometricLogin(email: string, password: string) {
   const { hardware, enrolled } = await biometricSupport();
   if (!hardware || !enrolled) throw new Error("Set up fingerprint or face unlock on your phone first.");
-  const result = await LocalAuthentication.authenticateAsync({ promptMessage: "Enable BIDEX fingerprint login", fallbackLabel: "Use device passcode" });
-  if (!result.success) throw new Error("Fingerprint verification was cancelled.");
+  // Device registration below signs a server challenge with the biometric-
+  // protected native key. That signature is the single biometric prompt for
+  // enabling login and payment authentication; do not ask again here.
   const { data } = await supabase.auth.getSession();
   if (!data.session) throw new Error("Please sign in first.");
   try {
