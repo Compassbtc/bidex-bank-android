@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { PanResponder } from "react-native";
 import { Alert, Modal, Pressable, ScrollView, Text, View } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -14,6 +15,10 @@ export function TxnRow({ t }: { t: Txn }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [shareOptions, setShareOptions] = useState(false);
+  const closeSwipe = useRef(PanResponder.create({
+    onMoveShouldSetPanResponder: (_event, gesture) => gesture.dy > 8 && Math.abs(gesture.dy) > Math.abs(gesture.dx) * 1.2,
+    onPanResponderRelease: (_event, gesture) => { if (gesture.dy > 65 && Math.abs(gesture.vy) > 0.15) setOpen(false); },
+  })).current;
   const receiptContentRef = useRef<any>(null);
   const receiptExportContentRef = useRef<any>(null);
   const receiptScrollRef = useRef<any>(null);
@@ -114,7 +119,7 @@ export function TxnRow({ t }: { t: Txn }) {
       <Modal visible={open} animationType="slide" transparent onRequestClose={() => setOpen(false)}>
         <View style={{ flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(0,0,0,0.45)" }}>
           <View style={{ maxHeight: "88%", backgroundColor: "#FFFFFF", borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingHorizontal: 20, paddingTop: 18, paddingBottom: Math.max(insets.bottom, 16) + 36 }}>
-            <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+            <View {...closeSwipe.panHandlers} style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 16, paddingTop: 4 }}>
               <Text style={{ color: "#111111", fontSize: 19, fontWeight: "800", flex: 1 }}>Transaction receipt</Text>
               <Pressable onPress={() => setOpen(false)} hitSlop={10} accessibilityLabel="Close receipt">
                 <MaterialCommunityIcons name="close" size={24} color="#111111" />
