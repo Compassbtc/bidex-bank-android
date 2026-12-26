@@ -113,19 +113,28 @@ export const getTransactionHistory = async (): Promise<Txn[]> => {
   const { data: authData, error: authError } = await supabase.auth.getUser();
   if (authError || !authData.user) throw new Error("Please sign in again.");
 
+  // Match the web app: administrator accounts see the platform-wide
+  // transaction ledger; regular accounts see only their own transactions.
+  const { data: isAdmin, error: roleError } = await supabase.rpc("has_role", {
+    _user_id: authData.user.id,
+    _role: "admin",
+  });
+  if (roleError) throw roleError;
+
   const rows: Txn[] = [];
   const pageSize = 500;
   for (let start = 0; ; start += pageSize) {
-    const { data, error } = await supabase
+    let query = supabase
       .from("transactions")
       .select("*")
-      .eq("user_id", authData.user.id)
       // Match web: deposits appear only after completion; other transaction
       // types remain visible regardless of status.
       .or("type.neq.deposit,status.eq.completed")
       .order("created_at", { ascending: false })
-      .order("id", { ascending: false })
-      .range(start, start + pageSize - 1);
+      .order("id", { ascending: false });
+    if (!isAdmin) query = query.eq("user_id", authData.user.id);
+
+    const { data, error } = await query.range(start, start + pageSize - 1);
     if (error) throw error;
     const page = (data ?? []) as Txn[];
     rows.push(...page);
