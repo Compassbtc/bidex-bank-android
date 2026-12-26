@@ -2,14 +2,17 @@ import React, { useEffect } from "react";
 import { Linking } from "react-native";
 import { Stack, useRouter, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import * as SplashScreen from "expo-splash-screen";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AuthProvider, useAuth } from "@/lib/auth";
 import { colors } from "@/lib/theme";
 import { supabase } from "@/lib/supabase";
 import { prefetchDashboard, prefetchMemberSince } from "@/lib/api";
 import { prefetchFootballLivescore } from "@/components/FootballLivescore";
-import { AppState, Image, Modal, Pressable, Text, View, StyleSheet } from "react-native";
+import { AppState, Modal, Pressable, Text, View, StyleSheet } from "react-native";
 
+
+void SplashScreen.preventAutoHideAsync().catch(() => {});
 
 const INTERNET_CHECK_URL = "https://web.bidexmobileapp.com/favicon.png";
 
@@ -189,6 +192,13 @@ function Gate() {
   }, [session?.user.id, loading]);
 
   useEffect(() => {
+    const dashboardReady = !session?.user.id || preloadedUserId === session.user.id;
+    if (!loading && dashboardReady) {
+      void SplashScreen.hideAsync().catch(() => {});
+    }
+  }, [loading, session?.user.id, preloadedUserId]);
+
+  useEffect(() => {
     if (loading) return;
     const inAuth = segments[0] === "(auth)";
     const isResetPassword = segments[0] === "reset-password";
@@ -197,7 +207,7 @@ function Gate() {
     if (session && dashboardReady && inAuth) router.replace("/(tabs)");
   }, [session, loading, preloadedUserId, segments, router]);
 
-  if (loading || (session && preloadedUserId !== session.user.id)) return <View style={launchStyles.container}><Image source={require("../assets/bidex-app-icon.png")} style={launchStyles.icon} resizeMode="contain" /></View>;
+  if (loading || (session && preloadedUserId !== session.user.id)) return null;
   return (
     <Stack screenOptions={{ headerTintColor: colors.primary, headerShadowVisible: false }}>
       <Stack.Screen name="(auth)" options={{ headerShown: false }} />
@@ -211,10 +221,6 @@ function Gate() {
   );
 }
 
-const launchStyles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
-  icon: { width: 280, height: 280 },
-});
 
 export default function Root() {
   return (
