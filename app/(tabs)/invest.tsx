@@ -5,7 +5,7 @@ import { useAsync } from "@/lib/useAsync";
 import { Button, Card, ErrorText, Field, Loading, s } from "@/components/ui";
 import { colors, usd } from "@/lib/theme";
 import PaymentAuthorizationModal from "@/components/PaymentAuthorizationModal";
-import { createNativePaymentAuthorization, isNativePaymentEnabled } from "@/lib/native-payment";
+import { completeNativePaymentAuthorization, prepareNativePaymentAuthorization, isNativePaymentEnabled, type PreparedNativePaymentAuthorization } from "@/lib/native-payment";
 
 const TERMS = [
   { days: 90, label: "3 months" },
@@ -33,6 +33,7 @@ export default function Invest() {
   const [biometricReady, setBiometricReady] = useState(false);
   const [usePin, setUsePin] = useState(false);
   const [authorizationOpen, setAuthorizationOpen] = useState(false);
+  const [preparedAuthorization, setPreparedAuthorization] = useState<PreparedNativePaymentAuthorization | null>(null);
   const [withdrawUsePin, setWithdrawUsePin] = useState(false);
 
   useEffect(() => {
@@ -59,6 +60,16 @@ export default function Invest() {
     setAmount(balance > 0 ? balance.toFixed(2) : "");
   }
 
+  async function openInvestmentAuthorization() {
+    setFormError(null); setUsePin(false); setBusy(true);
+    try {
+      const prepared = await prepareNativePaymentAuthorization("investment", { amount: value, term_days: term });
+      setPreparedAuthorization(prepared);
+      setAuthorizationOpen(true);
+    } catch (e) { setFormError(e instanceof Error ? e.message : String(e)); }
+    finally { setBusy(false); }
+  }
+
   async function submit() {
     setFormError(null);
     if (!Number.isFinite(value) || value < 100) { setFormError("The minimum investment is $100."); return; }
@@ -68,7 +79,8 @@ export default function Invest() {
     try {
       if (biometricEnabled && !usePin) {
         try {
-          const authorizationId = await createNativePaymentAuthorization("investment", { amount: value, term_days: term });
+          if (!preparedAuthorization) throw new Error("Biometric authorization is still preparing. Please try again.");
+          const authorizationId = await completeNativePaymentAuthorization(preparedAuthorization);
           await nativeAction("investment.create-biometric", { amount: value, term_days: term, authorizationId });
         } catch (e) {
           if (e instanceof Error && e.message === "USE_PIN_INSTEAD") { setUsePin(true); setFormError("Enter your transaction PIN to continue."); return; }
@@ -78,6 +90,7 @@ export default function Invest() {
         await nativeAction("investment.create", { amount: value, term_days: term, pin });
       }
       setAuthorizationOpen(false);
+      setPreparedAuthorization(null);
       setAmount("");
       setPin("");
       setUsePin(false);
@@ -164,7 +177,7 @@ export default function Invest() {
                 )}
               </View>
               <View style={{ transform: [{ translateY: 24 }] }}>
-                <Button title={busy ? "Processing..." : "Lock " + (validAmount ? usd(value) : "deposit")} onPress={() => { setFormError(null); setAuthorizationOpen(true); }} disabled={busy || !validAmount || !biometricReady} />
+                <Button title={busy ? "Processing..." : "Lock " + (validAmount ? usd(value) : "deposit")} onPress={openInvestmentAuthorization} disabled={busy || !validAmount || !biometricReady} />
               </View>
               <ErrorText>{formError}</ErrorText>
               <View style={{ height: 32 }} />
@@ -202,7 +215,7 @@ export default function Invest() {
         </View>
       )}
       </View>
-      <PaymentAuthorizationModal visible={authorizationOpen} biometricEnabled={biometricEnabled} usePin={usePin} busy={busy} pin={pin} onPinChange={setPin} onBiometric={submit} onConfirmPin={submit} onUsePin={() => setUsePin(true)} onBackToBiometrics={() => { setUsePin(false); setPin(""); }} onClose={() => { setAuthorizationOpen(false); setUsePin(false); setPin(""); }} error={formError} title="Authorize investment" />
+      <PaymentAuthorizationModal visible={authorizationOpen} biometricEnabled={biometricEnabled} usePin={usePin} busy={busy} pin={pin} onPinChange={setPin} onBiometric={submit} onConfirmPin={submit} onUsePin={() => setUsePin(true)} onBackToBiometrics={() => { setUsePin(false); setPin(""); }} onClose={() => { setAuthorizationOpen(false); setPreparedAuthorization(null); setUsePin(false); setPin(""); }} error={formError} title="Authorize investment" />
     </ScrollView>
   );
 }
