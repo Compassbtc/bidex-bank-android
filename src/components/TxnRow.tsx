@@ -15,6 +15,7 @@ export function TxnRow({ t }: { t: Txn }) {
   const [busy, setBusy] = useState(false);
   const [shareOptions, setShareOptions] = useState(false);
   const receiptContentRef = useRef<any>(null);
+  const receiptExportContentRef = useRef<any>(null);
   const receiptScrollRef = useRef<any>(null);
   const credit = t.direction === "credit";
   const amount = `${credit ? "+" : "−"}${usd(t.amount)}`;
@@ -44,9 +45,9 @@ export function TxnRow({ t }: { t: Txn }) {
 
   const createReceiptFile = async (format: "pdf" | "png") => {
     if (format === "pdf") return (await Print.printToFileAsync({ html: receiptHtml() })).uri;
-    if (!receiptContentRef.current) throw new Error("Receipt preview is not ready. Please try again.");
+    if (!receiptExportContentRef.current) throw new Error("Receipt image is not ready. Please try again.");
     const { captureRef } = await import("react-native-view-shot");
-    return captureRef(receiptContentRef.current, { format: "png", quality: 1, result: "tmpfile" });
+    return captureRef(receiptExportContentRef.current, { format: "png", quality: 1, result: "tmpfile" });
   };
 
   const share = async (format: "pdf" | "png") => {
@@ -119,8 +120,7 @@ export function TxnRow({ t }: { t: Txn }) {
                 <MaterialCommunityIcons name="close" size={24} color="#111111" />
               </Pressable>
             </View>
-            <ScrollView ref={receiptScrollRef} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 4 }}>
-              <View ref={receiptContentRef} collapsable={false} style={{ backgroundColor: "#FFFFFF", paddingHorizontal: 20, paddingTop: 4, paddingBottom: 40, width: "100%", alignSelf: "stretch", overflow: "visible" }}>
+            <View ref={receiptExportContentRef} collapsable={false} pointerEvents="none" style={{ position: "absolute", left: -10000, top: 0, width: "100%", backgroundColor: "#FFFFFF", paddingHorizontal: 20, paddingTop: 4, paddingBottom: 40 }}>
               <Text style={{ color: "#111111", fontSize: 23, lineHeight: 30, fontWeight: "700", marginBottom: 8 }}>{title}</Text>
               <Text style={{ color: "#666666", fontSize: 17, marginBottom: 26 }}>Transaction details</Text>
               <Text style={{ color: credit ? "#15803D" : "#111111", fontSize: 40, lineHeight: 48, fontWeight: "800", textAlign: "center", marginBottom: 22 }}>{amount}</Text>
@@ -128,6 +128,19 @@ export function TxnRow({ t }: { t: Txn }) {
                 <View key={key} style={{ width: "100%", flexDirection: "row", alignItems: "flex-start", gap: 12, paddingVertical: 16, borderBottomWidth: 1, borderBottomColor: "#E5E7EB" }}>
                   <Text style={{ color: "#666666", fontSize: 17, flexBasis: "30%", flexShrink: 0 }}>{key}</Text>
                   <Text selectable style={{ color: "#111111", fontSize: 17, lineHeight: 26, fontWeight: "600", flex: 1, flexShrink: 1, minWidth: 0, textAlign: "right" }}>{value}</Text>
+                </View>
+              ))}
+              <Text style={{ color: "#777777", textAlign: "center", fontSize: 13, marginTop: 24, marginBottom: 18 }}>Bidex App · Transaction Receipt</Text>
+            </View>
+            <ScrollView ref={receiptScrollRef} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 4 }}>
+              <View ref={receiptContentRef} collapsable={false} style={{ backgroundColor: "#FFFFFF", paddingHorizontal: 20, paddingTop: 4, paddingBottom: 40, width: "100%", alignSelf: "stretch", overflow: "visible" }}>
+              <Text style={{ color: "#111111", fontSize: 19, lineHeight: 25, fontWeight: "700", marginBottom: 7 }}>{title}</Text>
+              <Text style={{ color: "#666666", fontSize: 14, marginBottom: 20 }}>Transaction details</Text>
+              <Text style={{ color: credit ? "#15803D" : "#111111", fontSize: 32, lineHeight: 39, fontWeight: "800", textAlign: "center", marginBottom: 18 }}>{amount}</Text>
+              {details.map(([key, value]) => (
+                <View key={key} style={{ width: "100%", flexDirection: "row", alignItems: "flex-start", gap: 10, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: "#E5E7EB" }}>
+                  <Text style={{ color: "#666666", fontSize: 14, flexBasis: "30%", flexShrink: 0 }}>{key}</Text>
+                  <Text selectable style={{ color: "#111111", fontSize: 14, lineHeight: 20, fontWeight: "600", flex: 1, flexShrink: 1, minWidth: 0, textAlign: "right" }}>{value}</Text>
                 </View>
               ))}
               <Text style={{ color: "#777777", textAlign: "center", fontSize: 13, marginTop: 24, marginBottom: 18 }}>Bidex App · Transaction Receipt</Text>
