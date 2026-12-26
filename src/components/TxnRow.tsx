@@ -15,15 +15,20 @@ export function TxnRow({ t }: { t: Txn }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [shareOptions, setShareOptions] = useState(false);
+  const receiptScrollOffset = useRef(0);
   const closeSwipe = useRef(PanResponder.create({
-    onMoveShouldSetPanResponderCapture: (_event, gesture) => receiptScrollOffset.current <= 0 && gesture.dy > 8 && Math.abs(gesture.dy) > Math.abs(gesture.dx) * 1.2,
+    onMoveShouldSetPanResponder: (_event, gesture) => gesture.dy > 8 && Math.abs(gesture.dy) > Math.abs(gesture.dx) * 1.2,
     onPanResponderTerminationRequest: () => false,
-    onPanResponderRelease: (_event, gesture) => { if (receiptScrollOffset.current <= 0 && gesture.dy > 55) setOpen(false); },
+    onPanResponderRelease: (_event, gesture) => {
+      if (gesture.dy > 45 && gesture.dy > Math.abs(gesture.dx) * 1.2) {
+        receiptScrollOffset.current = 0;
+        setOpen(false);
+      }
+    },
   })).current;
   const receiptContentRef = useRef<any>(null);
   const receiptExportContentRef = useRef<any>(null);
   const receiptScrollRef = useRef<any>(null);
-  const receiptScrollOffset = useRef(0);
   const credit = t.direction === "credit";
   const amount = `${credit ? "+" : "−"}${usd(t.amount)}`;
   const date = new Date(t.created_at).toLocaleString();
@@ -81,7 +86,7 @@ export function TxnRow({ t }: { t: Txn }) {
   return (
     <>
       <Pressable
-        onPress={() => setOpen(true)}
+        onPress={() => { receiptScrollOffset.current = 0; setOpen(true); }}
         accessibilityRole="button"
         accessibilityLabel={`View receipt for ${title}`}
         style={({ pressed }) => ({
@@ -120,9 +125,11 @@ export function TxnRow({ t }: { t: Txn }) {
 
       <Modal visible={open} animationType="slide" transparent onRequestClose={() => setOpen(false)}>
         <View style={{ flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(0,0,0,0.45)" }}>
-          <View {...closeSwipe.panHandlers} style={{ maxHeight: "88%", backgroundColor: "#FFFFFF", borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingHorizontal: 20, paddingTop: 18, paddingBottom: Math.max(insets.bottom, 16) + 36 }}>
+          <View style={{ maxHeight: "88%", backgroundColor: "#FFFFFF", borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingHorizontal: 20, paddingTop: 18, paddingBottom: Math.max(insets.bottom, 16) + 36 }}>
             <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 16, paddingTop: 4 }}>
-              <Text style={{ color: "#111111", fontSize: 19, fontWeight: "800", flex: 1 }}>Transaction receipt</Text>
+              <View {...closeSwipe.panHandlers} style={{ flex: 1, minHeight: 32, justifyContent: "center" }}>
+                <Text style={{ color: "#111111", fontSize: 19, fontWeight: "800" }}>Transaction receipt</Text>
+              </View>
               <Pressable onPress={() => setOpen(false)} hitSlop={10} accessibilityLabel="Close receipt">
                 <MaterialCommunityIcons name="close" size={24} color="#111111" />
               </Pressable>
