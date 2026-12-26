@@ -103,13 +103,23 @@ export default function Invest() {
     }
   }
 
+  async function prepareInvestmentWithdrawal(investment: Investment) {
+    setFormError(null); setWithdrawUsePin(false); setBusy(true);
+    try {
+      const prepared = await prepareNativePaymentAuthorization("investment", { investment_id: investment.id, action: "withdraw" });
+      setPreparedAuthorization(prepared);
+    } catch (e) { setFormError(e instanceof Error ? e.message : String(e)); throw e; }
+    finally { setBusy(false); }
+  }
+
   async function withdraw(investment: Investment) {
     setBusy(true);
     setFormError(null);
     try {
       if (biometricEnabled && !withdrawUsePin) {
         try {
-          const authorizationId = await createNativePaymentAuthorization("investment", { investment_id: investment.id, action: "withdraw" });
+          if (!preparedAuthorization) throw new Error("Biometric authorization is still preparing. Please try again.");
+          const authorizationId = await completeNativePaymentAuthorization(preparedAuthorization);
           await nativeAction("investment.withdraw-biometric", { investment_id: investment.id, authorizationId });
         } catch (e) {
           if (e instanceof Error && e.message === "USE_PIN_INSTEAD") { setWithdrawUsePin(true); setFormError("Enter your transaction PIN to continue."); return; }
@@ -119,6 +129,7 @@ export default function Invest() {
         await nativeAction("investment.withdraw", { investment_id: investment.id, pin: withdrawPin });
       }
       setWithdrawId(null);
+      setPreparedAuthorization(null);
       setWithdrawPin("");
       setWithdrawUsePin(false);
       Alert.alert("Investment paid", `${usd(investment.total_return)} has been returned to your USD balance.`);
@@ -190,7 +201,7 @@ export default function Invest() {
             <View style={{ gap: 12 }}>
               <Text style={[s.h2, { fontSize: 18, fontWeight: "800" }]}>Active deposits</Text>
               {activeInvestments.map((investment) => (
-                <InvestmentCard key={investment.id} investment={investment} withdrawId={withdrawId} setWithdrawId={setWithdrawId} withdrawPin={withdrawPin} setWithdrawPin={setWithdrawPin} busy={busy} biometricEnabled={biometricEnabled} usePin={withdrawUsePin} setUsePin={setWithdrawUsePin} onWithdraw={() => withdraw(investment)} error={formError} />
+                <InvestmentCard key={investment.id} investment={investment} withdrawId={withdrawId} setWithdrawId={setWithdrawId} withdrawPin={withdrawPin} setWithdrawPin={setWithdrawPin} busy={busy} biometricEnabled={biometricEnabled} usePin={withdrawUsePin} setUsePin={setWithdrawUsePin} onWithdraw={() => withdraw(investment)} onPrepareWithdraw={() => prepareInvestmentWithdrawal(investment)} error={formError} />
               ))}
             </View>
           )}
@@ -220,7 +231,7 @@ export default function Invest() {
   );
 }
 
-function InvestmentCard({ investment, withdrawId, setWithdrawId, withdrawPin, setWithdrawPin, busy, biometricEnabled, usePin, setUsePin, onWithdraw, error }: {
+function InvestmentCard({ investment, withdrawId, setWithdrawId, withdrawPin, setWithdrawPin, busy, biometricEnabled, usePin, setUsePin, onWithdraw, onPrepareWithdraw, error }: {
   investment: Investment;
   withdrawId: string | null;
   setWithdrawId: (id: string | null) => void;
@@ -231,6 +242,7 @@ function InvestmentCard({ investment, withdrawId, setWithdrawId, withdrawPin, se
   usePin: boolean;
   setUsePin: (value: boolean) => void;
   onWithdraw: () => void;
+  onPrepareWithdraw: () => Promise<void>;
   error?: string | null;
 }) {
   const [authorizationOpen, setAuthorizationOpen] = useState(false);
@@ -253,9 +265,9 @@ function InvestmentCard({ investment, withdrawId, setWithdrawId, withdrawPin, se
         {matured ? (
           selected ? (
             <View style={{ flex: 1, gap: 8 }}>
-              <Button title="Confirm withdrawal" onPress={() => setAuthorizationOpen(true)} loading={busy} disabled={busy} />
+              <Button title="Confirm withdrawal" onPress={async () => { try { await onPrepareWithdraw(); setAuthorizationOpen(true); } catch { /* The parent displays the preparation error. */ } }} loading={busy} disabled={busy} />
               <Button title="Cancel" variant="outline" onPress={() => { setWithdrawId(null); setWithdrawPin(""); setUsePin(false); }} disabled={busy} />
-              <PaymentAuthorizationModal visible={authorizationOpen} biometricEnabled={biometricEnabled} usePin={usePin} busy={busy} pin={withdrawPin} onPinChange={setWithdrawPin} onBiometric={onWithdraw} onConfirmPin={onWithdraw} onUsePin={() => setUsePin(true)} onBackToBiometrics={() => { setUsePin(false); setWithdrawPin(""); }} onClose={() => { setAuthorizationOpen(false); setUsePin(false); setWithdrawPin(""); setWithdrawId(null); }} error={error} title="Withdraw deposit" />
+              <PaymentAuthorizationModal visible={authorizationOpen} biometricEnabled={biometricEnabled} usePin={usePin} busy={busy} pin={withdrawPin} onPinChange={setWithdrawPin} onBiometric={onWithdraw} onConfirmPin={onWithdraw} onUsePin={() => setUsePin(true)} onBackToBiometrics={() => { setUsePin(false); setWithdrawPin(""); }} onClose={() => { setAuthorizationOpen(false); setPreparedAuthorization(null); setUsePin(false); setWithdrawPin(""); setWithdrawId(null); }} error={error} title="Withdraw deposit" />
             </View>
           ) : (
             <Pressable onPress={() => setWithdrawId(investment.id)} disabled={busy} style={{ borderWidth: 1, borderColor: colors.primary, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8 }}>
