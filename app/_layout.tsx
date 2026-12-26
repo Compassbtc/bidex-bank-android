@@ -203,7 +203,12 @@ function Gate() {
   );
 }
 
-const launchStyles = StyleSheet.create({\n  container: { flex: 1, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },\n  icon: { width: 280, height: 280 },\n});\n\nexport default function Root() {
+const launchStyles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
+  icon: { width: 280, height: 280 },
+});
+
+export default function Root() {
   return (
     <SafeAreaProvider>
       <AuthProvider>
