@@ -9,7 +9,7 @@ import { Select } from "@/components/pickers";
 import PaymentAuthorizationModal from "@/components/PaymentAuthorizationModal";
 import { FLW_PAYOUT_COUNTRY, countriesForCurrency } from "@/lib/payout";
 import { colors, usd } from "@/lib/theme";
-import { createNativePaymentAuthorization, isNativePaymentEnabled } from "@/lib/native-payment";
+import { completeNativePaymentAuthorization, prepareNativePaymentAuthorization, isNativePaymentEnabled, type PreparedNativePaymentAuthorization } from "@/lib/native-payment";
 
 type Rate = { code: string; name: string; symbol: string | null; withdraw_rate: number; withdraw_enabled: boolean };
 type Beneficiary = { id: string; label: string | null; account_name: string; account_number: string; bank_name: string; bank_code: string; swift_code: string; routing_number: string; country: string; currency: string };
@@ -40,6 +40,7 @@ export default function Withdraw() {
   const [biometricReady, setBiometricReady] = useState(false);
   const [usePin, setUsePin] = useState(false);
   const [authorizationOpen, setAuthorizationOpen] = useState(false);
+  const [preparedAuthorization, setPreparedAuthorization] = useState<PreparedNativePaymentAuthorization | null>(null);
   const [save, setSave] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -92,6 +93,23 @@ export default function Withdraw() {
     setBankCode(b.bank_code); setBankName(b.bank_name); setSwift(b.swift_code ?? ""); setRouting(b.routing_number ?? "");
   }
 
+  async function openAuthorization() {
+    if (!currency) return;
+    setError(null); setUsePin(false); setBusy(true);
+    const meta = {
+      account_name: finalName, account_number: accountNumber.trim(), bank_name: selectedBank?.name ?? bankName.trim(),
+      bank_code: bankCode || swift.trim() || bankName.trim(), swift_code: swift.trim(), routing_number: routing.trim(),
+      country: country?.name ?? "", country_code: bankCountry || country?.code || "", payout_currency: currency.code,
+      payout_amount: local, payout_rate: perUsd,
+    };
+    try {
+      const prepared = await prepareNativePaymentAuthorization("bank_transfer", { amount: debit, meta });
+      setPreparedAuthorization(prepared);
+      setAuthorizationOpen(true);
+    } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
+    finally { setBusy(false); }
+  }
+
   async function submit() {
     if (!currency) return;
     setBusy(true); setError(null);
@@ -113,7 +131,8 @@ export default function Withdraw() {
       let r: { transactionId: string; payout: { ok: boolean; error?: string } };
       if (biometricEnabled && !usePin) {
         try {
-          const authorizationId = await createNativePaymentAuthorization("bank_transfer", { amount: debit, meta });
+          if (!preparedAuthorization) throw new Error("Biometric authorization is still preparing. Please try again.");
+          const authorizationId = await completeNativePaymentAuthorization(preparedAuthorization);
           r = await nativeAction<{ transactionId: string; payout: { ok: boolean; error?: string } }>("transfer.bank-biometric", { amount: debit, meta, authorizationId, saveBeneficiary: save, beneficiary });
         } catch (e) {
           if (e instanceof Error && e.message === "USE_PIN_INSTEAD") {
@@ -130,6 +149,7 @@ export default function Withdraw() {
         ? `Your withdrawal to ${finalName} was submitted and is awaiting bank confirmation.`
         : `${r.payout?.error ?? "The payout provider didn't confirm yet."} Your withdrawal is pending review.`;
       setAuthorizationOpen(false);
+      setPreparedAuthorization(null);
       Alert.alert(r.payout?.ok ? "Withdrawal submitted" : "Withdrawal pending", msg, [{ text: "Done", onPress: () => router.back() }]);
     } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
     setBusy(false);
@@ -192,9 +212,9 @@ export default function Withdraw() {
         </Card>
       )}
       <ErrorText>{error}</ErrorText>
-      <Button title="Withdraw" onPress={() => { setError(null); setAuthorizationOpen(true); }} disabled={!biometricReady || !ready} />
+      <Button title="Withdraw" onPress={openAuthorization} disabled={!biometricReady || !ready} />
       <View style={s.row}><Text style={s.label}>Save this account</Text><Switch value={save} onValueChange={setSave} trackColor={{ true: colors.primary }} /></View>
-      <PaymentAuthorizationModal visible={authorizationOpen} biometricEnabled={biometricEnabled} usePin={usePin} busy={busy} pin={pin} onPinChange={setPin} onBiometric={submit} onConfirmPin={submit} onUsePin={() => setUsePin(true)} onBackToBiometrics={() => { setUsePin(false); setPin(""); setError(null); }} onClose={() => { setAuthorizationOpen(false); setUsePin(false); setPin(""); setError(null); }} error={error} title="Authorize withdrawal" />
+      <PaymentAuthorizationModal visible={authorizationOpen} biometricEnabled={biometricEnabled} usePin={usePin} busy={busy} pin={pin} onPinChange={setPin} onBiometric={submit} onConfirmPin={submit} onUsePin={() => setUsePin(true)} onBackToBiometrics={() => { setUsePin(false); setPin(""); setError(null); }} onClose={() => { setAuthorizationOpen(false); setPreparedAuthorization(null); setUsePin(false); setPin(""); setError(null); }} error={error} title="Authorize withdrawal" />
     </ScrollView>
   );
 }
