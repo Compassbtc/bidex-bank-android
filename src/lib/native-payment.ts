@@ -79,8 +79,11 @@ export async function registerNativePaymentDevice() {
   return result;
 }
 
-export async function authorizeNativePayment(authorizationId: string, reason = "Approve this BIDEX payment") {
-  const deviceId = await getNativePayment().getDeviceId();
+async function createAndVerifyNativePayment(
+  authorizationId: string,
+  deviceId: string,
+  reason: string,
+) {
   const challenge = await edge<{ challengeId: string; payload: string }>({
     action: "create-payment-challenge",
     deviceId,
@@ -88,10 +91,7 @@ export async function authorizeNativePayment(authorizationId: string, reason = "
   });
   let signature: string;
   try {
-    signature = await getNativePayment().signPayload(
-      challenge.payload,
-      reason,
-    );
+    signature = await getNativePayment().signPayload(challenge.payload, reason);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     if (/E_USE_PIN|Use PIN instead/i.test(message)) {
@@ -107,6 +107,26 @@ export async function authorizeNativePayment(authorizationId: string, reason = "
   });
   if (!result.success || result.authorizationId !== authorizationId) {
     throw new Error("The server did not verify this payment signature.");
+  }
+}
+
+export async function authorizeNativePayment(authorizationId: string, reason = "Approve this BIDEX payment") {
+  const deviceId = await getNativePayment().getDeviceId();
+  try {
+    await createAndVerifyNativePayment(authorizationId, deviceId, reason);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    if (!/Biometric payment signature verification failed/i.test(message)) {
+      throw error;
+    }
+
+    // The server rejected the signature for the registered public key. The
+    // local Android Keystore key may have been refreshed since registration.
+    // Re-register the current public key using a separate one-time challenge
+    // and a fresh biometric signature before retrying payment authorization.
+    // This never skips server verification or falls back to PIN automatically.
+    await registerNativePaymentDevice();
+    await createAndVerifyNativePayment(authorizationId, deviceId, reason);
   }
 }
 
