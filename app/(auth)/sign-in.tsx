@@ -22,13 +22,21 @@ export default function SignIn() {
 
   async function submit() {
     setBusy(true); setError(null);
-    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+    const { data: signedIn, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
     if (error) setError(error.message);
-    else if (!fingerprintEnabled) {
-      Alert.alert("Enable fingerprint login?", "Use your fingerprint or face to sign in faster next time.", [
-        { text: "Not now", style: "cancel" },
-        { text: "Enable", onPress: async () => { try { await enableBiometricLogin(email.trim(), password); setFingerprintEnabled(true); } catch (e) { Alert.alert("Fingerprint setup", e instanceof Error ? e.message : String(e)); } } },
-      ]);
+    else if (signedIn.user) {
+      try {
+        const alreadyEnabled = await isBiometricLoginEnabled(signedIn.user.id);
+        setFingerprintEnabled(alreadyEnabled);
+        if (!alreadyEnabled) {
+          Alert.alert("Enable biometrics?", "Set up your own fingerprint or face authorization for this BIDEX account.", [
+            { text: "Not now", style: "cancel" },
+            { text: "Enable", onPress: async () => { try { await enableBiometricLogin(email.trim(), password); setFingerprintEnabled(true); } catch (e) { Alert.alert("Biometric setup", e instanceof Error ? e.message : String(e)); } } },
+          ]);
+        }
+      } catch (e) {
+        Alert.alert("Biometric status", e instanceof Error ? e.message : String(e));
+      }
     }
     setBusy(false);
   }
