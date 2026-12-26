@@ -160,24 +160,32 @@ function Gate() {
     }
 
     let active = true;
-    // Do not enter the authenticated app until the dashboard is ready.
-    // prefetchDashboard restores the saved snapshot first when available and
-    // otherwise waits for the first live dashboard response.
-    void Promise.all([
-      prefetchDashboard().catch((error) => {
-        console.warn("Dashboard preload failed; Home will retry:", error);
-      }),
-      prefetchMemberSince().catch((error) => {
-        console.warn("Member date preload failed; Account will retry:", error);
-      }),
-      prefetchFootballLivescore().catch((error) => {
-        console.warn("Livescore preload failed; it will retry when opened:", error);
-      }),
-    ]).finally(() => {
-      if (active) setPreloadedUserId(userId);
-    });
+    // Keep the app icon visible until dashboard data is actually available.
+    // A cached dashboard snapshot counts as ready; otherwise keep retrying
+    // until the first successful live dashboard response arrives.
+    let retryTimer: ReturnType<typeof setTimeout> | undefined;
+    const preload = async () => {
+      try {
+        await prefetchDashboard();
+        if (!active) return;
+        setPreloadedUserId(userId);
+        void prefetchMemberSince().catch((error) => {
+          console.warn("Member date preload failed; Account will retry:", error);
+        });
+        void prefetchFootballLivescore().catch((error) => {
+          console.warn("Livescore preload failed; it will retry when opened:", error);
+        });
+      } catch (error) {
+        console.warn("Dashboard preload failed; keeping the app icon visible and retrying:", error);
+        if (active) retryTimer = setTimeout(() => { void preload(); }, 3000);
+      }
+    };
+    void preload();
 
-    return () => { active = false; };
+    return () => {
+      active = false;
+      if (retryTimer) clearTimeout(retryTimer);
+    };
   }, [session?.user.id, loading]);
 
   useEffect(() => {
