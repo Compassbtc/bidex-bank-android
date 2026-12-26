@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Alert, Modal, Pressable, RefreshControl, ScrollView, Switch, Text, TextInput, View } from "react-native";
+import { Alert, FlatList, Modal, Pressable, RefreshControl, ScrollView, Switch, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { adminAction, adminGet } from "@/lib/api";
 import { useAsync } from "@/lib/useAsync";
@@ -47,33 +47,41 @@ export default function Admin() {
     settings: data.settings && typeof data.settings === "object" && !Array.isArray(data.settings) ? data.settings : null,
     removedServices: Array.isArray(data.removedServices) ? data.removedServices.filter(Boolean) : [],
   };
+  const tabButtons = (
+    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+      {[
+        { value: "users", label: `Users (${safeData.users.length})` },
+        { value: "tx", label: "Txs" },
+        { value: "rates", label: "Rates" },
+        { value: "settings", label: "Settings" },
+      ].map((item) => {
+        const active = tab === item.value;
+        return (
+          <Pressable key={item.value} onPress={() => setTab(item.value)} accessibilityRole="tab" accessibilityState={{ selected: active }}
+            style={{ paddingVertical: 9, paddingHorizontal: 15, borderRadius: 999, backgroundColor: active ? colors.primary : colors.accent }}>
+            <Text style={{ color: active ? "#fff" : colors.primary, fontWeight: "700" }}>{item.label}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+
+  if (tab === "tx") {
+    return (
+      <View style={[s.screen, { flex: 1 }]}>
+        {tabButtons}
+        <Chips value={txTab} onChange={setTxTab} options={[{ value: "transactions", label: "Transactions" }, { value: "investments", label: "Fixed deposits" }]} />
+        {txTab === "transactions"
+          ? <Transactions txs={safeData.transactions} users={safeData.users} reload={reload} />
+          : <ScrollView keyboardShouldPersistTaps="handled"><Investments invs={safeData.investments} users={safeData.users} reload={reload} /></ScrollView>}
+      </View>
+    );
+  }
+
   return (
     <ScrollView contentContainerStyle={s.screen} keyboardShouldPersistTaps="handled" refreshControl={<RefreshControl refreshing={loading} onRefresh={reload} />}>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-        {[
-          { value: "users", label: `Users (${safeData.users.length})` },
-          { value: "tx", label: "Txs" },
-          { value: "rates", label: "Rates" },
-          { value: "settings", label: "Settings" },
-        ].map((item) => {
-          const active = tab === item.value;
-          return (
-            <Pressable key={item.value} onPress={() => setTab(item.value)} accessibilityRole="tab" accessibilityState={{ selected: active }}
-              style={{ paddingVertical: 9, paddingHorizontal: 15, borderRadius: 999, backgroundColor: active ? colors.primary : colors.accent }}>
-              <Text style={{ color: active ? "#fff" : colors.primary, fontWeight: "700" }}>{item.label}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
+      {tabButtons}
       {tab === "users" && <Users users={safeData.users} reload={reload} />}
-      {tab === "tx" && (
-        <>
-          <Chips value={txTab} onChange={setTxTab} options={[{ value: "transactions", label: "Transactions" }, { value: "investments", label: "Fixed deposits" }]} />
-          {txTab === "transactions"
-            ? <Transactions txs={safeData.transactions} users={safeData.users} reload={reload} />
-            : <Investments invs={safeData.investments} users={safeData.users} reload={reload} />}
-        </>
-      )}
       {tab === "rates" && <Rates rates={safeData.rates} reload={reload} />}
       {tab === "settings" && (
         <>
@@ -164,44 +172,83 @@ function Transactions({ txs, users, reload }: { txs: Tx[]; users: User[]; reload
   const [q, setQ] = useState("");
   const [busy, setBusy] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<Tx | null>(null);
-  const email = (id: string) => {
-    const user = users.find((u) => u.id === id);
-    return user ? (user.full_name ? `${user.full_name} (${user.email})` : user.email) : id.slice(0, 8);
-  };
-  const term = q.trim().toLowerCase();
-  const list = txs.filter((t) => !term || [t.type, t.status, t.description ?? "", email(t.user_id)].some((v) => v.toLowerCase().includes(term)));
+  const userNames = useMemo(() => new Map(users.map((u) => [
+    u.id,
+    u.full_name ? `${u.full_name} (${u.email})` : u.email,
+  ])), [users]);
+  const list = useMemo(() => {
+    const term = q.trim().toLowerCase();
+    if (!term) return txs;
+    return txs.filter((t) => [t.type, t.status, t.description ?? "", userNames.get(t.user_id) ?? t.user_id.slice(0, 8)]
+      .some((v) => v.toLowerCase().includes(term)));
+  }, [q, txs, userNames]);
+
   const setStatus = async (tx: Tx, status: string) => {
+    if (busy) return;
     setBusy(true);
-    await run(() => adminAction("set_transaction_status", { transaction_id: tx.id, status }), () => { setBusy(false); reload(); }, `Status set to ${status}`);
+    try {
+      await adminAction("set_transaction_status", { transaction_id: tx.id, status });
+      Alert.alert("Success", `Status set to ${status}`);
+      reload();
+    } catch (e) {
+      Alert.alert("Action failed", (e as Error).message);
+    } finally {
+      setBusy(false);
+    }
   };
   const remove = async () => {
-    if (!pendingDelete) return;
+    if (!pendingDelete || busy) return;
     const tx = pendingDelete;
     setBusy(true);
-    await run(() => adminAction("delete_transaction", { transaction_id: tx.id }), () => { setBusy(false); setPendingDelete(null); reload(); }, "Transaction deleted");
+    try {
+      await adminAction("delete_transaction", { transaction_id: tx.id });
+      setPendingDelete(null);
+      Alert.alert("Success", "Transaction deleted");
+      reload();
+    } catch (e) {
+      Alert.alert("Action failed", (e as Error).message);
+    } finally {
+      setBusy(false);
+    }
   };
+
   return (
     <>
-      <TextInput placeholder="Search by email, type or status" value={q} onChangeText={setQ} style={s.input} placeholderTextColor={colors.muted} autoCapitalize="none" />
-      {list.map((t) => (
-        <Card key={t.id}>
-          <View style={s.row}>
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={s.label} numberOfLines={1}>{t.description || t.type}</Text>
-              <Text style={[s.muted, { fontSize: 11 }]} numberOfLines={1}>{email(t.user_id)}</Text>
-              <Text style={[s.muted, { fontSize: 11 }]}>{new Date(t.created_at).toLocaleString()} · {t.status}</Text>
+      <FlatList
+        style={{ flex: 1 }}
+        data={list}
+        keyExtractor={(item) => item.id}
+        keyboardShouldPersistTaps="handled"
+        initialNumToRender={10}
+        maxToRenderPerBatch={10}
+        updateCellsBatchingPeriod={40}
+        windowSize={5}
+        removeClippedSubviews
+        contentContainerStyle={{ paddingBottom: 28, gap: 10 }}
+        ListHeaderComponent={
+          <TextInput placeholder="Search by email, type or status" value={q} onChangeText={setQ}
+            style={s.input} placeholderTextColor={colors.muted} autoCapitalize="none" />
+        }
+        ListEmptyComponent={<Empty>No transactions found.</Empty>}
+        renderItem={({ item: t }) => (
+          <Card>
+            <View style={s.row}>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={s.label} numberOfLines={1}>{t.description || t.type}</Text>
+                <Text style={[s.muted, { fontSize: 11 }]} numberOfLines={1}>{userNames.get(t.user_id) ?? t.user_id.slice(0, 8)}</Text>
+                <Text style={[s.muted, { fontSize: 11 }]}>{new Date(t.created_at).toLocaleString()} · {t.status}</Text>
+              </View>
+              <Text style={{ fontWeight: "700", color: t.direction === "credit" ? colors.primary : colors.text }}>{t.direction === "credit" ? "+" : "−"}{usd(t.amount)}</Text>
             </View>
-            <Text style={{ fontWeight: "700", color: t.direction === "credit" ? colors.primary : colors.text }}>{t.direction === "credit" ? "+" : "−"}{usd(t.amount)}</Text>
-          </View>
-          <View style={[s.row, { marginTop: 10, gap: 8 }]}>
-            <View style={{ flex: 1 }}>
-              <Select label="Status" value={t.status} onChange={(v) => setStatus(t, v)} options={STATUSES.map((v) => ({ value: v, label: v.charAt(0).toUpperCase() + v.slice(1) }))} />
+            <View style={[s.row, { marginTop: 10, gap: 8 }]}>
+              <View style={{ flex: 1 }}>
+                <Select label="Status" value={t.status} onChange={(v) => setStatus(t, v)} options={STATUSES.map((v) => ({ value: v, label: v.charAt(0).toUpperCase() + v.slice(1) }))} />
+              </View>
+              <Button title="Delete" variant="outline" disabled={busy} onPress={() => setPendingDelete(t)} />
             </View>
-            <Button title="Delete" variant="outline" disabled={busy} onPress={() => setPendingDelete(t)} />
-          </View>
-        </Card>
-      ))}
-      {list.length === 0 && <Empty>No transactions found.</Empty>}
+          </Card>
+        )}
+      />
       <Modal visible={Boolean(pendingDelete)} transparent animationType="fade" onRequestClose={() => setPendingDelete(null)}>
         <View style={{ flex: 1, justifyContent: "center", padding: 24, backgroundColor: "#0008" }}>
           <Card>
@@ -217,7 +264,6 @@ function Transactions({ txs, users, reload }: { txs: Tx[]; users: User[]; reload
     </>
   );
 }
-
 function Investments({ invs, users, reload }: { invs: Inv[]; users: User[]; reload: () => void }) {
   const email = (id: string) => users.find((u) => u.id === id)?.email ?? id.slice(0, 8);
   return (
