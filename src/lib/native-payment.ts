@@ -25,7 +25,28 @@ function getNativePayment(): NativePaymentModule {
 
 async function edge<T>(body: Record<string, unknown>): Promise<EdgeResult<T>> {
   const { data, error } = await supabase.functions.invoke("native-biometric-payments", { body });
-  if (error) throw new Error(error.message || "Biometric payment service is unavailable.");
+  if (error) {
+    // FunctionsHttpError keeps the Edge Function response in context. Read its
+    // JSON body so users see the actual authorization failure, not only the
+    // generic "non-2xx status code" message from supabase-js.
+    const response = (error as { context?: Response }).context;
+    if (response && typeof response.clone === "function") {
+      try {
+        const payload = await response.clone().json() as { error?: unknown; message?: unknown };
+        if (typeof payload?.error === "string" && payload.error.trim()) {
+          throw new Error(payload.error);
+        }
+        if (typeof payload?.message === "string" && payload.message.trim()) {
+          throw new Error(payload.message);
+        }
+      } catch (cause) {
+        if (cause instanceof Error && cause.message !== "Unexpected end of JSON input") {
+          if (cause.message !== error.message) throw cause;
+        }
+      }
+    }
+    throw new Error(error.message || "Biometric payment service is unavailable.");
+  }
   if (!data || data.error) throw new Error(data?.error || "Biometric authorization failed.");
   return data as EdgeResult<T>;
 }
