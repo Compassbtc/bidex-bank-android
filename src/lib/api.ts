@@ -92,6 +92,32 @@ export const prefetchDashboard = async () => {
 
 export const getCachedDashboard = () => cachedDashboard;
 
+/** Load the user's complete transaction history for the previous calendar month. */
+export const getTransactionHistory = async (): Promise<Txn[]> => {
+  const { data: authData, error: authError } = await supabase.auth.getUser();
+  if (authError || !authData.user) throw new Error("Please sign in again.");
+
+  const from = new Date();
+  from.setMonth(from.getMonth() - 1);
+  const rows: Txn[] = [];
+  const pageSize = 500;
+  for (let start = 0; ; start += pageSize) {
+    const { data, error } = await supabase
+      .from("transactions")
+      .select("id, type, direction, amount, status, description, created_at")
+      .eq("user_id", authData.user.id)
+      .gte("created_at", from.toISOString())
+      .order("created_at", { ascending: false })
+      .range(start, start + pageSize - 1);
+    if (error) throw error;
+    const page = (data ?? []) as Txn[];
+    rows.push(...page);
+    if (page.length < pageSize) break;
+  }
+  return rows;
+};
+
+
 export const getDashboard = async () => {
   const { data } = await supabase.auth.getSession();
   const userId = data.session?.user.id;
