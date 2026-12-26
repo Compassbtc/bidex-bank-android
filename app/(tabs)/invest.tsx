@@ -158,7 +158,7 @@ export default function Invest() {
       <View style={{ transform: [{ translateY: tab === "fixed" ? -16 : 0 }] }}>
       {tab === "fixed" ? (
         <View style={{ gap: 12 }}>
-          <Text style={{ color: colors.muted, fontSize: 15, paddingHorizontal: 20, marginTop: 4 }}>
+          <Text style={{ color: colors.muted, fontSize: 15, paddingHorizontal: 20, marginTop: 4, transform: [{ translateY: -4 }] }}>
             {"Lock USD for a fixed term of " + roi + "% ROI annually. Minimum $100 — principal and interest is paid after investment maturity."}
           </Text>
           <Card>
