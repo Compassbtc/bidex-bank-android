@@ -6,7 +6,7 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { supabase } from "@/lib/supabase";
 import { Button, Card, ErrorText, Field, s } from "@/components/ui";
 import { nativeBiometricStatus, registerNativePaymentDevice, revokeNativePaymentDevice, deleteNativePaymentKey } from "@/lib/native-payment";
-import { setLockEnabled } from "@/lib/biometric";
+import { clearBiometricLoginCredentials, setLockEnabled } from "@/lib/biometric";
 import PaymentAuthorizationModal from "@/components/PaymentAuthorizationModal";
 
 export default function Security() {
@@ -111,6 +111,7 @@ function FingerprintSetting() {
         const { error } = await supabase.from("profiles")
           .update({ biometrics_enabled: false }).eq("id", userData.user.id);
         if (error) throw error;
+        await clearBiometricLoginCredentials(userData.user.id);
         setEnabled(false);
         await SecureStore.setItemAsync("bidex_biometrics_enabled", "false");
       }
