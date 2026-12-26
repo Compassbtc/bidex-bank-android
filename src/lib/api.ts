@@ -29,14 +29,27 @@ async function request<T>(path: string, init: RequestInit = {}, auth = true): Pr
   const res = await fetch(`${BASE}${path}`, { ...init, headers: { ...headers, ...(init.headers as object) } });
   let body: any = null;
   try { body = await res.json(); } catch { /* empty body */ }
-  if (!res.ok || body?.success === false) {\n    const message = body?.error && typeof body.error === "string" && !body.message ? body.error : body?.message ?? "Something went wrong. Please try again.";\n    throw Object.assign(new Error(message), { status: res.status });\n  }
+  if (!res.ok || body?.success === false) {
+    const message = body?.error && typeof body.error === "string" && !body.message ? body.error : body?.message ?? "Something went wrong. Please try again."; 
+    throw Object.assign(new Error(message), { status: res.status });
+  }
   return body as T;
 }
 
 /** Payment screens use server-verified Keystore signatures or the server-validated PIN fallback. */
 export async function nativeAction<T = unknown>(action: string, data: Record<string, unknown> = {}): Promise<T> {
-  const body = await request<{ success: true; data: T }>("/api/native", { method: "POST", body: JSON.stringify({ action, data }) });
-  return body.data;
+  try {
+    const body = await request<{ success: true; data: T }>("/api/native", { method: "POST", body: JSON.stringify({ action, data }) });
+    return body.data;
+  } catch (error) {
+    // Some server-side PIN validation failures are returned with a generic message.
+    const status = error && typeof error === "object" && "status" in error ? Number((error as { status?: unknown }).status) : 0;
+    const message = error instanceof Error ? error.message : String(error);
+    if (typeof data.pin === "string" && data.pin.length > 0 && [400, 401, 403].includes(status) && /request could not be completed|something went wrong|unable to process/i.test(message)) {
+      throw new Error("Incorrect PIN. Please try again.");
+    }
+    throw error;
+  }
 }
 
 
