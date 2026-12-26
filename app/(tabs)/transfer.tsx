@@ -136,6 +136,11 @@ export default function Transfer() {
         await nativeAction("transfer.internal", { email: email.trim(), amount: internalValue, pin, note, saveRecipient: save, label: saveLabel });
       }
       setAuthorizationOpen(false);
+      if (save) {
+        await recipients.reload(false);
+        setSave(false);
+        setSaveLabel("");
+      }
       Alert.alert("Sent", `${usd(internalValue)} sent to ${email.trim()}.`, [{ text: "Done", onPress: () => router.back() }]);
     } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
     finally { setBusy(false); }
