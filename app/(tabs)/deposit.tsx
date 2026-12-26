@@ -261,7 +261,7 @@ export default function Deposit() {
         <Text style={s.muted}>3. Your deposit is added to your USD balance after confirmations.</Text>
       </Card>
       </View>
-      <View style={{ transform: [{ translateY: 16 }] }}>
+      <View style={{ transform: [{ translateY: 32 }] }}>
       <Card>
         <Text style={s.label}>$BIDEX BANK Contract Address</Text>
         <Text selectable style={{ color: colors.text, fontFamily: "monospace", fontSize: 13 }}>{BIDEX_TOKEN_CONTRACT}</Text>
