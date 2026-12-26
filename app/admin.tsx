@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Alert, FlatList, Modal, Pressable, RefreshControl, ScrollView, Switch, Text, TextInput, View } from "react-native";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { adminAction, adminGet } from "@/lib/api";
 import { useAsync } from "@/lib/useAsync";
 import { Button, Card, ErrorText, Field, Loading, s } from "@/components/ui";
-import { Chips, Empty, Select } from "@/components/pickers";
+import { Empty, Select } from "@/components/pickers";
 import { colors, usd } from "@/lib/theme";
 
 type User = { id: string; full_name: string | null; email: string; balance: number; frozen: boolean; created_at: string };
@@ -241,8 +242,11 @@ function Transactions({ txs, users, reload, loading }: { txs: Tx[]; users: User[
         removeClippedSubviews
         contentContainerStyle={{ paddingBottom: 28, gap: 10 }}
         ListHeaderComponent={
-          <TextInput placeholder="Search by email, type or status" value={q} onChangeText={setQ}
-            style={s.input} placeholderTextColor={colors.muted} autoCapitalize="none" />
+          <View style={{ position: "relative", justifyContent: "center", marginBottom: 2 }}>
+            <MaterialCommunityIcons name="magnify" size={21} color={colors.muted} style={{ position: "absolute", left: 12, zIndex: 1 }} />
+            <TextInput placeholder="Search by email, type or status" value={q} onChangeText={setQ}
+              style={[s.input, { paddingLeft: 40, borderRadius: 16, backgroundColor: "#FFFFFF" }]} placeholderTextColor={colors.muted} autoCapitalize="none" />
+          </View>
         }
         ListEmptyComponent={<Empty>No transactions found.</Empty>}
         renderItem={({ item: t }) => (
