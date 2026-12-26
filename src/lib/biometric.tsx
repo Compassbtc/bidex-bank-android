@@ -31,17 +31,16 @@ export async function hasBiometricLoginCredentials(userId: string) {
   return (await SecureStore.getItemAsync(accountStorageKey("credentials", userId))) !== null;
 }
 
-export async function canBiometricLoginForEmail(email: string) {
+export async function canBiometricLogin() {
+  // Fingerprint always targets the most recently signed-in account. The user
+  // does not need to re-enter that account's email before using biometrics.
   const userId = await SecureStore.getItemAsync(LOGIN_ACCOUNT_KEY);
   if (!userId || !(await isBiometricLoginEnabled(userId))) return false;
-  const saved = await SecureStore.getItemAsync(accountStorageKey("credentials", userId));
-  if (!saved) return false;
-  try {
-    const credentials = JSON.parse(saved) as { email?: string };
-    return typeof credentials.email === "string" && credentials.email.trim().toLowerCase() === email.trim().toLowerCase();
-  } catch {
-    return false;
-  }
+  return hasBiometricLoginCredentials(userId);
+}
+
+export async function setActiveBiometricAccount(userId: string) {
+  if (userId) await SecureStore.setItemAsync(LOGIN_ACCOUNT_KEY, userId);
 }
 
 export async function enableBiometricLogin(email: string, password: string) {
@@ -85,6 +84,7 @@ export async function biometricLogin() {
   const credentials = JSON.parse(saved) as { email: string; password: string };
   const { data, error } = await supabase.auth.signInWithPassword({ email: credentials.email, password: credentials.password });
   if (error || !data.session) throw new Error(error?.message ?? "Fingerprint sign-in failed. Please use your password.");
+  await setActiveBiometricAccount(data.session.user.id);
   return data.session;
 }
 
@@ -97,7 +97,7 @@ export async function syncBiometricSession(session: Session | null, event: strin
     return;
   }
   if (session) {
-    await SecureStore.setItemAsync(LOGIN_ACCOUNT_KEY, session.user.id);
+    await setActiveBiometricAccount(session.user.id);
     await SecureStore.setItemAsync(accountStorageKey("session", session.user.id), JSON.stringify({ access_token: session.access_token, refresh_token: session.refresh_token }));
   }
 }
