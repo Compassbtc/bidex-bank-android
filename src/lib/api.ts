@@ -113,40 +113,48 @@ export const getTransactionHistory = async (): Promise<Txn[]> => {
   const { data: authData, error: authError } = await supabase.auth.getUser();
   if (authError || !authData.user) throw new Error("Please sign in again.");
 
-  // Match the web app: administrator accounts see the platform-wide
-  // transaction ledger; regular accounts see only their own transactions.
   const { data: isAdmin, error: roleError } = await supabase.rpc("has_role", {
     _user_id: authData.user.id,
     _role: "admin",
   });
   if (roleError) throw roleError;
 
-  const rows: Txn[] = [];
-  const pageSize = 500;
-  for (let start = 0; ; start += pageSize) {
-    let query = supabase
-      .from("transactions")
-      .select("*")
-      // Match web: deposits appear only after completion; other transaction
-      // types remain visible regardless of status.
-      .or("type.neq.deposit,status.eq.completed")
-      .order("created_at", { ascending: false })
-      .order("id", { ascending: false });
-    if (!isAdmin) query = query.eq("user_id", authData.user.id);
-
-    const { data, error } = await query.range(start, start + pageSize - 1);
-    if (error) throw error;
-    const page = (data ?? []) as Txn[];
-    rows.push(...page);
-    if (page.length < pageSize) break;
+  let rows: Txn[];
+  if (isAdmin) {
+    // Use the same server-authorised, service-role ledger source as the native
+    // admin dashboard. A direct client query can be incomplete under table RLS.
+    const adminData = await adminGet<{ transactions?: Txn[] }>();
+    rows = Array.isArray(adminData.transactions) ? adminData.transactions : [];
+  } else {
+    rows = [];
+    const pageSize = 500;
+    for (let start = 0; ; start += pageSize) {
+      const { data, error } = await supabase
+        .from("transactions")
+        .select("*")
+        .or("type.neq.deposit,status.eq.completed")
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: true })
+        .eq("user_id", authData.user.id)
+        .range(start, start + pageSize - 1);
+      if (error) throw error;
+      const page = (data ?? []) as Txn[];
+      rows.push(...page);
+      if (page.length < pageSize) break;
+    }
   }
 
-  // Match web's final validation: only credit/debit ledger entries are shown,
-  // and incomplete deposits are excluded.
-  return rows.filter((t) =>
-    (t.direction === "credit" || t.direction === "debit") &&
-    !(t.type === "deposit" && t.status !== "completed")
-  );
+  // Match the web History page: newest first, stable ascending ID tie-break,
+  // only credit/debit ledger entries, and completed deposits only.
+  return rows
+    .filter((t) =>
+      (t.direction === "credit" || t.direction === "debit") &&
+      !(t.type === "deposit" && t.status !== "completed")
+    )
+    .sort((a, b) =>
+      new Date(b.created_at).getTime() - new Date(a.created_at).getTime() ||
+      a.id.localeCompare(b.id)
+    );
 };
 
 
