@@ -136,3 +136,135 @@ workflows:
     artifacts:
       - android/app/build/outputs/apk/release/*.apk
       - android/app/build/outputs/apk/release/output-metadata.json
+
+  android-production-aab:
+    name: BIDEX - Google Play Production AAB
+    max_build_duration: 120
+    instance_type: mac_mini_m2
+
+    environment:
+      node: 22
+      android_signing:
+        - bidex-upload-key
+
+    scripts:
+      - name: Install JavaScript dependencies
+        script: npm ci
+
+      - name: Install Expo OTA updates
+        script: npx expo install expo-updates
+
+      - name: Set production OTA channel
+        script: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          path = Path("app.json")
+          config = json.loads(path.read_text())
+          expo = config.setdefault("expo", {})
+          updates = expo.setdefault("updates", {})
+          updates["url"] = "https://u.expo.dev/52851916-23f7-47be-a617-b90d0f6abdfc"
+          updates["requestHeaders"] = {"expo-channel-name": "production"}
+          updates["checkAutomatically"] = "ON_LOAD"
+          updates["fallbackToCacheTimeout"] = 0
+          expo["runtimeVersion"] = {"policy": "appVersion"}
+          path.write_text(json.dumps(config, indent=2) + "\\n")
+          PY
+
+      - name: Generate production Android project
+        script: npx expo prebuild --platform android --clean --no-install
+
+      - name: Configure Codemagic release signing
+        script: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          path = Path("android/app/build.gradle")
+          source = path.read_text()
+          signing = """    release {
+                      storeFile file(System.getenv("CM_KEYSTORE_PATH"))
+                      storePassword System.getenv("CM_KEYSTORE_PASSWORD")
+                      keyAlias System.getenv("CM_KEY_ALIAS")
+                      keyPassword System.getenv("CM_KEY_PASSWORD")
+                  }
+          """
+          if "CM_KEYSTORE_PATH" not in source:
+              match = re.search(r"signingConfigs\\s*\\{", source)
+              if not match:
+                  raise SystemExit("Could not find signingConfigs in generated build.gradle")
+              depth = 1
+              i = match.end()
+              while i < len(source) and depth:
+                  if source[i] == "{": depth += 1
+                  elif source[i] == "}": depth -= 1
+                  i += 1
+              if depth:
+                  raise SystemExit("Could not parse signingConfigs block")
+              source = source[:i-1] + "\\n" + signing + source[i-1:]
+          pattern = r"(release\\s*\\{)(.*?)(\\n\\s*\\})"
+          m = re.search(pattern, source, re.S)
+          if not m:
+              raise SystemExit("Could not find release buildType")
+          body = m.group(2)
+          body = re.sub(r"signingConfig\\s+signingConfigs\\.debug", "signingConfig signingConfigs.release", body)
+          if "signingConfig signingConfigs.release" not in body:
+              body = "\\n            signingConfig signingConfigs.release" + body
+          source = source[:m.start()] + m.group(1) + body + m.group(3) + source[m.end():]
+          path.write_text(source)
+          PY
+
+      - name: Build signed Google Play App Bundle
+        script: |
+          cd android
+          chmod +x gradlew
+          ./gradlew bundleRelease -PreactNativeArchitectures=arm64-v8a
+
+    artifacts:
+      - android/app/build/outputs/bundle/release/*.aab
+      - android/app/build/outputs/mapping/release/mapping.txt
+
+  android-production-ota-update:
+    name: BIDEX - Publish Production OTA Update
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+
+    environment:
+      node: 22
+
+    scripts:
+      - name: Require Expo access token
+        script: |
+          if [ -z "${EXPO_TOKEN:-}" ]; then
+            echo "Missing EXPO_TOKEN. Add it in Codemagic Global variables and secrets."
+            exit 1
+          fi
+
+      - name: Install JavaScript dependencies
+        script: npm ci
+
+      - name: Install Expo OTA updates
+        script: npx expo install expo-updates
+
+      - name: Set production OTA channel
+        script: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          path = Path("app.json")
+          config = json.loads(path.read_text())
+          expo = config.setdefault("expo", {})
+          updates = expo.setdefault("updates", {})
+          updates["url"] = "https://u.expo.dev/52851916-23f7-47be-a617-b90d0f6abdfc"
+          updates["requestHeaders"] = {"expo-channel-name": "production"}
+          updates["checkAutomatically"] = "ON_LOAD"
+          updates["fallbackToCacheTimeout"] = 0
+          expo["runtimeVersion"] = {"policy": "appVersion"}
+          path.write_text(json.dumps(config, indent=2) + "\\n")
+          PY
+
+      - name: Publish compatible JavaScript and asset changes
+        script: |
+          npx eas-cli update --channel production --environment production --message "${UPDATE_MESSAGE:-BIDEX production update}" --non-interactive
+
+    artifacts:
+      - dist/**/*
