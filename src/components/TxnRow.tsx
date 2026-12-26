@@ -1,5 +1,4 @@
 import { useRef, useState } from "react";
-import { PanResponder } from "react-native";
 import { Alert, Modal, Pressable, ScrollView, Text, View } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -16,25 +15,7 @@ export function TxnRow({ t }: { t: Txn }) {
   const [busy, setBusy] = useState(false);
   const [shareOptions, setShareOptions] = useState(false);
   const receiptScrollOffset = useRef(0);
-  const closeSwipe = useRef(PanResponder.create({
-    // Capture only a downward pull when the receipt is already scrolled to its top.
-    // This lets the ScrollView own normal reading/scrolling gestures.
-    onMoveShouldSetPanResponderCapture: (_event, gesture) =>
-      receiptScrollOffset.current <= 2 &&
-      gesture.dy > 10 &&
-      gesture.dy > Math.abs(gesture.dx) * 1.25,
-    onPanResponderTerminationRequest: () => false,
-    onPanResponderRelease: (_event, gesture) => {
-      if (
-        receiptScrollOffset.current <= 2 &&
-        gesture.dy > 60 &&
-        gesture.dy > Math.abs(gesture.dx) * 1.25
-      ) {
-        receiptScrollOffset.current = 0;
-        setOpen(false);
-      }
-    },
-  })).current;
+  const receiptTouchStart = useRef<{ x: number; y: number; scrollY: number } | null>(null);
   const receiptContentRef = useRef<any>(null);
   const receiptExportContentRef = useRef<any>(null);
   const receiptScrollRef = useRef<any>(null);
@@ -134,7 +115,7 @@ export function TxnRow({ t }: { t: Txn }) {
 
       <Modal visible={open} animationType="slide" transparent onRequestClose={() => setOpen(false)}>
         <View style={{ flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(0,0,0,0.45)" }}>
-          <View {...closeSwipe.panHandlers} style={{ maxHeight: "88%", backgroundColor: "#FFFFFF", borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingHorizontal: 20, paddingTop: 18, paddingBottom: Math.max(insets.bottom, 16) + 36 }}>
+          <View style={{ maxHeight: "88%", backgroundColor: "#FFFFFF", borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingHorizontal: 20, paddingTop: 18, paddingBottom: Math.max(insets.bottom, 16) + 36 }}>
             <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 16, paddingTop: 4 }}>
               <View style={{ flex: 1, minHeight: 32, justifyContent: "center" }}>
                 <Text style={{ color: "#111111", fontSize: 19, fontWeight: "800" }}>Transaction receipt</Text>
@@ -155,7 +136,28 @@ export function TxnRow({ t }: { t: Txn }) {
               ))}
               <Text style={{ color: "#777777", textAlign: "center", fontSize: 13, marginTop: 24, marginBottom: 18 }}>Bidex App · Transaction Receipt</Text>
             </View>
-            <ScrollView ref={receiptScrollRef} onScroll={(event) => { receiptScrollOffset.current = event.nativeEvent.contentOffset.y; }} scrollEventThrottle={16} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 4 }}>
+            <ScrollView
+              ref={receiptScrollRef}
+              onScroll={(event) => { receiptScrollOffset.current = event.nativeEvent.contentOffset.y; }}
+              onTouchStart={(event) => {
+                const { pageX, pageY } = event.nativeEvent;
+                receiptTouchStart.current = { x: pageX, y: pageY, scrollY: receiptScrollOffset.current };
+              }}
+              onTouchEnd={(event) => {
+                const start = receiptTouchStart.current;
+                receiptTouchStart.current = null;
+                if (!start || start.scrollY > 2 || receiptScrollOffset.current > 2) return;
+                const dx = event.nativeEvent.pageX - start.x;
+                const dy = event.nativeEvent.pageY - start.y;
+                if (dy > 70 && dy > Math.abs(dx) * 1.25) {
+                  receiptScrollOffset.current = 0;
+                  setOpen(false);
+                }
+              }}
+              scrollEventThrottle={16}
+              showsVerticalScrollIndicator={false}
+              contentContainerStyle={{ paddingBottom: 4 }}
+            >
               <View ref={receiptContentRef} collapsable={false} style={{ backgroundColor: "#FFFFFF", paddingHorizontal: 20, paddingTop: 4, paddingBottom: 40, width: "100%", alignSelf: "stretch", overflow: "visible" }}>
               <Text style={{ color: "#111111", fontSize: 19, lineHeight: 25, fontWeight: "700", marginBottom: 7 }}>{title}</Text>
               <Text style={{ color: "#666666", fontSize: 14, marginBottom: 20 }}>Transaction details</Text>
