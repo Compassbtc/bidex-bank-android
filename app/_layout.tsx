@@ -8,6 +8,7 @@ import { Loading } from "@/components/ui";
 import { colors } from "@/lib/theme";
 import { supabase } from "@/lib/supabase";
 import { prefetchDashboard } from "@/lib/api";
+import { prefetchFootballLivescore } from "@/components/FootballLivescore";
 import { AppState, Modal, Pressable, Text, View, StyleSheet } from "react-native";
 
 
@@ -163,13 +164,16 @@ function Gate() {
     // Do not enter the authenticated app until the dashboard is ready.
     // prefetchDashboard restores the saved snapshot first when available and
     // otherwise waits for the first live dashboard response.
-    void prefetchDashboard()
-      .catch((error) => {
+    void Promise.all([
+      prefetchDashboard().catch((error) => {
         console.warn("Dashboard preload failed; Home will retry:", error);
-      })
-      .finally(() => {
-        if (active) setPreloadedUserId(userId);
-      });
+      }),
+      prefetchFootballLivescore().catch((error) => {
+        console.warn("Livescore preload failed; it will retry when opened:", error);
+      }),
+    ]).finally(() => {
+      if (active) setPreloadedUserId(userId);
+    });
 
     return () => { active = false; };
   }, [session?.user.id, loading]);
