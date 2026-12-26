@@ -60,6 +60,24 @@ function nigeriaDate(offset: number) {
   d.setUTCDate(d.getUTCDate() + offset);
   return d.toISOString().slice(0, 10);
 }
+let cachedBoard: Board | null = null;
+let cachedBoardAt = 0;
+let boardRequest: Promise<Board> | null = null;
+
+/** Warm the football feed before the authenticated tabs are displayed. */
+export function prefetchFootballLivescore(): Promise<Board> {
+  if (cachedBoard && Date.now() - cachedBoardAt < 25_000) return Promise.resolve(cachedBoard);
+  if (boardRequest) return boardRequest;
+  boardRequest = getBoard()
+    .then((value) => {
+      cachedBoard = value;
+      cachedBoardAt = Date.now();
+      return value;
+    })
+    .finally(() => { boardRequest = null; });
+  return boardRequest;
+}
+
 async function getBoard(): Promise<Board> {
   const today = nigeriaDate(0), yesterday = nigeriaDate(-1);
   const jobs = [
@@ -88,8 +106,8 @@ const card = { backgroundColor: colors.surface, borderColor: colors.border, bord
 
 export default function FootballLivescore() {
   const [tab, setTab] = useState<"live" | "finished">("live");
-  const [board, setBoard] = useState<Board | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [board, setBoard] = useState<Board | null>(cachedBoard);
+  const [loading, setLoading] = useState(cachedBoard === null);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
@@ -104,8 +122,13 @@ export default function FootballLivescore() {
     if (loadingRef.current) return;
     loadingRef.current = true;
     if (manual) setRefreshing(true); else setLoading(true);
-    try { setBoard(await getBoard()); setError(""); }
-    catch (e) { setError(e instanceof Error ? e.message : "Could not load football scores."); }
+    try {
+      const next = manual ? await getBoard() : await prefetchFootballLivescore();
+      cachedBoard = next;
+      cachedBoardAt = Date.now();
+      setBoard(next);
+      setError("");
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not load football scores."); }
     finally { loadingRef.current = false; setLoading(false); setRefreshing(false); }
   }, []);
 
