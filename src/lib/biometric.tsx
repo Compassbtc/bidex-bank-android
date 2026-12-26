@@ -28,6 +28,19 @@ export async function hasBiometricLoginCredentials(userId: string) {
   return (await SecureStore.getItemAsync(accountStorageKey("credentials", userId))) !== null;
 }
 
+export async function canBiometricLoginForEmail(email: string) {
+  const userId = await SecureStore.getItemAsync(LOGIN_ACCOUNT_KEY);
+  if (!userId || !(await isBiometricLoginEnabled(userId))) return false;
+  const saved = await SecureStore.getItemAsync(accountStorageKey("credentials", userId));
+  if (!saved) return false;
+  try {
+    const credentials = JSON.parse(saved) as { email?: string };
+    return typeof credentials.email === "string" && credentials.email.trim().toLowerCase() === email.trim().toLowerCase();
+  } catch {
+    return false;
+  }
+}
+
 export async function enableBiometricLogin(email: string, password: string) {
   const { hardware, enrolled } = await biometricSupport();
   if (!hardware || !enrolled) throw new Error("Set up fingerprint or face unlock on your phone first.");
