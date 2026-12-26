@@ -177,44 +177,17 @@ export default function Transfer() {
         try {
           if (!preparedAuthorization) throw new Error("Biometric authorization is still preparing. Please try again.");
           const authorizationId = await completeNativePaymentAuthorization(preparedAuthorization);
-          await nativeAction("transfer.bank-biometric", { amount: debitAmount, meta, authorizationId });
+          await nativeAction("transfer.bank-biometric", { amount: debitAmount, meta, authorizationId, saveBeneficiary: saveBank, beneficiary: { label: saveBankLabel || finalAccountName, account_name: finalAccountName, account_number: accountNumber, bank_name: banks.find((b) => b.code === bankCode)?.name ?? bankName, bank_code: bankCode, swift_code: swiftCode, routing_number: routingNumber, country: country?.name ?? "International", currency: bankCurrency } });
         } catch (e) {
           if (e instanceof Error && e.message === "USE_PIN_INSTEAD") { setUsePin(true); setError("Enter your transaction PIN to continue."); return; }
           throw e;
         }
       } else {
-        await nativeAction("transfer.bank", { amount: debitAmount, pin, meta });
+        await nativeAction("transfer.bank", { amount: debitAmount, pin, meta, saveBeneficiary: saveBank, beneficiary: { label: saveBankLabel || finalAccountName, account_name: finalAccountName, account_number: accountNumber, bank_name: banks.find((b) => b.code === bankCode)?.name ?? bankName, bank_code: bankCode, swift_code: swiftCode, routing_number: routingNumber, country: country?.name ?? "International", currency: bankCurrency } });
       }
       setAuthorizationOpen(false);
       setPreparedAuthorization(null);
-      let beneficiarySaveFailed = false;
-      if (saveBank) {
-        try {
-          await nativeAction("beneficiaries.save", {
-            label: saveBankLabel.trim() || finalAccountName,
-            account_name: finalAccountName,
-            account_number: accountNumber,
-            bank_name: banks.find((b) => b.code === bankCode)?.name ?? bankName,
-            bank_code: bankCode || swiftCode || bankName,
-            swift_code: swiftCode,
-            routing_number: routingNumber,
-            country: country?.name ?? "International",
-            currency: bankCurrency,
-          });
-          await beneficiaries.reload(false);
-        } catch {
-          beneficiarySaveFailed = true;
-        }
-      }
-      Alert.alert(
-        beneficiarySaveFailed ? "Transfer submitted" : "Transfer submitted",
-        beneficiarySaveFailed
-          ? "Your bank transfer was submitted, but this account could not be saved. The Save this account toggle is still on; please try again."
-          : saveBank
-            ? "Your bank transfer was submitted and the account was saved for next time."
-            : "Your bank transfer has been submitted for processing.",
-        [{ text: "Done" }]
-      );
+      Alert.alert("Transfer submitted", "Your bank transfer has been submitted for processing.", [{ text: "Done" }]);
     } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
     finally { setBusy(false); }
   }
