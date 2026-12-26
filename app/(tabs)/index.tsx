@@ -4,7 +4,7 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
 import { router, useFocusEffect } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { getCachedDashboard, getDashboard } from "@/lib/api";
+import { getAdminHomeTransactions, getCachedDashboard, getDashboard } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
 import { useAsync } from "@/lib/useAsync";
 import { s } from "@/components/ui";
@@ -25,6 +25,7 @@ const displayUsd = (value: number | string | null | undefined) =>
 
 export default function Home() {
   const { data, loading, reload } = useAsync(getDashboard, [], getCachedDashboard());
+  const { data: adminHistoryTransactions } = useAsync(getAdminHomeTransactions);
   const [hidden, setHidden] = useState(false);
   const [cachedBalances, setCachedBalances] = useState<{ balance: number; locked: number } | null>(null);
   const hasFocused = useRef(false);
@@ -54,7 +55,8 @@ export default function Home() {
   }, [reload]));
 
   const p = data?.profile;
-  const successfulTransactions = (data?.transactions ?? []).filter((transaction) => {
+  const recentTransactions = adminHistoryTransactions ?? data?.transactions ?? [];
+  const successfulTransactions = recentTransactions.filter((transaction) => {
     const status = String(transaction.status ?? "").trim().toLowerCase();
     return status === "success" || status === "successful" || status === "completed";
   });
