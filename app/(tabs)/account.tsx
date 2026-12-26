@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "expo-router";
 import { Alert, Linking, Pressable, ScrollView, Share, Text, View } from "react-native";
-import { getAccountRates, getCachedDashboard, getDashboard, type AccountRates } from "@/lib/api";
+import { getAccountRates, getCachedDashboard, getCachedMemberSince, getDashboard, type AccountRates } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
 import { useAsync } from "@/lib/useAsync";
 import { Button, Card, Loading, s } from "@/components/ui";
@@ -91,7 +91,7 @@ export default function Account() {
   const router = useRouter();
   const { data } = useAsync(getDashboard, [], getCachedDashboard());
   const [activeTab, setActiveTab] = useState<"account" | "rates">("account");
-  const [memberSince, setMemberSince] = useState<string | null>(null);
+  const [memberSince, setMemberSince] = useState<string | null>(getCachedMemberSince());
   const [referralCount, setReferralCount] = useState(0);
 
   useEffect(() => {
@@ -105,7 +105,7 @@ export default function Account() {
         supabase.rpc("referral_count"),
       ]);
       if (!active) return;
-      setMemberSince(profileResult.data?.created_at ?? user.created_at ?? null);
+      setMemberSince(getCachedMemberSince() ?? profileResult.data?.created_at ?? user.created_at ?? null);
       setReferralCount(Number(referralResult.data ?? 0));
     })().catch(() => undefined);
     return () => { active = false; };
