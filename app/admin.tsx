@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Alert, Modal, Pressable, RefreshControl, ScrollView, Switch, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { adminAction, adminGet } from "@/lib/api";
@@ -24,19 +24,34 @@ const confirm = (title: string, body: string, onYes: () => void) =>
 export default function Admin() {
   const { data, error, loading, reload } = useAsync(() => adminGet<Data>());
   // Keep the native admin dashboard current like the web dashboard, even while it stays open.
+  const refreshInFlight = useRef(false);
   useEffect(() => {
-    const timer = setInterval(() => { void reload(false); }, 3_000);
+    const timer = setInterval(async () => {
+      if (refreshInFlight.current) return;
+      refreshInFlight.current = true;
+      try { await reload(false); } finally { refreshInFlight.current = false; }
+    }, 3_000);
     return () => clearInterval(timer);
   }, [reload]);
   const [tab, setTab] = useState("users");
   const [txTab, setTxTab] = useState("transactions");
   if (loading && !data) return <Loading />;
   if (!data) return <View style={s.screen}><ErrorText>{error ?? "Not authorised."}</ErrorText></View>;
+  // Guard the dashboard against incomplete/null collections returned by older
+  // API deployments so one malformed section cannot crash the whole app.
+  const safeData: Data = {
+    users: Array.isArray(data.users) ? data.users.filter(Boolean) : [],
+    transactions: Array.isArray(data.transactions) ? data.transactions.filter(Boolean) : [],
+    investments: Array.isArray(data.investments) ? data.investments.filter(Boolean) : [],
+    rates: Array.isArray(data.rates) ? data.rates.filter(Boolean) : [],
+    settings: data.settings && typeof data.settings === "object" && !Array.isArray(data.settings) ? data.settings : null,
+    removedServices: Array.isArray(data.removedServices) ? data.removedServices.filter(Boolean) : [],
+  };
   return (
     <ScrollView contentContainerStyle={s.screen} keyboardShouldPersistTaps="handled" refreshControl={<RefreshControl refreshing={loading} onRefresh={reload} />}>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
         {[
-          { value: "users", label: `Users (${data.users.length})` },
+          { value: "users", label: `Users (${safeData.users.length})` },
           { value: "tx", label: "Txs" },
           { value: "rates", label: "Rates" },
           { value: "settings", label: "Settings" },
@@ -50,20 +65,20 @@ export default function Admin() {
           );
         })}
       </View>
-      {tab === "users" && <Users users={data.users} reload={reload} />}
+      {tab === "users" && <Users users={safeData.users} reload={reload} />}
       {tab === "tx" && (
         <>
           <Chips value={txTab} onChange={setTxTab} options={[{ value: "transactions", label: "Transactions" }, { value: "investments", label: "Fixed deposits" }]} />
           {txTab === "transactions"
-            ? <Transactions txs={data.transactions} users={data.users} reload={reload} />
-            : <Investments invs={data.investments} users={data.users} reload={reload} />}
+            ? <Transactions txs={safeData.transactions} users={safeData.users} reload={reload} />
+            : <Investments invs={safeData.investments} users={safeData.users} reload={reload} />}
         </>
       )}
-      {tab === "rates" && <Rates rates={data.rates} reload={reload} />}
+      {tab === "rates" && <Rates rates={safeData.rates} reload={reload} />}
       {tab === "settings" && (
         <>
-          <Settings settings={data.settings} reload={reload} />
-          <Services removed={data.removedServices} reload={reload} />
+          <Settings settings={safeData.settings} reload={reload} />
+          <Services removed={safeData.removedServices} reload={reload} />
         </>
       )}
     </ScrollView>
