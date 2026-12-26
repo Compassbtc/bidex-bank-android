@@ -160,7 +160,7 @@ export default function Transfer() {
         setSave(false);
         setSaveLabel("");
       }
-      Alert.alert("Sent", `${usd(internalValue)} sent to ${email.trim()}.`, [{ text: "Done", onPress: () => router.back() }]);
+      Alert.alert("Sent", `${usd(internalValue)} sent to ${email.trim()}.`, [{ text: "Done" }]);
     } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
     finally { setBusy(false); }
   }
