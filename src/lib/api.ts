@@ -39,6 +39,22 @@ export async function nativeAction<T = unknown>(action: string, data: Record<str
   return body.data;
 }
 
+
+let cachedMemberSince: string | null = null;
+let cachedMemberSinceUserId: string | null = null;
+
+export const getCachedMemberSince = () => cachedMemberSince;
+
+export async function prefetchMemberSince() {
+  const { data } = await supabase.auth.getSession();
+  const user = data.session?.user;
+  if (!user) return;
+  cachedMemberSinceUserId = user.id;
+  cachedMemberSince = user.created_at ?? null;
+  const { data: profile } = await supabase.from("profiles").select("created_at").eq("id", user.id).maybeSingle();
+  if (cachedMemberSinceUserId === user.id) cachedMemberSince = profile?.created_at ?? user.created_at ?? null;
+}
+
 export type Profile = { id: string; full_name: string | null; email: string; balance: number; frozen: boolean; country: string | null; phone: string | null; referral_code: string | null };
 export type Txn = { id: string; type: string; direction: "credit" | "debit" | string; amount: number; status: string; description: string | null; created_at: string };
 export type Investment = { id: string; amount: number; term_days: number; apy: number; total_return: number; maturity_at: string; status: string; created_at: string };
