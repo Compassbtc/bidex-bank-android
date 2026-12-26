@@ -212,7 +212,7 @@ export default function Withdraw() {
         </Card>
       )}
       <ErrorText>{error}</ErrorText>
-      <Button title="Withdraw" onPress={openAuthorization} disabled={!biometricReady || !ready} />
+      <Button title="Withdraw" onPress={openAuthorization} loading={busy} disabled={busy || !biometricReady || !ready} />
       <View style={s.row}><Text style={s.label}>Save this account</Text><Switch value={save} onValueChange={setSave} trackColor={{ true: colors.primary }} /></View>
       <PaymentAuthorizationModal visible={authorizationOpen} biometricEnabled={biometricEnabled} usePin={usePin} busy={busy} pin={pin} onPinChange={setPin} onBiometric={submit} onConfirmPin={submit} onUsePin={() => setUsePin(true)} onBackToBiometrics={() => { setUsePin(false); setPin(""); setError(null); }} onClose={() => { setAuthorizationOpen(false); setPreparedAuthorization(null); setUsePin(false); setPin(""); setError(null); }} error={error} title="Authorize withdrawal" />
     </ScrollView>
