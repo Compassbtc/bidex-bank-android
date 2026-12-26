@@ -17,10 +17,19 @@ export function TxnRow({ t }: { t: Txn }) {
   const [shareOptions, setShareOptions] = useState(false);
   const receiptScrollOffset = useRef(0);
   const closeSwipe = useRef(PanResponder.create({
-    onMoveShouldSetPanResponder: (_event, gesture) => gesture.dy > 8 && Math.abs(gesture.dy) > Math.abs(gesture.dx) * 1.2,
+    // Capture only a downward pull when the receipt is already scrolled to its top.
+    // This lets the ScrollView own normal reading/scrolling gestures.
+    onMoveShouldSetPanResponderCapture: (_event, gesture) =>
+      receiptScrollOffset.current <= 2 &&
+      gesture.dy > 10 &&
+      gesture.dy > Math.abs(gesture.dx) * 1.25,
     onPanResponderTerminationRequest: () => false,
     onPanResponderRelease: (_event, gesture) => {
-      if (gesture.dy > 45 && gesture.dy > Math.abs(gesture.dx) * 1.2) {
+      if (
+        receiptScrollOffset.current <= 2 &&
+        gesture.dy > 60 &&
+        gesture.dy > Math.abs(gesture.dx) * 1.25
+      ) {
         receiptScrollOffset.current = 0;
         setOpen(false);
       }
@@ -125,9 +134,9 @@ export function TxnRow({ t }: { t: Txn }) {
 
       <Modal visible={open} animationType="slide" transparent onRequestClose={() => setOpen(false)}>
         <View style={{ flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(0,0,0,0.45)" }}>
-          <View style={{ maxHeight: "88%", backgroundColor: "#FFFFFF", borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingHorizontal: 20, paddingTop: 18, paddingBottom: Math.max(insets.bottom, 16) + 36 }}>
+          <View {...closeSwipe.panHandlers} style={{ maxHeight: "88%", backgroundColor: "#FFFFFF", borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingHorizontal: 20, paddingTop: 18, paddingBottom: Math.max(insets.bottom, 16) + 36 }}>
             <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 16, paddingTop: 4 }}>
-              <View {...closeSwipe.panHandlers} style={{ flex: 1, minHeight: 32, justifyContent: "center" }}>
+              <View style={{ flex: 1, minHeight: 32, justifyContent: "center" }}>
                 <Text style={{ color: "#111111", fontSize: 19, fontWeight: "800" }}>Transaction receipt</Text>
               </View>
               <Pressable onPress={() => setOpen(false)} hitSlop={10} accessibilityLabel="Close receipt">
