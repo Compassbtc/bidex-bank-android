@@ -224,10 +224,10 @@ export default function Transfer() {
           <Field label={isNgn ? "Amount (NGN)" : `Amount (${bankCurrency})`} value={bankAmount} onChangeText={(v) => setBankAmount(v.replace(/[^0-9.]/g, ""))} keyboardType="decimal-pad" />
           <Text style={s.muted}>Available USD balance: {usd(availableBalance)}</Text>
           <Text style={{ color: colors.muted, fontSize: 13 }}>Recipient gets {selectedCurrency?.symbol ?? ""}{localAmount.toLocaleString("en-US", { maximumFractionDigits: 2 })} · Estimated debit {usd(debitAmount)}</Text>
-          <View style={s.row}><Text style={s.label}>Save this account for next time</Text><Switch value={saveBank} onValueChange={setSaveBank} trackColor={{ true: colors.primary }} /></View>
-          {saveBank ? <Field label="Nickname (optional)" value={saveBankLabel} onChangeText={setSaveBankLabel} /> : null}
           <ErrorText>{error}</ErrorText>
           <Button title="Send to bank" onPress={() => { setError(null); setUsePin(false); setAuthorizationOpen(true); }} disabled={!biometricReady || !canSubmitBank} />
+          <View style={s.row}><Text style={s.label}>Save this account for next time</Text><Switch value={saveBank} onValueChange={setSaveBank} trackColor={{ true: colors.primary }} /></View>
+          {saveBank ? <Field label="Nickname (optional)" value={saveBankLabel} onChangeText={setSaveBankLabel} /> : null}
         </View>
       ) : (
         <View style={{ gap: 14, transform: [{ translateY: -12 }] }}>
