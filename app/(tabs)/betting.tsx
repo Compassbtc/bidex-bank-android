@@ -6,7 +6,7 @@ import { Button, Card, ErrorText, Field, s } from "@/components/ui";
 import { Empty, Select } from "@/components/pickers";
 import PaymentAuthorizationModal from "@/components/PaymentAuthorizationModal";
 import { colors, usd } from "@/lib/theme";
-import { createNativePaymentAuthorization, isNativePaymentEnabled } from "@/lib/native-payment";
+import { completeNativePaymentAuthorization, prepareNativePaymentAuthorization, isNativePaymentEnabled, type PreparedNativePaymentAuthorization } from "@/lib/native-payment";
 import FootballLivescore from "@/components/FootballLivescore";
 
 type Biller = { biller_id: string; biller_name: string; min_amount?: number; max_amount?: number };
@@ -27,6 +27,7 @@ export default function Betting() {
   const [biometricReady, setBiometricReady] = useState(false);
   const [usePin, setUsePin] = useState(false);
   const [authorizationOpen, setAuthorizationOpen] = useState(false);
+  const [preparedPayment, setPreparedPayment] = useState<{ authorization: PreparedNativePaymentAuthorization; requestId: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -53,11 +54,24 @@ export default function Betting() {
     setBusy(false);
   }
 
+  async function openPaymentAuthorization() {
+    if (!quote) return;
+    setBusy(true); setError(null); setUsePin(false);
+    const requestId = uuid();
+    const details = { provider, request_id: requestId, biller_id: billerId, item_id: itemId, account: account.trim(), account_name: quote.accountName, amount_ngn: ngn, expected_usd: quote.usd };
+    try {
+      const authorization = await prepareNativePaymentAuthorization("betting_purchase", details);
+      setPreparedPayment({ authorization, requestId });
+      setAuthorizationOpen(true);
+    } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
+    finally { setBusy(false); }
+  }
+
   async function pay() {
     if (!quote) return;
     setBusy(true); setError(null);
     try {
-      const requestId = uuid();
+      const requestId = preparedPayment?.requestId ?? uuid();
       const details = {
         provider,
         request_id: requestId,
@@ -71,7 +85,8 @@ export default function Betting() {
       let r: { status: string; orderId: string; error?: string };
       if (biometricEnabled && !usePin) {
         try {
-          const authorizationId = await createNativePaymentAuthorization("betting_purchase", details);
+          if (!preparedPayment) throw new Error("Biometric authorization is still preparing. Please try again.");
+          const authorizationId = await completeNativePaymentAuthorization(preparedPayment.authorization);
           r = await nativeAction<{ status: string; orderId: string; error?: string }>("betting.purchase", {
             provider, billerId, itemId, account: account.trim(), amountNgn: ngn, expectedUsd: quote.usd,
             accountName: quote.accountName, authorizationId, requestId, validationRef: quote.validationRef,
@@ -88,6 +103,7 @@ export default function Betting() {
       }
       if (r.error && r.status === "failed") throw new Error(r.error);
       setAuthorizationOpen(false);
+      setPreparedPayment(null);
       Alert.alert(r.status === "completed" ? "Account funded" : "Payment processing", r.error ?? `₦${ngn.toLocaleString()} to ${quote.accountName} (${quote.billerName}) is ${r.status}.`);
       setQuote(null); setPin(""); setUsePin(false); setAmount(""); setTab("fund");
     } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
@@ -125,8 +141,8 @@ export default function Betting() {
                 <View style={s.row}><Text style={s.muted}>You pay</Text><Text style={s.h2}>{usd(quote.usd)}</Text></View>
               </Card>
               <ErrorText>{error}</ErrorText>
-              <Button title="Pay" onPress={() => { setError(null); setAuthorizationOpen(true); }} disabled={!biometricReady} />
-              <PaymentAuthorizationModal visible={authorizationOpen} biometricEnabled={biometricEnabled} usePin={usePin} busy={busy} pin={pin} onPinChange={setPin} onBiometric={pay} onConfirmPin={pay} onUsePin={() => setUsePin(true)} onBackToBiometrics={() => { setUsePin(false); setPin(""); setError(null); }} onClose={() => { setAuthorizationOpen(false); setUsePin(false); setPin(""); setError(null); }} error={error} title="Authorize betting payment" />
+              <Button title="Pay" onPress={openPaymentAuthorization} disabled={!biometricReady} />
+              <PaymentAuthorizationModal visible={authorizationOpen} biometricEnabled={biometricEnabled} usePin={usePin} busy={busy} pin={pin} onPinChange={setPin} onBiometric={pay} onConfirmPin={pay} onUsePin={() => setUsePin(true)} onBackToBiometrics={() => { setUsePin(false); setPin(""); setError(null); }} onClose={() => { setAuthorizationOpen(false); setPreparedPayment(null); setUsePin(false); setPin(""); setError(null); }} error={error} title="Authorize betting payment" />
             </>
           ) : (
             <>
