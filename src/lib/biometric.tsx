@@ -6,12 +6,22 @@ import { supabase } from "./supabase";
 import { registerNativePaymentDevice, deleteNativePaymentKey, revokeNativePaymentDevice } from "./native-payment";
 import type { Session } from "@supabase/supabase-js";
 
-const LOGIN_ENABLED_KEY = "bidex.biometric-login-enabled";
-const LOGIN_CREDENTIALS_KEY = "bidex.biometric-login-credentials";
-const LOGIN_SESSION_KEY = "bidex.biometric-login-session";
+const LOGIN_ACCOUNT_KEY = "bidex.biometric-login-account";
 
-export async function isBiometricLoginEnabled() {
-  return (await SecureStore.getItemAsync(LOGIN_ENABLED_KEY)) === "on";
+function accountStorageKey(kind: "credentials" | "session", userId: string) {
+  return `bidex.biometric-login-${kind}:${userId}`;
+}
+
+export async function isBiometricLoginEnabled(userId?: string) {
+  const id = userId ?? await SecureStore.getItemAsync(LOGIN_ACCOUNT_KEY);
+  if (!id) return false;
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("biometrics_enabled")
+    .eq("id", id)
+    .maybeSingle();
+  if (error) throw error;
+  return data?.biometrics_enabled === true;
 }
 
 export async function enableBiometricLogin(email: string, password: string) {
@@ -37,18 +47,20 @@ export async function enableBiometricLogin(email: string, password: string) {
       await deleteNativePaymentKey().catch(() => undefined);
       throw registrationError;
     }
-    await SecureStore.setItemAsync(LOGIN_CREDENTIALS_KEY, JSON.stringify({ email: email.trim(), password }));
-    await SecureStore.setItemAsync(LOGIN_ENABLED_KEY, "on");
+    const userId = userData.user.id;
+    await SecureStore.setItemAsync(accountStorageKey("credentials", userId), JSON.stringify({ email: email.trim(), password }));
+    await SecureStore.setItemAsync(LOGIN_ACCOUNT_KEY, userId);
   } catch (error) {
     throw error;
   }
 }
 
 export async function biometricLogin() {
-  if (!(await isBiometricLoginEnabled())) throw new Error("Fingerprint login is not enabled yet.");
+  const userId = await SecureStore.getItemAsync(LOGIN_ACCOUNT_KEY);
+  if (!userId || !(await isBiometricLoginEnabled(userId))) throw new Error("Fingerprint login is not enabled for the last used account. Sign in with your password first.");
   const result = await LocalAuthentication.authenticateAsync({ promptMessage: "Sign in to BIDEX", fallbackLabel: "Use device passcode" });
   if (!result.success) throw new Error("Fingerprint verification was cancelled.");
-  const saved = await SecureStore.getItemAsync(LOGIN_CREDENTIALS_KEY);
+  const saved = await SecureStore.getItemAsync(accountStorageKey("credentials", userId));
   if (!saved) throw new Error("Please sign in with your password to set up fingerprint login again.");
   const credentials = JSON.parse(saved) as { email: string; password: string };
   const { data, error } = await supabase.auth.signInWithPassword({ email: credentials.email, password: credentials.password });
@@ -60,11 +72,13 @@ export async function syncBiometricSession(session: Session | null, event: strin
   if (event === "SIGNED_OUT") {
     // Keep biometric login enabled and its securely stored credentials after logout.
     // The next fingerprint check will authenticate with those credentials again.
-    await SecureStore.deleteItemAsync(LOGIN_SESSION_KEY);
+    // Keep each account's own preference and encrypted credentials for its next login.
+    // Do not carry an active account session into another user's login.
     return;
   }
-  if (session && await isBiometricLoginEnabled()) {
-    await SecureStore.setItemAsync(LOGIN_SESSION_KEY, JSON.stringify({ access_token: session.access_token, refresh_token: session.refresh_token }));
+  if (session) {
+    await SecureStore.setItemAsync(LOGIN_ACCOUNT_KEY, session.user.id);
+    await SecureStore.setItemAsync(accountStorageKey("session", session.user.id), JSON.stringify({ access_token: session.access_token, refresh_token: session.refresh_token }));
   }
 }
 import { colors } from "./theme";
