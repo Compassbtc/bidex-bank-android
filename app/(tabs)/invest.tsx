@@ -173,7 +173,7 @@ export default function Invest() {
           </Card>
         </View>
       ) : (
-        <View style={{ gap: 20, paddingHorizontal: 4, transform: [{ translateY: -12 }] }}>
+        <View style={{ gap: 20, paddingHorizontal: 4, transform: [{ translateY: -20 }] }}>
           {activeInvestments.length > 0 && (
             <View style={{ gap: 12 }}>
               <Text style={[s.h2, { fontSize: 18, fontWeight: "800" }]}>Active deposits</Text>
