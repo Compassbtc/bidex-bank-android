@@ -162,7 +162,7 @@ export default function Invest() {
             {"Lock USD for a fixed term of " + roi + "% ROI annually. Minimum $100 — principal and interest is paid after investment maturity."}
           </Text>
           <Card>
-            <View style={{ transform: [{ translateY: 12 }], gap: 16, marginTop: 8 }}>
+            <View style={{ transform: [{ translateY: 4 }], gap: 16, marginTop: 8 }}>
               <View style={{ flexDirection: "row", gap: 8 }}>
                 {TERMS.map((item) => (
                   <Pressable key={item.days} onPress={() => setTerm(item.days)} disabled={busy} style={{ flex: 1, paddingHorizontal: 8, paddingVertical: 12, borderRadius: 12, alignItems: "center", borderWidth: 1, borderColor: term === item.days ? colors.primary : colors.border, backgroundColor: term === item.days ? colors.accent : colors.surface }}>
