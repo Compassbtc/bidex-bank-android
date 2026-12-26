@@ -31,18 +31,17 @@ async function edge<T>(body: Record<string, unknown>): Promise<EdgeResult<T>> {
     // generic "non-2xx status code" message from supabase-js.
     const response = (error as { context?: Response }).context;
     if (response && typeof response.clone === "function") {
+      let payload: { error?: unknown; message?: unknown } | null = null;
       try {
-        const payload = await response.clone().json() as { error?: unknown; message?: unknown };
-        if (typeof payload?.error === "string" && payload.error.trim()) {
-          throw new Error(payload.error);
-        }
-        if (typeof payload?.message === "string" && payload.message.trim()) {
-          throw new Error(payload.message);
-        }
-      } catch (cause) {
-        if (cause instanceof Error && cause.message !== "Unexpected end of JSON input") {
-          if (cause.message !== error.message) throw cause;
-        }
+        payload = await response.clone().json() as { error?: unknown; message?: unknown };
+      } catch {
+        // Keep the SDK message when the response has no JSON body.
+      }
+      if (typeof payload?.error === "string" && payload.error.trim()) {
+        throw new Error(payload.error);
+      }
+      if (typeof payload?.message === "string" && payload.message.trim()) {
+        throw new Error(payload.message);
       }
     }
     throw new Error(error.message || "Biometric payment service is unavailable.");
