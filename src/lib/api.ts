@@ -121,6 +121,28 @@ export const prefetchDashboard = async () => {
 
 export const getCachedDashboard = () => cachedDashboard;
 
+/** Return the History-page ledger for admin home, or null for regular users. */
+export const getAdminHomeTransactions = async (): Promise<Txn[] | null> => {
+  const { data: authData, error: authError } = await supabase.auth.getUser();
+  if (authError || !authData.user) throw new Error("Please sign in again.");
+  const { data: isAdmin, error: roleError } = await supabase.rpc("has_role", {
+    _user_id: authData.user.id,
+    _role: "admin",
+  });
+  if (roleError) throw roleError;
+  if (!isAdmin) return null;
+  const adminData = await adminGet<{ transactions?: Txn[] }>();
+  return (Array.isArray(adminData.transactions) ? adminData.transactions : [])
+    .filter((t) =>
+      (t.direction === "credit" || t.direction === "debit") &&
+      !(t.type === "deposit" && t.status !== "completed")
+    )
+    .sort((a, b) =>
+      new Date(b.created_at).getTime() - new Date(a.created_at).getTime() ||
+      a.id.localeCompare(b.id)
+    );
+};
+
 /** Load the same transaction set and ordering used by the BIDEX web history. */
 export const getTransactionHistory = async (): Promise<Txn[]> => {
   const { data: authData, error: authError } = await supabase.auth.getUser();
