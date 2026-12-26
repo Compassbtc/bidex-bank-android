@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import * as LocalAuthentication from "expo-local-authentication";
+import * as SecureStore from "expo-secure-store";
 import { Alert, Pressable, ScrollView, Switch, Text, View } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { supabase } from "@/lib/supabase";
@@ -30,14 +31,27 @@ function FingerprintSetting() {
     let active = true;
 
     async function loadBiometricSetting() {
+      // Restore the last known setting locally first so the switch is ready
+      // immediately when the Security page opens.
       try {
-        // Load the saved setting for the currently signed-in account.
-        // This also restores the ON state after a later sign-in.
+        const cached = await SecureStore.getItemAsync("bidex_biometrics_enabled");
+        if (active && cached !== null) {
+          setEnabled(cached === "true");
+          setReady(true);
+        }
+      } catch {
+        // Fall back to the account setting below.
+      }
+
+      try {
         const { data: authData, error: authError } = await supabase.auth.getUser();
         if (authError) throw authError;
         const userId = authData.user?.id;
         if (!userId) {
-          if (active) setEnabled(false);
+          if (active) {
+            setEnabled(false);
+            setReady(true);
+          }
           return;
         }
 
@@ -47,10 +61,13 @@ function FingerprintSetting() {
           .eq("id", userId)
           .maybeSingle();
         if (error) throw error;
-        if (active) setEnabled(data?.biometrics_enabled === true);
+        const saved = data?.biometrics_enabled === true;
+        if (active) {
+          setEnabled(saved);
+          setReady(true);
+          await SecureStore.setItemAsync("bidex_biometrics_enabled", String(saved));
+        }
       } catch {
-        if (active) setEnabled(false);
-      } finally {
         if (active) setReady(true);
       }
     }
@@ -84,6 +101,7 @@ function FingerprintSetting() {
           throw registrationError;
         }
         setEnabled(true);
+        await SecureStore.setItemAsync("bidex_biometrics_enabled", "true");
       } else {
         await revokeNativePaymentDevice().catch(() => undefined);
         await deleteNativePaymentKey();
@@ -94,6 +112,7 @@ function FingerprintSetting() {
           .update({ biometrics_enabled: false }).eq("id", userData.user.id);
         if (error) throw error;
         setEnabled(false);
+        await SecureStore.setItemAsync("bidex_biometrics_enabled", "false");
       }
     } catch (e) {
       Alert.alert("Enable Biometrics", e instanceof Error ? e.message : String(e));
@@ -110,7 +129,7 @@ function FingerprintSetting() {
           <Text style={s.muted}>Use your biometrics to login and approve payments.</Text>
         </View>
         <View style={{ alignItems: "center", gap: 2 }}>
-          <Text style={{ color: enabled ? "#16A34A" : "#777", fontSize: 12, fontWeight: "600" }}>{ready ? (enabled ? "ON" : "OFF") : "Loading..."}</Text>
+          <Text style={{ color: enabled ? "#16A34A" : "#777", fontSize: 12, fontWeight: "600" }}>{enabled ? "ON" : "OFF"}</Text>
           <Switch value={enabled} onValueChange={toggle} disabled={!ready || busy} accessibilityLabel="Enable Biometrics" />
         </View>
       </View>
