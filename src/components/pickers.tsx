@@ -75,7 +75,7 @@ export function PinField({ value, onChange, label = "Transaction PIN", showToggl
     <View style={{ gap: 6 }}>
       <Text style={s.label}>{label}</Text>
       <View style={{ position: "relative", justifyContent: "center" }}>
-        <TextInput value={value} onChangeText={(t) => onChange(t.replace(/\D/g, "").slice(0, 4))} keyboardType="number-pad" secureTextEntry={!showPin} maxLength={4} placeholder="••••" placeholderTextColor={colors.muted} style={[s.input, { letterSpacing: 8, textAlign: "center", paddingRight: showToggle ? 48 : undefined }]} />
+        <TextInput value={value} onChangeText={(t) => onChange(t.replace(/\D/g, "").slice(0, 4))} keyboardType="number-pad" secureTextEntry={!showPin} autoComplete="off" importantForAutofill="no" textContentType="none" maxLength={4} placeholder="••••" placeholderTextColor={colors.muted} style={[s.input, { letterSpacing: 8, textAlign: "center", paddingRight: showToggle ? 48 : undefined }]} />
         {showToggle ? (
           <Pressable onPress={() => setShowPin((v) => !v)} accessibilityRole="button" accessibilityLabel={showPin ? "Hide transaction PIN" : "Show transaction PIN"} style={{ position: "absolute", right: 10, padding: 8 }}>
             <MaterialCommunityIcons name={showPin ? "eye" : "eye-off"} size={23} color="#4B4B4B" />
