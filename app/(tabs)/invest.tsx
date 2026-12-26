@@ -187,7 +187,7 @@ export default function Invest() {
                   <Text style={{ color: colors.muted, fontSize: 14 }}>Minimum $100 to start a deposit.</Text>
                 )}
               </View>
-              <View style={{ transform: [{ translateY: 24 }] }}>
+              <View style={{ transform: [{ translateY: 28 }] }}>
                 <Button title={busy ? "Processing..." : "Lock " + (validAmount ? usd(value) : "deposit")} onPress={openInvestmentAuthorization} disabled={busy || !validAmount || !biometricReady} />
               </View>
               <ErrorText>{formError}</ErrorText>
