@@ -253,12 +253,14 @@ export default function Deposit() {
           <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ color: "#14532D", fontFamily: "sans-serif", fontSize: 12, fontWeight: "800", letterSpacing: 0.2, textAlign: "center", includeFontPadding: false }}>Share / Copy wallet address</Text>
         </Pressable>
       </Card>
+      <View style={{ transform: [{ translateY: 12 }] }}>
       <Card>
         <Text style={s.label}>How to deposit</Text>
         <Text style={s.muted}>1. Copy or share the Solana wallet address above.</Text>
         <Text style={s.muted}>2. Send $BIDEX and $USDT on the Solana network only.</Text>
         <Text style={s.muted}>3. Your deposit is added to your USD balance after confirmations.</Text>
       </Card>
+      </View>
       <Card>
         <Text style={s.label}>$BIDEX BANK Contract Address</Text>
         <Text selectable style={{ color: colors.text, fontFamily: "monospace", fontSize: 13 }}>{BIDEX_TOKEN_CONTRACT}</Text>
