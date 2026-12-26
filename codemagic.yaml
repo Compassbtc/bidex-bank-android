@@ -189,7 +189,7 @@ workflows:
                   }
           """
           if "CM_KEYSTORE_PATH" not in source:
-          match = re.search(r"signingConfigs\s*\{", source)
+              match = re.search(r"signingConfigs\s*\{", source)
               if not match:
                   raise SystemExit("Could not find signingConfigs in generated build.gradle")
               depth = 1
