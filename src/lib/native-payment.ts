@@ -79,35 +79,67 @@ export async function registerNativePaymentDevice() {
   return result;
 }
 
-async function createAndVerifyNativePayment(
-  authorizationId: string,
-  deviceId: string,
-  reason: string,
-) {
+export type PreparedNativePaymentAuthorization = {
+  authorizationId: string;
+  deviceId: string;
+  challengeId: string;
+  payload: string;
+  reason: string;
+};
+
+export async function prepareNativePaymentAuthorization(
+  purpose: "bank_transfer" | "internal_transfer" | "investment" | "deposit_request" | "betting_purchase" | "marketplace_purchase",
+  details: Record<string, unknown>,
+): Promise<PreparedNativePaymentAuthorization> {
+  const { data, error } = await supabase.rpc("create_payment_authorization", {
+    _purpose: purpose,
+    _details: details,
+  });
+  if (error) throw error;
+  if (typeof data !== "string") throw new Error("Could not create payment authorization.");
+
+  const amount = Number(details.amount ?? details.expected_usd ?? 0);
+  const amountText = Number.isFinite(amount) && amount > 0 ? ` · ${amount.toFixed(2)}` : "";
+  const recipient = typeof details.email === "string" ? ` to ${details.email}` : typeof details.meta === "object" && details.meta && "account_name" in details.meta ? ` to ${String((details.meta as Record<string, unknown>).account_name)}` : "";
+  const reason = `${purpose.replace(/_/g, " ")}${amountText}${recipient}`;
+  const deviceId = await getNativePayment().getDeviceId();
   const challenge = await edge<{ challengeId: string; payload: string }>({
     action: "create-payment-challenge",
     deviceId,
-    authorizationId,
+    authorizationId: data,
   });
+  return { authorizationId: data, deviceId, challengeId: challenge.challengeId, payload: challenge.payload, reason };
+}
+
+export async function completeNativePaymentAuthorization(prepared: PreparedNativePaymentAuthorization): Promise<string> {
   let signature: string;
   try {
-    signature = await getNativePayment().signPayload(challenge.payload, reason);
+    // The challenge has already been fetched before the user taps the biometric
+    // button, so Android can display its system prompt without waiting on HTTP.
+    signature = await getNativePayment().signPayload(prepared.payload, prepared.reason);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    if (/E_USE_PIN|Use PIN instead/i.test(message)) {
-      throw new Error("USE_PIN_INSTEAD");
-    }
+    if (/E_USE_PIN|Use PIN instead/i.test(message)) throw new Error("USE_PIN_INSTEAD");
     throw error;
   }
   const result = await edge<{ success: boolean; authorizationId: string }>({
     action: "verify-payment",
-    deviceId,
-    challengeId: challenge.challengeId,
+    deviceId: prepared.deviceId,
+    challengeId: prepared.challengeId,
     signature,
   });
-  if (!result.success || result.authorizationId !== authorizationId) {
+  if (!result.success || result.authorizationId !== prepared.authorizationId) {
     throw new Error("The server did not verify this payment signature.");
   }
+  return prepared.authorizationId;
+}
+
+async function createAndVerifyNativePayment(authorizationId: string, deviceId: string, reason: string) {
+  const challenge = await edge<{ challengeId: string; payload: string }>({
+    action: "create-payment-challenge", deviceId, authorizationId,
+  });
+  const prepared = { authorizationId, deviceId, challengeId: challenge.challengeId, payload: challenge.payload, reason };
+  await completeNativePaymentAuthorization(prepared);
 }
 
 export async function authorizeNativePayment(authorizationId: string, reason = "Approve this BIDEX payment") {
@@ -146,18 +178,9 @@ export async function createNativePaymentAuthorization(
   purpose: "bank_transfer" | "internal_transfer" | "investment" | "deposit_request" | "betting_purchase" | "marketplace_purchase",
   details: Record<string, unknown>,
 ) {
-  const { data, error } = await supabase.rpc("create_payment_authorization", {
-    _purpose: purpose,
-    _details: details,
-  });
-  if (error) throw error;
-  if (typeof data !== "string") throw new Error("Could not create payment authorization.");
-  const amount = Number(details.amount ?? details.expected_usd ?? 0);
-  const amountText = Number.isFinite(amount) && amount > 0 ? ` · ${amount.toFixed(2)}` : "";
-  const recipient = typeof details.email === "string" ? ` to ${details.email}` : typeof details.meta === "object" && details.meta && "account_name" in details.meta ? ` to ${String((details.meta as Record<string, unknown>).account_name)}` : "";
-  const reason = `${purpose.replace(/_/g, " ")}${amountText}${recipient}`;
-  await authorizeNativePayment(data, reason);
-  return data;
+  const prepared = await prepareNativePaymentAuthorization(purpose, details);
+  await completeNativePaymentAuthorization(prepared);
+  return prepared.authorizationId;
 }
 
 export async function isNativePaymentEnabled(): Promise<boolean> {
