@@ -25,7 +25,7 @@ export default function Admin() {
   const { data, error, loading, reload } = useAsync(() => adminGet<Data>());
   // Keep the native admin dashboard current like the web dashboard, even while it stays open.
   useEffect(() => {
-    const timer = setInterval(() => { void reload(false); }, 30_000);
+    const timer = setInterval(() => { void reload(false); }, 3_000);
     return () => clearInterval(timer);
   }, [reload]);
   const [tab, setTab] = useState("users");
@@ -34,7 +34,22 @@ export default function Admin() {
   if (!data) return <View style={s.screen}><ErrorText>{error ?? "Not authorised."}</ErrorText></View>;
   return (
     <ScrollView contentContainerStyle={s.screen} keyboardShouldPersistTaps="handled" refreshControl={<RefreshControl refreshing={loading} onRefresh={reload} />}>
-      <Chips value={tab} onChange={setTab} options={[{ value: "users", label: `Users (${data.users.length})` }, { value: "tx", label: "Txs" }, { value: "rates", label: "Rates" }, { value: "settings", label: "Settings" }]} />
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+        {[
+          { value: "users", label: `Users (${data.users.length})` },
+          { value: "tx", label: "Txs" },
+          { value: "rates", label: "Rates" },
+          { value: "settings", label: "Settings" },
+        ].map((item) => {
+          const active = tab === item.value;
+          return (
+            <Pressable key={item.value} onPress={() => setTab(item.value)} accessibilityRole="tab" accessibilityState={{ selected: active }}
+              style={{ paddingVertical: 9, paddingHorizontal: 15, borderRadius: 999, backgroundColor: active ? colors.primary : colors.accent }}>
+              <Text style={{ color: active ? "#fff" : colors.primary, fontWeight: "700" }}>{item.label}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
       {tab === "users" && <Users users={data.users} reload={reload} />}
       {tab === "tx" && (
         <>
