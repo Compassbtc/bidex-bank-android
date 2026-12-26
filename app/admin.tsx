@@ -48,7 +48,7 @@ export default function Admin() {
     removedServices: Array.isArray(data.removedServices) ? data.removedServices.filter(Boolean) : [],
   };
   const tabButtons = (
-    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+    <View style={{ flexDirection: "row", gap: 4, padding: 4, borderRadius: 18, backgroundColor: "#F1F1F1" }}>
       {[
         { value: "users", label: `Users (${safeData.users.length})` },
         { value: "tx", label: "Txs" },
@@ -58,8 +58,8 @@ export default function Admin() {
         const active = tab === item.value;
         return (
           <Pressable key={item.value} onPress={() => setTab(item.value)} accessibilityRole="tab" accessibilityState={{ selected: active }}
-            style={{ paddingVertical: 9, paddingHorizontal: 15, borderRadius: 999, backgroundColor: active ? colors.primary : colors.accent }}>
-            <Text style={{ color: active ? "#fff" : colors.primary, fontWeight: "700" }}>{item.label}</Text>
+            style={{ flex: 1, minWidth: 0, alignItems: "center", justifyContent: "center", paddingVertical: 9, paddingHorizontal: 3, borderRadius: 14, backgroundColor: active ? colors.primary : "transparent" }}>
+            <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: active ? "#fff" : "#555", fontWeight: active ? "600" : "500", fontSize: 14 }}>{item.label}</Text>
           </Pressable>
         );
       })}
@@ -70,7 +70,17 @@ export default function Admin() {
     return (
       <View style={[s.screen, { flex: 1 }]}>
         {tabButtons}
-        <Chips value={txTab} onChange={setTxTab} options={[{ value: "transactions", label: "Transactions" }, { value: "investments", label: "Fixed deposits" }]} />
+        <View style={{ height: 44, flexDirection: "row", gap: 4, padding: 4, borderRadius: 16, backgroundColor: "#F1F1F1" }}>
+          {[{ value: "transactions", label: "Transactions" }, { value: "investments", label: "Fixed deposits" }].map((item) => {
+            const active = txTab === item.value;
+            return (
+              <Pressable key={item.value} onPress={() => setTxTab(item.value)} accessibilityRole="tab" accessibilityState={{ selected: active }}
+                style={{ flex: 1, alignItems: "center", justifyContent: "center", borderRadius: 13, backgroundColor: active ? "#fff" : "transparent", elevation: active ? 1 : 0 }}>
+                <Text style={{ color: active ? "#111" : "#555", fontSize: 14, fontWeight: active ? "600" : "500" }}>{item.label}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
         {txTab === "transactions"
           ? <Transactions txs={safeData.transactions} users={safeData.users} reload={reload} loading={loading} />
           : <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled"><Investments invs={safeData.investments} users={safeData.users} reload={reload} /></ScrollView>}
@@ -236,18 +246,18 @@ function Transactions({ txs, users, reload, loading }: { txs: Tx[]; users: User[
         }
         ListEmptyComponent={<Empty>No transactions found.</Empty>}
         renderItem={({ item: t }) => (
-          <Card>
-            <View style={s.row}>
+          <Card style={{ backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: colors.border, borderRadius: 20, padding: 16, gap: 8 }}>
+            <View style={[s.row, { alignItems: "flex-start", gap: 12 }]}>
               <View style={{ flex: 1, minWidth: 0 }}>
-                <Text style={s.label} numberOfLines={1}>{t.description || t.type}</Text>
-                <Text style={[s.muted, { fontSize: 11 }]} numberOfLines={1}>{userNames.get(t.user_id) ?? t.user_id.slice(0, 8)}</Text>
-                <Text style={[s.muted, { fontSize: 11 }]}>{adminShortDate(t.created_at)} · {t.status}</Text>
+                <Text style={[s.label, { fontSize: 14, fontWeight: "600" }]} numberOfLines={1}>{t.description || t.type}</Text>
+                <Text style={[s.muted, { fontSize: 12, fontFamily: "monospace" }]} numberOfLines={1}>{userNames.get(t.user_id) ?? t.user_id.slice(0, 8)}</Text>
+                <Text style={[s.muted, { fontSize: 11, fontFamily: "monospace", marginTop: 2 }]}>{adminShortDate(t.created_at)} · {t.status}</Text>
               </View>
-              <Text style={{ fontWeight: "700", color: t.direction === "credit" ? colors.primary : colors.text }}>{t.direction === "credit" ? "+" : "−"}{usd(t.amount)}</Text>
+              <Text style={{ fontWeight: "700", fontSize: 14, fontFamily: "monospace", color: t.direction === "credit" ? colors.primary : colors.text }}>{t.direction === "credit" ? "+" : "−"}{usd(t.amount)}</Text>
             </View>
-            <View style={[s.row, { marginTop: 10, gap: 8 }]}>
-              <View style={{ flex: 1 }}>
-                <Select label="Status" value={t.status} onChange={(v) => setStatus(t, v)} options={STATUSES.map((v) => ({ value: v, label: v.charAt(0).toUpperCase() + v.slice(1) }))} />
+            <View style={[s.row, { marginTop: 10, gap: 12, justifyContent: "flex-start" }]}>
+              <View style={{ width: 150 }}>
+                <Select label="Status" compact value={t.status} onChange={(v) => setStatus(t, v)} options={STATUSES.map((v) => ({ value: v, label: v.charAt(0).toUpperCase() + v.slice(1) }))} />
               </View>
               <Pressable disabled={busy} onPress={() => setPendingDelete(t)} hitSlop={8} style={{ paddingHorizontal: 10, paddingVertical: 8, justifyContent: "center" }}><Text style={{ color: colors.danger, fontSize: 13, fontWeight: "600" }}>Delete</Text></Pressable>
             </View>
