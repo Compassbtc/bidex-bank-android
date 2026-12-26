@@ -29,7 +29,7 @@ async function request<T>(path: string, init: RequestInit = {}, auth = true): Pr
   const res = await fetch(`${BASE}${path}`, { ...init, headers: { ...headers, ...(init.headers as object) } });
   let body: any = null;
   try { body = await res.json(); } catch { /* empty body */ }
-  if (!res.ok || body?.success === false) throw new Error(body?.error && typeof body.error === "string" && !body.message ? body.error : body?.message ?? "Something went wrong. Please try again.");
+  if (!res.ok || body?.success === false) {\n    const message = body?.error && typeof body.error === "string" && !body.message ? body.error : body?.message ?? "Something went wrong. Please try again.";\n    throw Object.assign(new Error(message), { status: res.status });\n  }
   return body as T;
 }
 
