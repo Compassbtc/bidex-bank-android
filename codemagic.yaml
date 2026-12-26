@@ -235,6 +235,8 @@ workflows:
 
     environment:
       node: 22
+      groups:
+        - bidex-expo
 
     scripts:
       - name: Require Expo access token
