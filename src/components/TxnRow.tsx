@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Alert, Modal, Pressable, ScrollView, Text, View } from "react-native";
+import { Alert, Modal, PanResponder, Pressable, ScrollView, Text, View } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Print from "expo-print";
@@ -19,6 +19,24 @@ export function TxnRow({ t }: { t: Txn }) {
   const receiptContentRef = useRef<any>(null);
   const receiptExportContentRef = useRef<any>(null);
   const receiptScrollRef = useRef<any>(null);
+  const receiptPanResponder = useRef(PanResponder.create({
+    onMoveShouldSetPanResponderCapture: (_event, gesture) =>
+      receiptScrollOffset.current <= 2 &&
+      gesture.dy > 8 &&
+      gesture.dy > Math.abs(gesture.dx) * 1.2,
+    onPanResponderRelease: (_event, gesture) => {
+      if (
+        receiptScrollOffset.current <= 2 &&
+        gesture.dy > 70 &&
+        gesture.dy > Math.abs(gesture.dx) * 1.2
+      ) {
+        receiptScrollOffset.current = 0;
+        setOpen(false);
+      }
+    },
+    onPanResponderTerminate: () => {},
+    onPanResponderTerminationRequest: () => false,
+  })).current;
   const credit = t.direction === "credit";
   const amount = `${credit ? "+" : "−"}${usd(t.amount)}`;
   const date = new Date(t.created_at).toLocaleString();
@@ -115,7 +133,7 @@ export function TxnRow({ t }: { t: Txn }) {
 
       <Modal visible={open} animationType="slide" transparent onRequestClose={() => setOpen(false)}>
         <View style={{ flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(0,0,0,0.45)" }}>
-          <View style={{ maxHeight: "88%", backgroundColor: "#FFFFFF", borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingHorizontal: 20, paddingTop: 18, paddingBottom: Math.max(insets.bottom, 16) + 36 }}>
+          <View {...receiptPanResponder.panHandlers} style={{ maxHeight: "88%", backgroundColor: "#FFFFFF", borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingHorizontal: 20, paddingTop: 18, paddingBottom: Math.max(insets.bottom, 16) + 36 }}>
             <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 16, paddingTop: 4 }}>
               <View style={{ flex: 1, minHeight: 32, justifyContent: "center" }}>
                 <Text style={{ color: "#111111", fontSize: 19, fontWeight: "800" }}>Transaction receipt</Text>
@@ -146,21 +164,6 @@ export function TxnRow({ t }: { t: Txn }) {
             <ScrollView
               ref={receiptScrollRef}
               onScroll={(event) => { receiptScrollOffset.current = event.nativeEvent.contentOffset.y; }}
-              onTouchStart={(event) => {
-                const { pageX, pageY } = event.nativeEvent;
-                receiptTouchStart.current = { x: pageX, y: pageY, scrollY: receiptScrollOffset.current };
-              }}
-              onTouchEnd={(event) => {
-                const start = receiptTouchStart.current;
-                receiptTouchStart.current = null;
-                if (!start || start.scrollY > 2 || receiptScrollOffset.current > 2) return;
-                const dx = event.nativeEvent.pageX - start.x;
-                const dy = event.nativeEvent.pageY - start.y;
-                if (dy > 70 && dy > Math.abs(dx) * 1.25) {
-                  receiptScrollOffset.current = 0;
-                  setOpen(false);
-                }
-              }}
               scrollEventThrottle={16}
               showsVerticalScrollIndicator={false}
               contentContainerStyle={{ paddingBottom: 4 }}
