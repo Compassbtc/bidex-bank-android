@@ -69,8 +69,8 @@ export function Select({ label, options, value, onChange, placeholder = "Chooseâ
 }
 
 /** Four-digit transaction PIN, matching the server's PIN rules. */
-export function PinField({ value, onChange, label = "Transaction PIN", showToggle = false }: { value: string; onChange: (v: string) => void; label?: string; showToggle?: boolean }) {
-  const [showPin, setShowPin] = useState(false);
+export function PinField({ value, onChange, label = "Transaction PIN", showToggle = false, initiallyVisible = false }: { value: string; onChange: (v: string) => void; label?: string; showToggle?: boolean; initiallyVisible?: boolean }) {
+  const [showPin, setShowPin] = useState(initiallyVisible);
   return (
     <View style={{ gap: 6 }}>
       <Text style={s.label}>{label}</Text>
