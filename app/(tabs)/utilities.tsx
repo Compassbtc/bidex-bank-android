@@ -13,6 +13,10 @@ type PType = { id: number; name: string };
 type Operator = { id: string; name: string };
 type Variation = { code: string; name: string; ngn: number; usd: number; baseUsd: number; markupUsd: number; markupPercent: number; fixed: boolean };
 
+function currentVariationsHasCode(items: Variation[] | undefined, code: string) {
+  return Boolean(items?.some((item) => item.code === code));
+}
+
 // Same rounding as the web app (src/lib/vtpass-pricing.ts) so the server accepts expectedUsd.
 function vtPrice(baseUsd: number, markupPercent: number) {
   const base = Math.round(baseUsd * 100) / 100;
@@ -87,13 +91,23 @@ export default function Utilities() {
   const prefix = countries.data?.find((c) => c.code === country)?.prefix;
 
   async function buy() {
-    if (type === null || !selected) return;
+    const purchaseType = activeTab === "airtime" ? airtimeTypeId : type;
+    const purchaseOperator = activeTab === "airtime" ? airtimeSelectedOp : op;
+    const currentVariations = activeVars.data?.items ?? [];
+    const currentVariation = currentVariations.find((item) => item.code === variation);
+    if (
+      purchaseType === null || !purchaseOperator || !selected ||
+      activeVars.loading || !currentVariation
+    ) {
+      setError("Please wait for the current provider's valid amounts to load, then choose an amount again.");
+      return;
+    }
     setBusy(true); setError(null);
     try {
       const requestId = uuid();
       const purchase = {
-        requestId, country, productType: type, productName: typeName.slice(0, 60), operator: op, operatorName: opName.slice(0, 80),
-        variation, phone: phone.trim(), ...(flexible ? { amountUsd: baseUsd } : {}), expectedUsd: price,
+        requestId, country, productType: purchaseType, productName: typeName.slice(0, 60), operator: purchaseOperator, operatorName: opName.slice(0, 80),
+        variation: currentVariation.code, phone: phone.trim(), ...(flexible ? { amountUsd: baseUsd } : {}), expectedUsd: price,
       };
       let r: { ok: boolean; error?: string; pins?: string; authorizationId?: string };
       if (biometricEnabled && !usePin) {
@@ -148,7 +162,7 @@ export default function Utilities() {
       {(types.loading || activeOps.loading) && <Text style={s.muted}>Loading services…</Text>}
       <ErrorText>{types.error ?? activeOps.error ?? activeVars.error}</ErrorText>
       <Select label="Network / provider" loading={activeOps.loading} value={op} onChange={(v) => { setOp(v); setVariation(""); }} modalTopOffset={16} listTopOffset={48} options={(activeOps.data ?? []).map((o) => ({ value: o.id, label: o.name }))} />
-      <Select label="Plan" loading={activeVars.loading} value={variation} onChange={setVariation} modalTopOffset={activeTab === "airtime" ? 16 : 0} listTopOffset={activeTab === "airtime" ? 16 : 0}
+      <Select label="Plan" loading={activeVars.loading} value={variation} onChange={(value) => { setVariation(value); setError(null); }} modalTopOffset={activeTab === "airtime" ? 16 : 0} listTopOffset={activeTab === "airtime" ? 16 : 0}
         options={plans.map((p) => ({ value: p.code, label: p.name, hint: p.fixed ? usd(p.usd) : undefined }))} />
       {flexible && <Field label={isNg ? "Amount (NGN)" : "Amount (USD)"} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" />}
       <Field label={`Phone number${prefix ? ` (+${prefix})` : ""}`} value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
@@ -157,7 +171,7 @@ export default function Utilities() {
       )}
       <ErrorText>{error}</ErrorText>
       <View style={{ transform: [{ translateY: 16 }] }}>
-        <Button title="Buy now" onPress={() => { setError(null); setAuthorizationOpen(true); }} disabled={!biometricReady || !selected || !(price > 0) || phone.trim().length < 6} />
+        <Button title="Buy now" onPress={() => { setError(null); setAuthorizationOpen(true); }} disabled={!biometricReady || activeVars.loading || !selected || !currentVariationsHasCode(activeVars.data?.items, variation) || !(price > 0) || phone.trim().length < 6} />
       </View>
       <PaymentAuthorizationModal visible={authorizationOpen} biometricEnabled={biometricEnabled} usePin={usePin} busy={busy} pin={pin} onPinChange={setPin} onBiometric={buy} onConfirmPin={buy} onUsePin={() => setUsePin(true)} onBackToBiometrics={() => { setUsePin(false); setPin(""); setError(null); }} onClose={() => { setAuthorizationOpen(false); setUsePin(false); setPin(""); setError(null); }} error={error} title="Authorize purchase" />
       </View>
