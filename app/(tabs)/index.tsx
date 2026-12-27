@@ -48,11 +48,11 @@ export default function Home() {
   }, []);
 
   useFocusEffect(useCallback(() => {
-    // Refresh the ledger whenever Home becomes active so newly recorded
-    // transactions appear even if they were created on another screen.
-    reload();
-    reloadTransactions();
-    hasFocused.current = true;
+    // Initial data loads on mount; refresh again whenever returning to Home.
+    if (hasFocused.current) {
+      reload();
+      reloadTransactions();
+    } else hasFocused.current = true;
   }, [reload, reloadTransactions]));
 
   useEffect(() => {
