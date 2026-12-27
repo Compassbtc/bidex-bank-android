@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Modal, Pressable, Text, View } from "react-native";
+import { ActivityIndicator, Modal, Pressable, Text, View } from "react-native";
 import { Button, ErrorText, s } from "@/components/ui";
 import { PinField } from "@/components/pickers";
 import { colors } from "@/lib/theme";
@@ -39,7 +39,13 @@ export default function PaymentAuthorizationModal({
           {method === "choice" ? (
             <>
               <Text style={[s.muted, { textAlign: "center" }]}>Choose how you want to authorize this transaction.</Text>
-              {biometricEnabled && <Button title="Authorize with Biometrics" onPress={onBiometric} loading={busy || biometricPreparing} disabled={busy || biometricPreparing} />}
+              {biometricPreparing && (
+                <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingVertical: 2 }}>
+                  <ActivityIndicator size="small" color={colors.primary} />
+                  <Text style={[s.muted, { fontSize: 13 }]}>Preparing biometric authorization…</Text>
+                </View>
+              )}
+              {biometricEnabled && <Button title="Authorize with Biometrics" onPress={onBiometric} disabled={busy || biometricPreparing} />}
               {!biometricEnabled && <Text style={[s.muted, { textAlign: "center" }]}>Biometrics are unavailable. You can use your Transaction PIN.</Text>}
               <Button title="Authorize with Transaction PIN" variant="outline" onPress={() => { onUsePin(); setMethod("pin"); }} disabled={busy} />
             </>
