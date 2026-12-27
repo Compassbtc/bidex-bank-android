@@ -86,7 +86,11 @@ export default function Home() {
   }, [reloadTransactions]);
 
   const p = data?.profile;
-  const recentTransactions = historyTransactions ?? cachedHistoryTransactions ?? data?.transactions ?? [];
+  const recentTransactions =
+    historyTransactions?.length ? historyTransactions :
+    cachedHistoryTransactions?.length ? cachedHistoryTransactions :
+    data?.transactions?.length ? data.transactions :
+    historyTransactions ?? cachedHistoryTransactions ?? [];
   const locked = (data?.investments ?? [])
     .filter((i) => i.status === "active")
     .reduce((total, i) => total + Number(i.amount), 0);
