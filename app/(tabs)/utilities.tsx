@@ -86,7 +86,7 @@ export default function Utilities() {
   const input = Math.max(0, Number(amount) || 0);
   const baseUsd = flexible ? (isNg ? (input > 0 && ngnRate > 0 ? Math.round((input / ngnRate) * 100) / 100 : 0) : input) : selected?.baseUsd ?? 0;
   const price = selected ? vtPrice(baseUsd, selected.markupPercent) : 0;
-  const typeName = types.data?.find((t) => t.id === type)?.name ?? "Top up";
+  const typeName = types.data?.find((t) => t.id === (activeTab === "airtime" ? airtimeTypeId : type))?.name ?? "Top up";
   const opName = activeOps.data?.find((o) => o.id === op)?.name ?? "";
   const prefix = countries.data?.find((c) => c.code === country)?.prefix;
 
