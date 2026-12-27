@@ -50,7 +50,7 @@ export default function SignIn() {
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView contentContainerStyle={s.screen} keyboardShouldPersistTaps="handled">
           <AuthHeader />
-          <View style={{ transform: [{ translateY: -12 }] }}>
+          <View style={{ transform: [{ translateY: -24 }] }}>
           <Field label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" />
           <View style={{ position: "relative", justifyContent: "center" }}>
             <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry={!showPassword} autoComplete="password" />
