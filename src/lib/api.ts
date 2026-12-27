@@ -143,6 +143,30 @@ export const getAdminHomeTransactions = async (): Promise<Txn[] | null> => {
     );
 };
 
+let cachedTransactionHistory: Txn[] | null = null;
+let cachedTransactionHistoryUserId: string | null = null;
+const transactionHistoryCacheKey = (userId: string) => `bidex.transaction-history.cache.${userId}`;
+
+/** Return the last saved ledger snapshot for instant screen rendering. */
+export const getCachedTransactionHistory = async (): Promise<Txn[] | null> => {
+  const { data } = await supabase.auth.getSession();
+  const userId = data.session?.user.id;
+  if (!userId) return null;
+  if (cachedTransactionHistoryUserId === userId && cachedTransactionHistory) return cachedTransactionHistory;
+  try {
+    const saved = await SecureStore.getItemAsync(transactionHistoryCacheKey(userId));
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (Array.isArray(parsed)) {
+        cachedTransactionHistory = parsed as Txn[];
+        cachedTransactionHistoryUserId = userId;
+        return cachedTransactionHistory;
+      }
+    }
+  } catch { /* Fetch a fresh ledger when no valid snapshot is available. */ }
+  return null;
+};
+
 /** Load the same transaction set and ordering used by the BIDEX web history. */
 export const getTransactionHistory = async (): Promise<Txn[]> => {
   const { data: authData, error: authError } = await supabase.auth.getUser();
@@ -181,7 +205,7 @@ export const getTransactionHistory = async (): Promise<Txn[]> => {
 
   // Match the web History page: newest first, stable ascending ID tie-break,
   // only credit/debit ledger entries, and completed deposits only.
-  return rows
+  const history = rows
     .filter((t) =>
       (t.direction === "credit" || t.direction === "debit") &&
       !(t.type === "deposit" && t.status !== "completed")
@@ -190,6 +214,11 @@ export const getTransactionHistory = async (): Promise<Txn[]> => {
       new Date(b.created_at).getTime() - new Date(a.created_at).getTime() ||
       a.id.localeCompare(b.id)
     );
+
+  cachedTransactionHistory = history;
+  cachedTransactionHistoryUserId = authData.user.id;
+  void SecureStore.setItemAsync(transactionHistoryCacheKey(authData.user.id), JSON.stringify(history)).catch(() => {});
+  return history;
 };
 
 
