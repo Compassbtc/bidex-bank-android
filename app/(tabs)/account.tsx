@@ -149,9 +149,11 @@ export default function Account() {
               <View style={{ flex: 1, minHeight: 46, justifyContent: "center", borderWidth: 1, borderColor: colors.border, borderRadius: 9, paddingHorizontal: 12 }}>
                 <Text selectable style={{ color: colors.text, fontFamily: "monospace", fontSize: 16 }}>{p?.referral_code || "—"}</Text>
               </View>
-              <Button title="Share" variant="outline" style={{ paddingVertical: 12 }} onPress={() => {
+              <Pressable accessibilityRole="button" onPress={() => {
                 if (p?.referral_code) void Share.share({ message: p.referral_code });
-              }} />
+              }} style={({ pressed }) => ({ backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 12, paddingVertical: 12, paddingHorizontal: 16, alignItems: "center", opacity: pressed ? 0.85 : 1 })}>
+                <Text style={{ color: colors.primary, fontSize: 16, fontWeight: "600" }}>Share</Text>
+              </Pressable>
             </View>
             <Text style={s.muted}>♧  {referralCount} friends joined with your code</Text>
           </Card>
