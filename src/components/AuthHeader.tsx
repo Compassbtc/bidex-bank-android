@@ -10,7 +10,7 @@ export function AuthHeader() {
   return (
     <View style={{ width: "100%", alignItems: "center", gap: 14, marginBottom: 8 }}>
       <View style={{ alignItems: "center", justifyContent: "center", paddingVertical: 8 }}>
-        <Image source={require("../../assets/login-logo.webp")} style={{ width: 220, height: 220, transform: [{ translateY: -4 }] }} resizeMode="contain" accessibilityLabel="BIDEX Bank logo" />
+        <Image source={require("../../assets/login-logo.webp")} style={{ width: 220, height: 220, transform: [{ translateY: -8 }] }} resizeMode="contain" accessibilityLabel="BIDEX Bank logo" />
       </View>
 
       <View style={{ width: "100%", flexDirection: "row", marginTop: 4, padding: 3, borderRadius: 10, backgroundColor: "#F1F5F2", borderWidth: 1, borderColor: "#E2E8F0", transform: [{ translateY: -20 }] }}>
