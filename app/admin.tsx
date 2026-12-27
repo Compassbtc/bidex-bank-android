@@ -147,8 +147,12 @@ function Users({ users, reload }: { users: User[]; reload: () => void }) {
 
 function UserSheet({ user, close, reload }: { user: User; close: () => void; reload: () => void }) {
   const [amount, setAmount] = useState("");
+  const [adjustmentType, setAdjustmentType] = useState<"fund" | "defund">("fund");
   const [note, setNote] = useState("");
   const [pin, setPin] = useState("");
+  const parsedAmount = Number(amount);
+  const validAmount = amount.trim().length > 0 && Number.isFinite(parsedAmount) && parsedAmount > 0;
+  const signedAmount = adjustmentType === "fund" ? parsedAmount : -parsedAmount;
   const done = () => { reload(); close(); };
   return (
     <Modal visible animationType="slide" onRequestClose={close}>
@@ -157,10 +161,21 @@ function UserSheet({ user, close, reload }: { user: User; close: () => void; rel
           <View style={s.row}><Text style={s.h2}>{user.full_name || user.email}</Text><Pressable onPress={close} hitSlop={12}><Text style={{ color: colors.primary, fontWeight: "600" }}>Close</Text></Pressable></View>
           <Text style={s.muted}>{user.email} · {usd(user.balance)} · joined {new Date(user.created_at).toLocaleDateString()}</Text>
           <Card>
-            <Text style={s.label}>Adjust balance (use − to debit)</Text>
-            <Field label="Amount (USD)" value={amount} onChangeText={setAmount} keyboardType="numbers-and-punctuation" />
+            <Text style={s.label}>Balance adjustment</Text>
+            <View style={{ flexDirection: "row", gap: 8 }}>
+              {([{ value: "fund", label: "Fund" }, { value: "defund", label: "Defund" }] as const).map((item) => {
+                const active = adjustmentType === item.value;
+                return (
+                  <Pressable key={item.value} onPress={() => setAdjustmentType(item.value)} accessibilityRole="button" accessibilityState={{ selected: active }}
+                    style={{ flex: 1, alignItems: "center", justifyContent: "center", paddingVertical: 12, borderRadius: 10, borderWidth: 1, borderColor: active ? colors.primary : colors.border, backgroundColor: active ? colors.primary : colors.card }}>
+                    <Text style={{ color: active ? "#fff" : colors.text, fontWeight: "600" }}>{item.label}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+            <Field label="Amount (USD)" value={amount} onChangeText={setAmount} keyboardType="decimal-pad" />
             <Field label="Note (optional)" value={note} onChangeText={setNote} maxLength={240} />
-            <Button title="Apply adjustment" disabled={!Number(amount)} onPress={() => confirm("Adjust balance?", `${Number(amount) > 0 ? "Credit" : "Debit"} ${usd(Math.abs(Number(amount)))}`, () => run(() => adminAction("adjust_balance", { user_id: user.id, amount: Number(amount), note: note.trim() }), done, "Balance updated"))} />
+            <Button title={adjustmentType === "fund" ? "Apply fund" : "Apply defund"} disabled={!validAmount} onPress={() => confirm(`${adjustmentType === "fund" ? "Fund" : "Defund"} user balance?`, `${adjustmentType === "fund" ? "Credit" : "Debit"} ${usd(parsedAmount)}`, () => run(() => adminAction("adjust_balance", { user_id: user.id, amount: signedAmount, note: note.trim() }), done, adjustmentType === "fund" ? "Balance funded" : "Balance deducted"))} />
           </Card>
           <Card>
             <View style={s.row}><Text style={s.label}>Account frozen</Text>
