@@ -48,7 +48,8 @@ export default function Utilities() {
   const airtimeTypeId = types.data?.find((t) => /airtime|top.?up|recharge/i.test(t.name))?.id ?? null;
   const airtimeOps = useAsync(async () => (airtimeTypeId === null ? [] : nativeAction<Operator[]>("utility.operators", { country, productType: airtimeTypeId })), [country, airtimeTypeId]);
   const airtimeDefaultOp = airtimeOps.data?.find((o) => /mtn/i.test(o.name))?.id ?? airtimeOps.data?.[0]?.id ?? "";
-  const airtimeVars = useAsync(async () => (airtimeTypeId === null || !airtimeDefaultOp ? null : nativeAction<{ rate: number; items: Variation[] }>("utility.variations", { operator: airtimeDefaultOp, productType: airtimeTypeId, country })), [country, airtimeTypeId, airtimeDefaultOp]);
+  const airtimeSelectedOp = op || airtimeDefaultOp;
+  const airtimeVars = useAsync(async () => (airtimeTypeId === null || !airtimeSelectedOp ? null : nativeAction<{ rate: number; items: Variation[] }>("utility.variations", { operator: airtimeSelectedOp, productType: airtimeTypeId, country })), [country, airtimeTypeId, airtimeSelectedOp]);
 
   const availableTypes = (types.data ?? []).filter((t) => !/mobile\s*pin|voucher/i.test(t.name));
   useEffect(() => {
@@ -77,12 +78,12 @@ export default function Utilities() {
   const selected = plans.find((v) => v.code === variation);
   const flexible = Boolean(selected && !selected.fixed);
   const isNg = country === "NG";
-  const ngnRate = vars.data?.rate ?? 0;
+  const ngnRate = activeVars.data?.rate ?? 0;
   const input = Math.max(0, Number(amount) || 0);
   const baseUsd = flexible ? (isNg ? (input > 0 && ngnRate > 0 ? Math.round((input / ngnRate) * 100) / 100 : 0) : input) : selected?.baseUsd ?? 0;
   const price = selected ? vtPrice(baseUsd, selected.markupPercent) : 0;
   const typeName = types.data?.find((t) => t.id === type)?.name ?? "Top up";
-  const opName = ops.data?.find((o) => o.id === op)?.name ?? "";
+  const opName = activeOps.data?.find((o) => o.id === op)?.name ?? "";
   const prefix = countries.data?.find((c) => c.code === country)?.prefix;
 
   async function buy() {
