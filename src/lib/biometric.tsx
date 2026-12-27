@@ -59,27 +59,25 @@ export async function enableBiometricLogin(email: string, password: string) {
   // protected native key. That signature is the single biometric prompt for
   // enabling login and payment authentication; do not ask again here.
   const { data } = await supabase.auth.getSession();
-  if (!data.session) throw new Error("Please sign in first.");
+  const userId = data.session?.user?.id;
+  if (!userId) throw new Error("Please sign in first.");
+
+  // Register the biometric-protected key before updating the profile. This
+  // brings the Android biometric prompt forward instead of making the user
+  // wait for an additional profile read and write first.
+  await registerNativePaymentDevice();
   try {
-    const { data: userData, error: userError } = await supabase.auth.getUser();
-    if (userError || !userData.user) throw new Error("Please sign in again.");
     const { error: profileError } = await supabase.from("profiles")
-      .update({ biometrics_enabled: true }).eq("id", userData.user.id);
+      .update({ biometrics_enabled: true }).eq("id", userId);
     if (profileError) throw profileError;
-    try {
-      await registerNativePaymentDevice();
-      await setLockEnabled(true, false);
-    } catch (registrationError) {
-      await supabase.from("profiles").update({ biometrics_enabled: false }).eq("id", userData.user.id);
-      await revokeNativePaymentDevice().catch(() => undefined);
-      await deleteNativePaymentKey().catch(() => undefined);
-      throw registrationError;
-    }
-    const userId = userData.user.id;
+    await setLockEnabled(true, false);
     await SecureStore.setItemAsync(accountStorageKey("credentials", userId), JSON.stringify({ email: email.trim(), password }));
     await SecureStore.setItemAsync(LOGIN_ACCOUNT_KEY, userId);
-  } catch (error) {
-    throw error;
+  } catch (setupError) {
+    await supabase.from("profiles").update({ biometrics_enabled: false }).eq("id", userId).catch(() => undefined);
+    await revokeNativePaymentDevice().catch(() => undefined);
+    await deleteNativePaymentKey().catch(() => undefined);
+    throw setupError;
   }
 }
 
