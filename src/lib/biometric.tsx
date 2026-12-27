@@ -65,8 +65,8 @@ export async function enableBiometricLogin(email: string, password: string) {
   // Register the biometric-protected key before updating the profile. This
   // brings the Android biometric prompt forward instead of making the user
   // wait for an additional profile read and write first.
-  await registerNativePaymentDevice();
   try {
+    await registerNativePaymentDevice();
     const { error: profileError } = await supabase.from("profiles")
       .update({ biometrics_enabled: true }).eq("id", userId);
     if (profileError) throw profileError;
