@@ -22,6 +22,15 @@
       }
     },
     "plugins": [
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/bidex-app-icon.png",
+          "imageWidth": 160,
+          "resizeMode": "contain",
+          "backgroundColor": "#015307"
+        }
+      ],
       "expo-router",
       "expo-secure-store",
       "expo-status-bar",
