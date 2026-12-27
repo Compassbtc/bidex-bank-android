@@ -12,6 +12,35 @@ import FootballLivescore from "@/components/FootballLivescore";
 type Biller = { biller_id: string; biller_name: string; min_amount?: number; max_amount?: number };
 type Item = { item_id: string; item_name: string };
 type Quote = { usd: number; accountName: string; validationRef: string | null; billerName: string };
+function friendlyBettingError(value: unknown): string | null {
+  if (!value) return null;
+  const raw = value instanceof Error ? value.message : String(value);
+  try {
+    const parsed = JSON.parse(raw);
+    const issues = Array.isArray(parsed) ? parsed : Array.isArray(parsed?.issues) ? parsed.issues : [];
+    const amountIssue = issues.find((issue: any) =>
+      issue?.path?.includes("amountNgn") || issue?.path?.includes("amount_ngn") || issue?.path?.includes("amount")
+    );
+    if (amountIssue?.code === "too_big") {
+      return "That amount is too high. Please enter a smaller amount (maximum ₦2,147,483,647).";
+    }
+    if (amountIssue?.code === "too_small") {
+      return "Please enter an amount that meets the minimum required.";
+    }
+    if (issues.length) return "Please check the betting account and amount, then try again.";
+  } catch {}
+  if (/too_big|maximum.*2147483647|amountNgn/i.test(raw)) {
+    return "That amount is too high. Please enter a smaller amount (maximum ₦2,147,483,647).";
+  }
+  if (/too_small|minimum/i.test(raw) && /amount/i.test(raw)) {
+    return "The amount is below the minimum. Please enter a higher amount.";
+  }
+  if (/^\\s*[\\[{]/.test(raw)) {
+    return "Please check the betting account and amount, then try again.";
+  }
+  return raw;
+}
+
 
 // Fund betting wallets (betting.* actions). Amounts are in naira, charged in USD.
 export default function Betting() {
@@ -50,7 +79,7 @@ export default function Betting() {
   async function getQuote() {
     setBusy(true); setError(null);
     try { setQuote(await nativeAction<Quote>("betting.quote", { provider, billerId, itemId, account: account.trim(), amountNgn: ngn })); }
-    catch (e) { setError(e instanceof Error ? e.message : String(e)); }
+    catch (e) { setError(friendlyBettingError(e)); }
     setBusy(false);
   }
 
@@ -118,7 +147,7 @@ export default function Betting() {
       {tab === "fund" ? (
         <>
           <View style={{ transform: [{ translateY: -16 }] }}>
-          <ErrorText>{billers.data?.error ?? billers.error}</ErrorText>
+          <ErrorText>{friendlyBettingError(billers.data?.error ?? billers.error)}</ErrorText>
           <View style={{ gap: 32 }}>
           <Select label="Betting platform" loading={billers.loading} value={billerId} onChange={(v) => { setBillerId(v); setItemId(""); }} options={(billers.data?.billers ?? []).map((b) => ({ value: b.biller_id, label: b.biller_name }))} />
           {(items.data?.length ?? 0) > 1 && <Select label="Product" loading={items.loading} value={itemId} onChange={setItemId} options={(items.data ?? []).map((i) => ({ value: i.item_id, label: i.item_name }))} />}
@@ -130,7 +159,7 @@ export default function Betting() {
                 <View style={s.row}><Text style={s.muted}>Account name</Text><Text style={s.label}>{quote.accountName}</Text></View>
                 <View style={s.row}><Text style={s.muted}>You pay</Text><Text style={s.h2}>{usd(quote.usd)}</Text></View>
               </Card>
-              <ErrorText>{error}</ErrorText>
+              <ErrorText>{friendlyBettingError(error)}</ErrorText>
               <Button title="Pay" onPress={openPaymentAuthorization} loading={busy} disabled={busy || !biometricReady} />
               <PaymentAuthorizationModal visible={authorizationOpen} biometricEnabled={biometricEnabled} usePin={usePin} busy={busy} pin={pin} onPinChange={setPin} onBiometric={pay} onConfirmPin={pay} onUsePin={() => setUsePin(true)} onBackToBiometrics={() => { setUsePin(false); setPin(""); setError(null); }} onClose={() => { setAuthorizationOpen(false); setPreparedPayment(null); setUsePin(false); setPin(""); setError(null); }} error={error} title="Authorize betting payment" />
             </>
