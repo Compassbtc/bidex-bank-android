@@ -51,8 +51,9 @@ export default function SignIn() {
         <ScrollView contentContainerStyle={s.screen} keyboardShouldPersistTaps="handled">
           <AuthHeader />
           <View style={{ transform: [{ translateY: -12 }] }}>
-          <Field label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" />
-          <View style={{ position: "relative", justifyContent: "center" }}>
+            <Field label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" />
+          </View>
+          <View style={{ position: "relative", justifyContent: "center", transform: [{ translateY: -12 }] }}>
             <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry={!showPassword} autoComplete="password" />
             <Pressable onPress={() => setShowPassword((v) => !v)} accessibilityRole="button" accessibilityLabel={showPassword ? "Hide password" : "Show password"} style={{ position: "absolute", right: 60, top: 35, padding: 8 }}>
               <MaterialCommunityIcons name={showPassword ? "eye" : "eye-off"} size={23} color="#4B4B4B" />
@@ -61,14 +62,13 @@ export default function SignIn() {
               <MaterialCommunityIcons name="fingerprint" size={32} color="#000000" style={{ transform: [{ rotate: "90deg" }] }} />
             </Pressable>
           </View>
-          <ErrorText>{error}</ErrorText>
-          <View style={{ marginTop: 12, gap: 12, transform: [{ translateY: 4 }] }}>
+          <View style={{ transform: [{ translateY: -12 }] }}><ErrorText>{error}</ErrorText></View>
+          <View style={{ marginTop: 12, gap: 12, transform: [{ translateY: -8 }] }}>
             <View style={{ transform: [{ translateY: 16 }] }}>
               <Button title="Sign in" onPress={submit} loading={busy} disabled={!email || !password} />
             </View>
             <View style={{ height: 41, marginTop: 8 }} />
             <Link href="/(auth)/forgot-password" style={{ color: colors.primary, textAlign: "center", padding: 8 }}>FORGET PIN OR PASSWORD</Link>
-          </View>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
