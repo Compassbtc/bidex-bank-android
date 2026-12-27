@@ -89,6 +89,7 @@ function MediaStore() {
   const [biometricReady, setBiometricReady] = useState(false);
   const [usePin, setUsePin] = useState(false);
   const [authorizationOpen, setAuthorizationOpen] = useState(false);
+  const [biometricPreparing, setBiometricPreparing] = useState(false);
   const [preparedAuthorization, setPreparedAuthorization] = useState<PreparedNativePaymentAuthorization | null>(null);
   const [openOrders, setOpenOrders] = useState<Record<string, boolean>>({});
   const logs = catalogue.data?.logs ?? [];
@@ -105,16 +106,18 @@ function MediaStore() {
 
   async function openPurchaseAuthorization() {
     if (!selected) return;
-    setBusy(true); setError(null); setUsePin(false);
+    setError(null); setUsePin(false); setPreparedAuthorization(null);
+    setAuthorizationOpen(true);
+    setBiometricPreparing(biometricEnabled);
+    if (!biometricEnabled) return;
     try {
       const prepared = await prepareNativePaymentAuthorization("marketplace_purchase", {
         kind: "social", order_kind: "log", service_id: selected.id, service_name: selected.name,
         platform: selected.platform, target: "", quantity: 1, charged_usd: selected.priceUsd, base_ngn: selected.priceNgn,
       });
       setPreparedAuthorization(prepared);
-      setAuthorizationOpen(true);
     } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
-    finally { setBusy(false); }
+    finally { setBiometricPreparing(false); }
   }
 
   async function buy() {
@@ -173,7 +176,7 @@ function MediaStore() {
         <View style={s.row}><Text style={s.muted}>Price USD</Text><Text style={s.h2}>{selected ? usd(selected.priceUsd) : "—"}</Text></View>
         <ErrorText>{catalogue.error ?? catalogue.data?.catalogueError ?? error}</ErrorText>
         <Button title={selected ? `Confirm Purchase · ${usd(selected.priceUsd)}` : "Confirm Purchase"} onPress={openPurchaseAuthorization} loading={busy} disabled={busy || !selected || selected.stock <= 0 || !biometricReady} />
-        <PaymentAuthorizationModal visible={authorizationOpen} biometricEnabled={biometricEnabled} usePin={usePin} busy={busy} pin={pin} onPinChange={setPin} onBiometric={buy} onConfirmPin={buy} onUsePin={() => setUsePin(true)} onBackToBiometrics={() => { setUsePin(false); setPin(""); setError(null); }} onClose={() => { setAuthorizationOpen(false); setPreparedAuthorization(null); setUsePin(false); setPin(""); setError(null); }} error={error} title="Authorize purchase" />
+        <PaymentAuthorizationModal visible={authorizationOpen} biometricEnabled={biometricEnabled} biometricPreparing={biometricPreparing} usePin={usePin} busy={busy} pin={pin} onPinChange={setPin} onBiometric={buy} onConfirmPin={buy} onUsePin={() => setUsePin(true)} onBackToBiometrics={() => { setUsePin(false); setPin(""); setError(null); }} onClose={() => { setAuthorizationOpen(false); setPreparedAuthorization(null); setUsePin(false); setPin(""); setError(null); }} error={error} title="Authorize purchase" />
       </Card>
       <View style={{ transform: [{ translateY: 8 }] }}>
       <Card>
@@ -259,13 +262,15 @@ function VirtualNumbers() {
 
   async function openNumberAuthorization() {
     if (!service || price.data == null) return;
-    setBusy(true); setError(null); setUsePin(false);
+    setError(null); setUsePin(false); setPreparedAuthorization(null);
+    setAuthorizationOpen(true);
+    setBiometricPreparing(biometricEnabled);
+    if (!biometricEnabled) return;
     try {
       const prepared = await prepareNativePaymentAuthorization("marketplace_purchase", { kind: "sms", service_name: service, amount: price.data });
       setPreparedAuthorization(prepared);
-      setAuthorizationOpen(true);
     } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
-    finally { setBusy(false); }
+    finally { setBiometricPreparing(false); }
   }
 
   async function buy() {
@@ -323,7 +328,7 @@ function VirtualNumbers() {
         <View style={s.row}><Text style={s.muted}>Price</Text><Text style={s.h2}>{price.loading ? "…" : price.data != null ? usd(price.data) : "—"}</Text></View>
         <ErrorText>{services.error ?? price.error ?? error}</ErrorText>
         <Button title="Buy Number" onPress={openNumberAuthorization} loading={busy} disabled={busy || !biometricReady || !service || price.data == null} />
-        <PaymentAuthorizationModal visible={authorizationOpen} biometricEnabled={biometricEnabled} usePin={usePin} busy={busy} pin={pin} onPinChange={setPin} onBiometric={buy} onConfirmPin={buy} onUsePin={() => setUsePin(true)} onBackToBiometrics={() => { setUsePin(false); setPin(""); setError(null); }} onClose={() => { setAuthorizationOpen(false); setPreparedAuthorization(null); setUsePin(false); setPin(""); setError(null); }} error={error} title="Authorize number purchase" />
+        <PaymentAuthorizationModal visible={authorizationOpen} biometricEnabled={biometricEnabled} biometricPreparing={biometricPreparing} usePin={usePin} busy={busy} pin={pin} onPinChange={setPin} onBiometric={buy} onConfirmPin={buy} onUsePin={() => setUsePin(true)} onBackToBiometrics={() => { setUsePin(false); setPin(""); setError(null); }} onClose={() => { setAuthorizationOpen(false); setPreparedAuthorization(null); setUsePin(false); setPin(""); setError(null); }} error={error} title="Authorize number purchase" />
         <View style={{ paddingTop: 8, gap: 4 }}>
           <Text style={s.label}>Receive SMS & OTP from 1,900+ services</Text>
           <Text style={s.muted}>Use a BIDEX verification number instead of sharing your personal phone number.</Text>
