@@ -91,10 +91,16 @@ export async function prepareNativePaymentAuthorization(
   purpose: "bank_transfer" | "internal_transfer" | "investment" | "deposit_request" | "betting_purchase" | "marketplace_purchase",
   details: Record<string, unknown>,
 ): Promise<PreparedNativePaymentAuthorization> {
-  const { data, error } = await supabase.rpc("create_payment_authorization", {
-    _purpose: purpose,
-    _details: details,
-  });
+  // These operations are independent: overlap the database authorization
+  // request with native device-ID retrieval to reduce preparation latency.
+  const [authorizationResult, deviceId] = await Promise.all([
+    supabase.rpc("create_payment_authorization", {
+      _purpose: purpose,
+      _details: details,
+    }),
+    getNativePayment().getDeviceId(),
+  ]);
+  const { data, error } = authorizationResult;
   if (error) throw error;
   if (typeof data !== "string") throw new Error("Could not create payment authorization.");
 
@@ -102,7 +108,6 @@ export async function prepareNativePaymentAuthorization(
   const amountText = Number.isFinite(amount) && amount > 0 ? ` · ${amount.toFixed(2)}` : "";
   const recipient = typeof details.email === "string" ? ` to ${details.email}` : typeof details.meta === "object" && details.meta && "account_name" in details.meta ? ` to ${String((details.meta as Record<string, unknown>).account_name)}` : "";
   const reason = `${purpose.replace(/_/g, " ")}${amountText}${recipient}`;
-  const deviceId = await getNativePayment().getDeviceId();
   const challenge = await edge<{ challengeId: string; payload: string }>({
     action: "create-payment-challenge",
     deviceId,
