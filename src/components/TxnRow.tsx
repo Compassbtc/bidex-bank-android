@@ -15,7 +15,6 @@ export function TxnRow({ t }: { t: Txn }) {
   const [busy, setBusy] = useState(false);
   const [shareOptions, setShareOptions] = useState(false);
   const receiptScrollOffset = useRef(0);
-  const receiptTouchStart = useRef<{ x: number; y: number; scrollY: number } | null>(null);
   const receiptContentRef = useRef<any>(null);
   const receiptExportContentRef = useRef<any>(null);
   const receiptScrollRef = useRef<any>(null);
