@@ -9,6 +9,7 @@ type Props = {
   biometricEnabled: boolean;
   usePin: boolean;
   busy: boolean;
+  biometricPreparing?: boolean;
   pin: string;
   onPinChange: (value: string) => void;
   onBiometric: () => void | Promise<void>;
@@ -21,7 +22,7 @@ type Props = {
 };
 
 export default function PaymentAuthorizationModal({
-  visible, biometricEnabled, usePin, busy, pin, onPinChange,
+  visible, biometricEnabled, usePin, busy, biometricPreparing = false, pin, onPinChange,
   onBiometric, onConfirmPin, onUsePin, onBackToBiometrics, onClose, error, title = "Authorize transaction",
 }: Props) {
   const [method, setMethod] = useState<"choice" | "pin">("choice");
@@ -38,7 +39,7 @@ export default function PaymentAuthorizationModal({
           {method === "choice" ? (
             <>
               <Text style={[s.muted, { textAlign: "center" }]}>Choose how you want to authorize this transaction.</Text>
-              {biometricEnabled && <Button title="Authorize with Biometrics" onPress={onBiometric} loading={busy} disabled={busy} />}
+              {biometricEnabled && <Button title="Authorize with Biometrics" onPress={onBiometric} loading={busy || biometricPreparing} disabled={busy || biometricPreparing} />}
               {!biometricEnabled && <Text style={[s.muted, { textAlign: "center" }]}>Biometrics are unavailable. You can use your Transaction PIN.</Text>}
               <Button title="Authorize with Transaction PIN" variant="outline" onPress={() => { onUsePin(); setMethod("pin"); }} disabled={busy} />
             </>
