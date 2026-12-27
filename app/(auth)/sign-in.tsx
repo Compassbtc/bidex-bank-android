@@ -63,7 +63,7 @@ export default function SignIn() {
             </Pressable>
           </View>
           <View style={{ transform: [{ translateY: -12 }] }}><ErrorText>{error}</ErrorText></View>
-          <View style={{ marginTop: 12, gap: 12, transform: [{ translateY: -8 }] }}>
+          <View style={{ marginTop: 12, gap: 12, transform: [{ translateY: -16 }] }}>
             <View style={{ transform: [{ translateY: 16 }] }}>
               <Button title="Sign in" onPress={submit} loading={busy} disabled={!email || !password} />
             </View>
