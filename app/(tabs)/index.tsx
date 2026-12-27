@@ -4,7 +4,7 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
 import { router, useFocusEffect } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { getCachedDashboard, getDashboard, getTransactionHistory } from "@/lib/api";
+import { getCachedDashboard, getCachedTransactionHistory, getDashboard, getTransactionHistory, type Txn } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
 import { useAsync } from "@/lib/useAsync";
 import { s } from "@/components/ui";
@@ -26,9 +26,18 @@ const displayUsd = (value: number | string | null | undefined) =>
 export default function Home() {
   const { data, loading, reload } = useAsync(getDashboard, [], getCachedDashboard());
   const { data: historyTransactions, reload: reloadTransactions } = useAsync(getTransactionHistory);
+  const [cachedHistoryTransactions, setCachedHistoryTransactions] = useState<Txn[] | null>(null);
   const [hidden, setHidden] = useState(false);
   const [cachedBalances, setCachedBalances] = useState<{ balance: number; locked: number } | null>(null);
   const hasFocused = useRef(false);
+
+  useEffect(() => {
+    let active = true;
+    void getCachedTransactionHistory().then((saved) => {
+      if (active && saved) setCachedHistoryTransactions(saved);
+    }).catch(() => {});
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -77,7 +86,7 @@ export default function Home() {
   }, [reloadTransactions]);
 
   const p = data?.profile;
-  const recentTransactions = historyTransactions ?? [];
+  const recentTransactions = historyTransactions ?? cachedHistoryTransactions ?? data?.transactions ?? [];
   const locked = (data?.investments ?? [])
     .filter((i) => i.status === "active")
     .reduce((total, i) => total + Number(i.amount), 0);
