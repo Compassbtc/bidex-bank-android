@@ -4,7 +4,7 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
 import { router, useFocusEffect } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { getAdminHomeTransactions, getCachedDashboard, getDashboard } from "@/lib/api";
+import { getCachedDashboard, getDashboard, getTransactionHistory } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
 import { useAsync } from "@/lib/useAsync";
 import { s } from "@/components/ui";
@@ -25,7 +25,7 @@ const displayUsd = (value: number | string | null | undefined) =>
 
 export default function Home() {
   const { data, loading, reload } = useAsync(getDashboard, [], getCachedDashboard());
-  const { data: adminHistoryTransactions } = useAsync(getAdminHomeTransactions);
+  const { data: historyTransactions, reload: reloadTransactions } = useAsync(getTransactionHistory);
   const [hidden, setHidden] = useState(false);
   const [cachedBalances, setCachedBalances] = useState<{ balance: number; locked: number } | null>(null);
   const hasFocused = useRef(false);
@@ -50,12 +50,14 @@ export default function Home() {
   useFocusEffect(useCallback(() => {
     // useAsync already loads the dashboard on mount. Skip a duplicate request
     // on the first focus, then refresh when returning to Home later.
-    if (hasFocused.current) reload();
-    else hasFocused.current = true;
-  }, [reload]));
+    if (hasFocused.current) {
+      reload();
+      reloadTransactions();
+    } else hasFocused.current = true;
+  }, [reload, reloadTransactions]));
 
   const p = data?.profile;
-  const recentTransactions = adminHistoryTransactions ?? data?.transactions ?? [];
+  const recentTransactions = historyTransactions ?? [];
   const successfulTransactions = recentTransactions.filter((transaction) => {
     const status = String(transaction.status ?? "").trim().toLowerCase();
     return status === "success" || status === "successful" || status === "completed";
@@ -77,7 +79,7 @@ export default function Home() {
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={["top"]}>
       <ScrollView
         contentContainerStyle={{ paddingBottom: 28 }}
-        refreshControl={<RefreshControl refreshing={loading} onRefresh={reload} />}
+        refreshControl={<RefreshControl refreshing={loading} onRefresh={() => { reload(); reloadTransactions(); }} />}
       >
         <View style={{ paddingHorizontal: 20, paddingTop: 14, paddingBottom: 8, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
           <Text style={{ color: colors.primary, fontSize: 24, fontWeight: "900", letterSpacing: -1.2 }}>BIDEX APP</Text>
