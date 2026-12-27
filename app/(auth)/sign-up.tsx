@@ -63,7 +63,6 @@ export default function SignUp() {
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
       <ScrollView contentContainerStyle={s.screen} keyboardShouldPersistTaps="handled">
         <AuthHeader />
-        <View style={{ width: "100%", transform: [{ translateY: -12 }] }}>
         {step === "details" ? (
           <>
             <Field label="Full name" value={fullName} onChangeText={setFullName} autoComplete="name" />
@@ -89,7 +88,6 @@ export default function SignUp() {
             <Button title="Resend code" variant="outline" onPress={sendCode} disabled={busy} />
           </>
         )}
-        </View>
       </ScrollView>
     </SafeAreaView>
   );
