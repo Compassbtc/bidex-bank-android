@@ -227,6 +227,7 @@ function VirtualNumbers() {
   const [biometricReady, setBiometricReady] = useState(false);
   const [usePin, setUsePin] = useState(false);
   const [authorizationOpen, setAuthorizationOpen] = useState(false);
+  const [biometricPreparing, setBiometricPreparing] = useState(false);
   const [preparedAuthorization, setPreparedAuthorization] = useState<PreparedNativePaymentAuthorization | null>(null);
   const [code, setCode] = useState<{ code: string | null; sms?: string | null } | null>(null);
   const price = useAsync(async () => service ? assertOk(await nativeAction<{ price: number | null; error: string | null }>("marketplace.sms.price", { serviceName: service })).price : null, [service]);
