@@ -256,7 +256,7 @@ function ChangeEmail() {
 
 function ChangePassword() {
   const [pw, setPw] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
+  const [showPassword, setShowPassword] = useState(true);
   const [busy, setBusy] = useState(false);
   const biometricEnabled = useSecurityBiometrics();
   const [authorizationOpen, setAuthorizationOpen] = useState(false);
