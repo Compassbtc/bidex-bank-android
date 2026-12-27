@@ -74,7 +74,7 @@ export default function SignUp() {
                 <MaterialCommunityIcons name={showPassword ? "eye" : "eye-off"} size={23} color="#4B4B4B" />
               </Pressable>
             </View>
-            <PinField label="Choose a 4-digit transaction PIN" value={pin} onChange={setPin} showToggle />
+            <PinField label="Choose a 4-digit transaction PIN" value={pin} onChange={setPin} showToggle initiallyVisible />
             <ErrorText>{error}</ErrorText>
             <View style={{ marginTop: 4, transform: [{ translateY: 16 }] }}>
               <Button title="Send verification code" onPress={sendCode} loading={busy} disabled={!fullName || !email || !password || pin.length !== 4} />
