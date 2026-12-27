@@ -148,7 +148,7 @@ export default function Deposit() {
     const timer = setInterval(() => { void sync(); }, 5000);
     return () => { active = false; clearInterval(timer); };
   }, [walletAddress]);
-  const rate = Number(selected?.deposit_rate) > 0 ? Number(selected?.deposit_rate) : 1;
+  const rate = Number(selected?.deposit_rate) > 0 ? Number(selected.deposit_rate) : 1;
   const n = Number(value);
   const valid = Number.isFinite(n) && n > 0;
   const quote = useMemo(() => {
@@ -192,7 +192,7 @@ export default function Deposit() {
 
   if (loading) return <Loading />;
   if (checkoutUrl && checkoutTxRef) return (
-    <View style={{ flex: 1, backgroundColor: colors.background }}>
+    <View style={{ flex:  1, backgroundColor: colors.background }}>
         <WebView
         source={{ uri: checkoutUrl }}
         style={{ flex: 1 }}
@@ -253,7 +253,7 @@ export default function Deposit() {
           <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ color: "#14532D", fontFamily: "sans-serif", fontSize: 12, fontWeight: "800", letterSpacing: 0.2, textAlign: "center", includeFontPadding: false }}>Share / Copy wallet address</Text>
         </Pressable>
       </Card>
-      <View style={{ transform: [{ translateY: 24 }] }}>
+      <View style={{ transform: [{ translateY: 16 }] }}>
       <Card>
         <Text style={s.label}>How to deposit</Text>
         <Text style={s.muted}>1. Copy or share the Solana wallet address above.</Text>
