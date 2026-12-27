@@ -56,8 +56,8 @@ export default function SignIn() {
             <Pressable onPress={() => setShowPassword((v) => !v)} accessibilityRole="button" accessibilityLabel={showPassword ? "Hide password" : "Show password"} style={{ position: "absolute", right: 56, top: 35, padding: 8 }}>
               <MaterialCommunityIcons name={showPassword ? "eye" : "eye-off"} size={23} color="#4B4B4B" />
             </Pressable>
-            <Pressable onPress={async () => { setBusy(true); setError(null); try { if (!fingerprintEnabled) throw new Error("Enable biometrics for this email by signing in with your password first."); await biometricLogin(); } catch (e) { setError(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); } }} disabled={busy || !fingerprintEnabled} accessibilityRole="button" accessibilityLabel="Sign in with fingerprint" style={{ position: "absolute", right: 10, top: 35, padding: 7 }}>
-              <MaterialCommunityIcons name="fingerprint" size={28} color="#000000" style={{ transform: [{ rotate: "90deg" }] }} />
+            <Pressable onPress={async () => { setBusy(true); setError(null); try { if (!fingerprintEnabled) throw new Error("Enable biometrics for this email by signing in with your password first."); await biometricLogin(); } catch (e) { setError(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); } }} disabled={busy || !fingerprintEnabled} accessibilityRole="button" accessibilityLabel="Sign in with fingerprint" style={{ position: "absolute", right: 6, top: 31, padding: 7 }}>
+              <MaterialCommunityIcons name="fingerprint" size={36} color="#000000" style={{ transform: [{ rotate: "90deg" }] }} />
             </Pressable>
           </View>
           <ErrorText>{error}</ErrorText>
