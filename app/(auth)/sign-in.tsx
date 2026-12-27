@@ -53,7 +53,7 @@ export default function SignIn() {
           <View style={{ transform: [{ translateY: -24 }] }}>
             <Field label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" />
           </View>
-          <View style={{ position: "relative", justifyContent: "center", transform: [{ translateY: -24 }] }}>
+          <View style={{ position: "relative", justifyContent: "center", transform: [{ translateY: -20 }] }}>
             <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry={!showPassword} autoComplete="password" />
             <Pressable onPress={() => setShowPassword((v) => !v)} accessibilityRole="button" accessibilityLabel={showPassword ? "Hide password" : "Show password"} style={{ position: "absolute", right: 60, top: 35, padding: 8 }}>
               <MaterialCommunityIcons name={showPassword ? "eye" : "eye-off"} size={23} color="#4B4B4B" />
