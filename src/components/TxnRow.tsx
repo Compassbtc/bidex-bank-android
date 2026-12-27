@@ -120,8 +120,15 @@ export function TxnRow({ t }: { t: Txn }) {
               <View style={{ flex: 1, minHeight: 32, justifyContent: "center" }}>
                 <Text style={{ color: "#111111", fontSize: 19, fontWeight: "800" }}>Transaction receipt</Text>
               </View>
-              <Pressable onPress={() => setOpen(false)} hitSlop={10} accessibilityLabel="Close receipt">
-                <MaterialCommunityIcons name="close" size={24} color="#111111" />
+              <Pressable
+                onPress={() => setOpen(false)}
+                accessibilityRole="button"
+                accessibilityLabel="Close receipt"
+                hitSlop={8}
+                style={{ minHeight: 38, paddingHorizontal: 16, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, borderRadius: 10, borderWidth: 1, borderColor: colors.border, backgroundColor: "#FFFFFF" }}
+              >
+                <Text style={{ color: colors.primary, fontSize: 19, lineHeight: 22, fontWeight: "800" }}>×</Text>
+                <Text style={{ color: colors.primary, fontSize: 13, fontWeight: "700" }}>Close</Text>
               </Pressable>
             </View>
             <View ref={receiptExportContentRef} collapsable={false} pointerEvents="none" style={{ position: "absolute", left: -10000, top: 0, width: "100%", backgroundColor: "#FFFFFF", paddingHorizontal: 20, paddingTop: 4, paddingBottom: 40, borderRadius: 0, overflow: "hidden" }}>
