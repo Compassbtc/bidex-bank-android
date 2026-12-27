@@ -50,7 +50,6 @@ export default function SignIn() {
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView contentContainerStyle={s.screen} keyboardShouldPersistTaps="handled">
           <AuthHeader />
-          <View style={{ transform: [{ translateY: -8 }] }}>
           <Field label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" />
           <View style={{ position: "relative", justifyContent: "center" }}>
             <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry={!showPassword} autoComplete="password" />
@@ -68,7 +67,6 @@ export default function SignIn() {
             </View>
             <View style={{ height: 41, marginTop: 8 }} />
             <Link href="/(auth)/forgot-password" style={{ color: colors.primary, textAlign: "center", padding: 8 }}>FORGET PIN OR PASSWORD</Link>
-          </View>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
