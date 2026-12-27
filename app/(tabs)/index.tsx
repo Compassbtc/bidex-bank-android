@@ -48,20 +48,36 @@ export default function Home() {
   }, []);
 
   useFocusEffect(useCallback(() => {
-    // useAsync already loads the dashboard on mount. Skip a duplicate request
-    // on the first focus, then refresh when returning to Home later.
-    if (hasFocused.current) {
-      reload();
-      reloadTransactions();
-    } else hasFocused.current = true;
+    // Refresh the ledger whenever Home becomes active so newly recorded
+    // transactions appear even if they were created on another screen.
+    reload();
+    reloadTransactions();
+    hasFocused.current = true;
   }, [reload, reloadTransactions]));
+
+  useEffect(() => {
+    let active = true;
+    let channel: ReturnType<typeof supabase.channel> | null = null;
+    void supabase.auth.getUser().then(({ data: { user } }) => {
+      if (!active || !user) return;
+      channel = supabase
+        .channel(`home-transactions-${user.id}`)
+        .on("postgres_changes", {
+          event: "*",
+          schema: "public",
+          table: "transactions",
+          filter: `user_id=eq.${user.id}`,
+        }, () => { void reloadTransactions(false); })
+        .subscribe();
+    });
+    return () => {
+      active = false;
+      if (channel) void supabase.removeChannel(channel);
+    };
+  }, [reloadTransactions]);
 
   const p = data?.profile;
   const recentTransactions = historyTransactions ?? [];
-  const successfulTransactions = recentTransactions.filter((transaction) => {
-    const status = String(transaction.status ?? "").trim().toLowerCase();
-    return status === "success" || status === "successful" || status === "completed";
-  });
   const locked = (data?.investments ?? [])
     .filter((i) => i.status === "active")
     .reduce((total, i) => total + Number(i.amount), 0);
@@ -176,13 +192,13 @@ export default function Home() {
             </Pressable>
           </View>
           <View style={{ borderTopWidth: 1, borderTopColor: colors.border }}>
-            {successfulTransactions.length === 0 ? (
+            {recentTransactions.length === 0 ? (
               <Text style={{ color: colors.muted, marginTop: 18, borderWidth: 1, borderColor: colors.border, borderRadius: 12, backgroundColor: colors.surface, padding: 16, fontSize: 14 }}>
                 No transactions yet. Fund your USD balance to get started.
               </Text>
             ) : (
               <View style={{ transform: [{ translateY: 2 }] }}>
-                {successfulTransactions.slice(0, 2).map((transaction) => <TxnRow key={transaction.id} t={transaction} />)}
+                {recentTransactions.slice(0, 2).map((transaction) => <TxnRow key={transaction.id} t={transaction} />)}
               </View>
             )}
           </View>
