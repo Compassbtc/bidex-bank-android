@@ -68,7 +68,7 @@ export default function SignIn() {
               <Button title="Sign in" onPress={submit} loading={busy} disabled={!email || !password} />
             </View>
             <View style={{ height: 41, marginTop: 8 }} />
-            <Link href="/(auth)/forgot-password" style={{ color: colors.primary, textAlign: "center", padding: 8 }}>FORGET PIN OR PASSWORD</Link>
+            <View style={{ transform: [{ translateY: 8 }] }}><Link href="/(auth)/forgot-password" style={{ color: colors.primary, textAlign: "center", padding: 8 }}>FORGET PIN OR PASSWORD</Link></View>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
