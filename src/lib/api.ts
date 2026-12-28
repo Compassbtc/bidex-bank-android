@@ -245,6 +245,7 @@ export type DepositSetup = {
 export const getDepositSetup = () => request<DepositSetup>("/api/native/v1/deposit");
 export const depositAction = <T = any>(action: string, data: Record<string, unknown>) => request<T>("/api/native/v1/deposit", { method: "POST", body: JSON.stringify({ action, ...data }) });
 export const signupAction = (body: Record<string, unknown>) => request<{ ok: true; message?: string; userId?: string }>("/api/native/v1/signup", { method: "POST", body: JSON.stringify(body) }, false);
+export const emailChangeAction = (body: Record<string, unknown>) => request<{ ok: true; email?: string; message?: string }>("/api/native/v1/email-change", { method: "POST", body: JSON.stringify(body) });
 export const recoveryAction = (email: string) => request<{ success: true }>("/api/native/v1/recovery", { method: "POST", body: JSON.stringify({ email }) }, false);
 export const adminGet = async <T = any>(): Promise<T> => {
   // The admin API performs the server-side admin-role check and returns the
