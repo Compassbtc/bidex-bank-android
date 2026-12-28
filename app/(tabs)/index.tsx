@@ -109,7 +109,7 @@ export default function Home() {
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={["top"]}>
       <ScrollView
         contentContainerStyle={{ paddingBottom: 28 }}
-        refreshControl={<RefreshControl refreshing={loading} onRefresh={() => { reload(); reloadTransactions(); }} />}
+        refreshControl={<RefreshControl refreshing={loading && !!data} onRefresh={() => { reload(); reloadTransactions(); }} />}
       >
         <View style={{ paddingHorizontal: 20, paddingTop: 14, paddingBottom: 8, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
           <Text style={{ color: colors.primary, fontSize: 24, fontWeight: "900", letterSpacing: -1.2 }}>BIDEX APP</Text>
