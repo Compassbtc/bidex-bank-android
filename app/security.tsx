@@ -254,7 +254,7 @@ function ChangeEmail() {
     setBusy(true);
     try {
       const next = email.trim().toLowerCase();
-      const result = await emailChangeAction({ action: "send", email: next });
+      await emailChangeAction({ action: "send", email: next });
       setAuthorizationOpen(false);
       Alert.alert("Confirmation email sent", "Open the confirmation link sent to your new email address to complete the change.");
     } catch (e) {
@@ -263,13 +263,6 @@ function ChangeEmail() {
     } finally { setBusy(false); }
   }
 
-
-  function requestAnotherEmail() {
-    setAuthorizationError(null);
-    setAuthorizationPin("");
-    setUsePin(false);
-    setAuthorizationOpen(true);
-  }
 
   async function withBiometrics() {
     setAuthorizationBusy(true); setAuthorizationError(null);
