@@ -255,7 +255,10 @@ function ChangeEmail() {
       if (taken) throw new Error("That email is already in use.");
       const { data: userData, error: userError } = await supabase.auth.getUser();
       if (userError || !userData.user) throw new Error("Please sign in again.");
-      const { error: authError } = await supabase.auth.updateUser({ email: next });
+      const { error: authError } = await supabase.auth.updateUser(
+        { email: next },
+        { emailRedirectTo: "bidex://auth/email-confirmation" },
+      );
       if (authError) throw authError;
       // Do not change profiles.email here: Supabase must first verify the
       // new address. The confirmed address is synchronized on the next
