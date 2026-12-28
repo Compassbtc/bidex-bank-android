@@ -119,7 +119,7 @@ export default function EmailConfirmation() {
             {busy ? "Please wait" : success ? "Email confirmed" : "Email confirmation"}
           </Text>
           <Text style={[s.muted, { textAlign: "center", lineHeight: 23 }]}>{message}</Text>
-          {!busy && <Button title="Return to BIDEX" onPress={() => router.replace("/security")} />}
+          {!busy && <Button title="Return to BIDEX" onPress={() => router.replace("/(tabs)/security")} />}
         </View>
       </ScrollView>
     </SafeAreaView>
