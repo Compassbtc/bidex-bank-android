@@ -130,7 +130,7 @@ export default function Utilities() {
       const requestId = uuid();
       const purchase = {
         requestId, country, productType: purchaseType, productName: typeName.slice(0, 60), operator: purchaseOperator, operatorName: opName.slice(0, 80),
-        variation: currentVariation.code, phone: phone.trim(), ...(flexible ? (isNg ? { amountNgn: input } : { amountUsd: baseUsd }) : {}), expectedUsd: price,
+        variation: currentVariation.code, phone: phone.trim(), ...(flexible ? (isNg ? { amountNgn: input, amountUsd: baseUsd } : { amountUsd: baseUsd }) : {}), expectedUsd: price,
       };
       let r: { ok: boolean; error?: string; pins?: string; authorizationId?: string };
       if (biometricEnabled && !usePin) {
