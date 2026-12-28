@@ -4,7 +4,7 @@ import { useFocusEffect } from "expo-router";
 import { getTransactionHistory } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
 import { useAsync } from "@/lib/useAsync";
-import { ErrorText, Loading, s } from "@/components/ui";
+import { ErrorText, s } from "@/components/ui";
 import { TxnRow } from "@/components/TxnRow";
 import { colors } from "@/lib/theme";
 
@@ -12,7 +12,8 @@ export default function History() {
   const { data, error, loading, reload } = useAsync(getTransactionHistory);
 
   useFocusEffect(useCallback(() => {
-    void reload();
+    // The History tab is mounted in the background; refresh without a blocking spinner.
+    void reload(false);
   }, [reload]));
 
   useEffect(() => {
@@ -37,8 +38,7 @@ export default function History() {
   }, [reload]);
 
   const visibleTransactions = data ?? [];
-  if (loading && !data) return <Loading />;
-  return (
+   return (
     <FlatList
       style={{ backgroundColor: colors.background }}
       contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 24, transform: [{ translateY: -8 }] }}
