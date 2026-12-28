@@ -28,7 +28,7 @@
           "image": "./assets/bidex-splash-image.png",
           "imageWidth": 220,
           "resizeMode": "contain",
-          "backgroundColor": "#14532D"
+          "backgroundColor": "#FFFFFF"
         }
       ],
       "expo-router",
