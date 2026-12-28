@@ -218,11 +218,16 @@ function ChangeEmail() {
         }
       }
       setCurrentEmail(confirmedEmail);
+      if (email.trim() && confirmedEmail.toLowerCase() === email.trim().toLowerCase()) {
+        setAwaitingConfirmation(false);
+        setEmail("");
+        setInfo(null);
+      }
     } catch {
       const { data } = await supabase.auth.getUser();
       setCurrentEmail(data.user?.email ?? "");
     }
-  }, []);
+  }, [email]);
 
   useFocusEffect(
     useCallback(() => {
