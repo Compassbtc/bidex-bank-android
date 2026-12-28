@@ -135,10 +135,10 @@ export default function Utilities() {
       let r: { ok: boolean; error?: string; pins?: string; authorizationId?: string };
       if (biometricEnabled && !usePin) {
         try {
-          const prepared = await nativeAction<{ ok: boolean; error?: string; authorizationId?: string }>("utility.purchase", { ...purchase, prepareAuthorization: true });
-          if (!prepared.ok || !prepared.authorizationId) throw new Error(prepared.error ?? "Could not prepare biometric authorization.");
+          const prepared = await nativeAction<{ ok: boolean; error?: string; authorizationId?: string; requestId?: string }>("utility.purchase", { ...purchase, prepareAuthorization: true });
+          if (!prepared.ok || !prepared.authorizationId || !prepared.requestId) throw new Error(prepared.error ?? "Could not prepare biometric authorization.");
           await authorizeNativePayment(prepared.authorizationId, `Utility payment · ${price.toFixed(2)}`);
-          r = await nativeAction<{ ok: boolean; error?: string; pins?: string; authorizationId?: string }>("utility.purchase", { ...purchase, authorizationId: prepared.authorizationId });
+          r = await nativeAction<{ ok: boolean; error?: string; pins?: string; authorizationId?: string }>("utility.purchase", { ...purchase, requestId: prepared.requestId, authorizationId: prepared.authorizationId });
         } catch (e) {
           if (e instanceof Error && e.message === "USE_PIN_INSTEAD") { setUsePin(true); setError("Enter your transaction PIN to continue."); return; }
           throw e;
