@@ -113,15 +113,24 @@ export default function EmailConfirmation() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
-      <ScrollView contentContainerStyle={[s.screen, { justifyContent: "center" }]}>
-        <View style={{ alignItems: "center", gap: 14, paddingVertical: 36 }}>
-          <Text style={{ color: success ? "#14532D" : colors.text, fontSize: 24, fontWeight: "700", textAlign: "center" }}>
-            {busy ? "Please wait" : success ? "Email confirmed" : "Email confirmation"}
-          </Text>
-          <Text style={[s.muted, { textAlign: "center", lineHeight: 23 }]}>{message}</Text>
-          {!busy && <Button title="Return to BIDEX" onPress={() => router.replace("/security")} />}
-        </View>
-      </ScrollView>
+      <View style={{ flex: 1 }}>
+        <ScrollView
+          style={{ flex: 1 }}
+          contentContainerStyle={[s.screen, { flexGrow: 1, justifyContent: "center", paddingBottom: 28 }]}
+        >
+          <View style={{ alignItems: "center", gap: 14, paddingVertical: 36 }}>
+            <Text style={{ color: success ? "#14532D" : colors.text, fontSize: 24, fontWeight: "700", textAlign: "center" }}>
+              {busy ? "Please wait" : success ? "Email confirmed" : "Email confirmation"}
+            </Text>
+            <Text style={[s.muted, { textAlign: "center", lineHeight: 23 }]}>{message}</Text>
+          </View>
+        </ScrollView>
+        {!busy && (
+          <View style={{ paddingHorizontal: 24, paddingTop: 14, paddingBottom: 18, backgroundColor: colors.background }}>
+            <Button title="Return to BIDEX" onPress={() => router.replace("/security")} />
+          </View>
+        )}
+      </View>
     </SafeAreaView>
   );
 }
