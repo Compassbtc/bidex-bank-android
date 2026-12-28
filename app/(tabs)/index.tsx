@@ -59,8 +59,9 @@ export default function Home() {
   useFocusEffect(useCallback(() => {
     // Initial data loads on mount; refresh again whenever returning to Home.
     if (hasFocused.current) {
-      reload();
-      reloadTransactions();
+      // Refresh silently while the page is visible; keep the existing content on screen.
+      void reload(false);
+      void reloadTransactions(false);
     } else hasFocused.current = true;
   }, [reload, reloadTransactions]));
 
