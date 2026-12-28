@@ -97,10 +97,10 @@ export default function EmailConfirmation() {
       if (active && !handled) {
         handled = true;
         setSuccess(false);
-        setMessage("We could not read the confirmation link. Please open the link again from your email, or return to BIDEX and request a new one.");
+        setMessage("The confirmation link did not open in BIDEX. Return to the app; if your email has not updated, request a new confirmation link.");
         setBusy(false);
       }
-    }, 8000);
+    }, 2500);
 
     void Linking.getInitialURL().then((url) => handleUrl(url)).catch(() => {});
     const subscription = Linking.addEventListener("url", ({ url }) => { void handleUrl(url); });
