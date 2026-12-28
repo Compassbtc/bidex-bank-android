@@ -179,8 +179,7 @@ function ChangeEmail() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [currentEmail, setCurrentEmail] = useState("");
-  const [confirmationCode, setConfirmationCode] = useState("");
-  const [awaitingCode, setAwaitingCode] = useState(false);
+  const [awaitingConfirmation, setAwaitingConfirmation] = useState(false);
   const [info, setInfo] = useState<string | null>(null);
   const biometricEnabled = useSecurityBiometrics();
   const [authorizationOpen, setAuthorizationOpen] = useState(false);
@@ -255,37 +254,18 @@ function ChangeEmail() {
     try {
       const next = email.trim().toLowerCase();
       const result = await emailChangeAction({ action: "send", email: next });
-      setAwaitingCode(true);
-      setConfirmationCode("");
-      setInfo(result.message ?? "A confirmation code was sent to your new email address.");
+      setAwaitingConfirmation(true);
+      setInfo(result.message ?? "A confirmation link was sent to your new email address.");
       setAuthorizationOpen(false);
-      Alert.alert("Confirmation code sent", "Enter the 6-digit code sent to your new email address. Your current email will remain unchanged until the code is verified.");
+      Alert.alert("Confirmation email sent", "Open the confirmation link sent to your new email address. Your current email will remain unchanged until you confirm.");
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
       setAuthorizationError(e instanceof Error ? e.message : String(e));
     } finally { setBusy(false); }
   }
 
-  async function verifyEmailCode() {
-    setBusy(true);
-    setError(null);
-    try {
-      const next = email.trim().toLowerCase();
-      const result = await emailChangeAction({ action: "verify", email: next, code: confirmationCode.trim() });
-      const { error: refreshError } = await supabase.auth.refreshSession();
-      if (refreshError) throw refreshError;
-      setCurrentEmail(result.email ?? next);
-      setEmail("");
-      setConfirmationCode("");
-      setAwaitingCode(false);
-      setInfo(null);
-      Alert.alert("Email updated", "Your new email address has been verified and saved.");
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    } finally { setBusy(false); }
-  }
 
-  function requestAnotherCode() {
+  function requestAnotherEmail() {
     setAuthorizationError(null);
     setAuthorizationPin("");
     setUsePin(false);
@@ -315,13 +295,11 @@ function ChangeEmail() {
         </View>
         <Text style={s.label}>Current email</Text>
         <Text style={{ color: "#64748B", paddingVertical: 10 }}>{currentEmail || "Loading..."}</Text>
-        {awaitingCode ? (
+        {awaitingConfirmation ? (
           <>
-            <Text style={s.muted}>{info ?? `Enter the 6-digit code sent to ${email}.`}</Text>
-            <Field label="6-digit confirmation code" value={confirmationCode} onChangeText={(value) => setConfirmationCode(value.replace(/\D/g, "").slice(0, 6))} keyboardType="number-pad" maxLength={6} autoComplete="one-time-code" />
+            <Text style={s.muted}>{info ?? `Open the confirmation link sent to ${email}.`}</Text>
             <ErrorText>{error}</ErrorText>
-            <Button title="Verify new email" onPress={verifyEmailCode} loading={busy} disabled={confirmationCode.length !== 6} />
-            <Button title="Send another code" variant="outline" onPress={requestAnotherCode} disabled={busy} />
+            <Button title="Send another confirmation email" variant="outline" onPress={requestAnotherEmail} disabled={busy} />
           </>
         ) : (
           <>
