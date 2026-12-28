@@ -12,6 +12,7 @@ type Country = { code: string; name: string; prefix?: string };
 type PType = { id: number; name: string };
 type Operator = { id: string; name: string };
 type Variation = { code: string; name: string; ngn: number; usd: number; baseUsd: number; markupUsd: number; markupPercent: number; fixed: boolean };
+type VariationResponse = { rate: number; items: Variation[]; country: string; productType: number; operator: string };
 
 function currentVariationsHasCode(items: Variation[] | undefined, code: string) {
   return Boolean(items?.some((item) => item.code === code));
@@ -47,7 +48,11 @@ export default function Utilities() {
   const countries = useAsync(() => nativeAction<Country[]>("utility.countries"));
   const types = useAsync(() => nativeAction<PType[]>("utility.product-types", { country }), [country]);
   const ops = useAsync(async () => (type === null ? [] : nativeAction<Operator[]>("utility.operators", { country, productType: type })), [country, type]);
-  const vars = useAsync(async () => (type === null || !op ? null : nativeAction<{ rate: number; items: Variation[] }>("utility.variations", { operator: op, productType: type, country })), [country, type, op]);
+  const vars = useAsync(async () => {
+    if (type === null || !op) return null;
+    const result = await nativeAction<{ rate: number; items: Variation[] }>("utility.variations", { operator: op, productType: type, country });
+    return { ...result, country, productType: type, operator: op } satisfies VariationResponse;
+  }, [country, type, op]);
 
   // Preload Airtime providers and plans in the background as soon as product types arrive.
   const airtimeTypeId = types.data?.find((t) => /airtime|top.?up|recharge/i.test(t.name))?.id ?? null;
@@ -55,7 +60,11 @@ export default function Utilities() {
   const airtimeDefaultOp = airtimeOps.data?.find((o) => /mtn/i.test(o.name))?.id ?? airtimeOps.data?.[0]?.id ?? "";
   useEffect(() => { if (airtimeOperator && !airtimeOps.data?.some((o) => o.id === airtimeOperator)) setAirtimeOperator(""); }, [airtimeOps.data, airtimeOperator]);
   const airtimeSelectedOp = airtimeOperator || airtimeDefaultOp;
-  const airtimeVars = useAsync(async () => (airtimeTypeId === null || !airtimeSelectedOp ? null : nativeAction<{ rate: number; items: Variation[] }>("utility.variations", { operator: airtimeSelectedOp, productType: airtimeTypeId, country })), [country, airtimeTypeId, airtimeSelectedOp]);
+  const airtimeVars = useAsync(async () => {
+    if (airtimeTypeId === null || !airtimeSelectedOp) return null;
+    const result = await nativeAction<{ rate: number; items: Variation[] }>("utility.variations", { operator: airtimeSelectedOp, productType: airtimeTypeId, country });
+    return { ...result, country, productType: airtimeTypeId, operator: airtimeSelectedOp } satisfies VariationResponse;
+  }, [country, airtimeTypeId, airtimeSelectedOp]);
 
   const availableTypes = (types.data ?? []).filter((t) => !/mobile\s*pin|voucher/i.test(t.name));
   useEffect(() => {
@@ -69,22 +78,26 @@ export default function Utilities() {
   }, [activeTab, availableTypes, type]);
   const activeOps = activeTab === "airtime" ? airtimeOps : ops;
   const activeVars = activeTab === "airtime" ? airtimeVars : vars;
+  // Never display the previous network's plans while the newly selected network loads.
+  const activeVarsData = activeTab === "airtime"
+    ? (airtimeVars.data?.country === country && airtimeVars.data?.productType === airtimeTypeId && airtimeVars.data?.operator === airtimeSelectedOp ? airtimeVars.data : null)
+    : (vars.data?.country === country && vars.data?.productType === type && vars.data?.operator === op ? vars.data : null);
   useEffect(() => { if (!op && activeOps.data?.length) setOp((activeOps.data.find((o) => /mtn/i.test(o.name)) ?? activeOps.data[0]).id); }, [activeOps.data, op]);
 
   const plans = useMemo(() => {
-    const items = activeVars.data?.items ?? [];
+    const items = activeVarsData?.items ?? [];
     const flex = items.find((v) => !v.fixed);
     const fixed = items.filter((v) => v.fixed);
     if (!flex) return fixed;
     const flexiblePlan = { ...flex, name: "Enter an amount" };
     return activeTab === "airtime" ? [...fixed, flexiblePlan] : [flexiblePlan, ...fixed];
-  }, [activeVars.data, activeTab]);
+  }, [activeVarsData, activeTab]);
   useEffect(() => { if (!variation && plans.length === 1) setVariation(plans[0].code); }, [plans, variation]);
 
   const selected = plans.find((v) => v.code === variation);
   const flexible = Boolean(selected && !selected.fixed);
   const isNg = country === "NG";
-  const ngnRate = activeVars.data?.rate ?? 0;
+  const ngnRate = activeVarsData?.rate ?? 0;
   const input = Math.max(0, Number(amount) || 0);
   const baseUsd = flexible ? (isNg ? (input > 0 && ngnRate > 0 ? Math.round((input / ngnRate) * 100) / 100 : 0) : input) : selected?.baseUsd ?? 0;
   const price = selected ? vtPrice(baseUsd, selected.markupPercent) : 0;
@@ -95,11 +108,11 @@ export default function Utilities() {
   async function buy() {
     const purchaseType = activeTab === "airtime" ? airtimeTypeId : type;
     const purchaseOperator = activeTab === "airtime" ? airtimeSelectedOp : op;
-    const currentVariations = activeVars.data?.items ?? [];
+    const currentVariations = activeVarsData?.items ?? [];
     const currentVariation = currentVariations.find((item) => item.code === variation);
     if (
       purchaseType === null || !purchaseOperator || !selected ||
-      activeVars.loading || !currentVariation
+      activeVars.loading || !activeVarsData || !currentVariation
     ) {
       setError("Please wait for the current provider's valid amounts to load, then choose an amount again.");
       return;
@@ -174,7 +187,7 @@ export default function Utilities() {
       )}
       <ErrorText>{error}</ErrorText>
       <View style={{ transform: [{ translateY: 16 }] }}>
-        <Button title="Buy now" onPress={() => { setError(null); setAuthorizationOpen(true); }} disabled={!biometricReady || activeVars.loading || !selected || !currentVariationsHasCode(activeVars.data?.items, variation) || !(price > 0) || phone.trim().length < 6} />
+        <Button title="Buy now" onPress={() => { setError(null); setAuthorizationOpen(true); }} disabled={!biometricReady || activeVars.loading || !selected || !currentVariationsHasCode(activeVarsData?.items, variation) || !(price > 0) || phone.trim().length < 6} />
       </View>
       <PaymentAuthorizationModal visible={authorizationOpen} biometricEnabled={biometricEnabled} usePin={usePin} busy={busy} pin={pin} onPinChange={setPin} onBiometric={buy} onConfirmPin={buy} onUsePin={() => setUsePin(true)} onBackToBiometrics={() => { setUsePin(false); setPin(""); setError(null); }} onClose={() => { setAuthorizationOpen(false); setUsePin(false); setPin(""); setError(null); }} error={error} title="Authorize purchase" />
       </View>
