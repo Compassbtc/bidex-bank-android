@@ -31,6 +31,18 @@ export default function EmailConfirmation() {
       setMessage("Verifying your new email address...");
       try {
         const params = readParams(url);
+        const status = params.get("status");
+        if (status === "success") {
+          const { error: refreshError } = await supabase.auth.refreshSession();
+          if (refreshError) throw refreshError;
+          const { data, error: userError } = await supabase.auth.getUser();
+          if (userError) throw userError;
+          if (!data.user?.email) throw new Error("Your email was confirmed, but BIDEX could not refresh your account. Please sign in again.");
+          if (active) { setSuccess(true); setMessage("Your new email address has been confirmed and updated successfully."); }
+          return;
+        }
+        if (status === "error") throw new Error(params.get("message") || "The email confirmation link could not be completed.");
+
         const tokenHash = params.get("token_hash");
         const accessToken = params.get("access_token");
         const refreshToken = params.get("refresh_token");
