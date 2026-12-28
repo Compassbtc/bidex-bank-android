@@ -98,7 +98,10 @@ export default function Utilities() {
   const flexible = Boolean(selected && !selected.fixed);
   const isNg = country === "NG";
   const ngnRate = activeVarsData?.rate ?? 0;
-  // Nigerian airtime is entered and charged in whole naira. Keep the client quote\n  // identical to the integer amount sent to the server.\n  const parsedAmount = Math.max(0, Number(amount) || 0);\n  const input = isNg ? Math.floor(parsedAmount) : parsedAmount;
+  // Nigerian airtime is entered and charged in whole naira. Keep the client quote
+  // identical to the integer amount sent to the server.
+  const parsedAmount = Math.max(0, Number(amount) || 0);
+  const input = isNg ? Math.floor(parsedAmount) : parsedAmount;
   const baseUsd = flexible ? (isNg ? (input > 0 && ngnRate > 0 ? Math.ceil((input / ngnRate) * 100) / 100 : 0) : input) : selected?.baseUsd ?? 0;
   const price = selected ? vtPrice(baseUsd, selected.markupPercent) : 0;
   const typeName = types.data?.find((t) => t.id === (activeTab === "airtime" ? airtimeTypeId : type))?.name ?? "Top up";
@@ -195,7 +198,13 @@ export default function Utilities() {
       )}
       <ErrorText>{error}</ErrorText>
       <View style={{ transform: [{ translateY: 16 }] }}>
-        <Button title="Buy now" onPress={() => {\n          setError(null);\n          if (flexible && isNg && input < 100) { setError("Enter an amount of at least ₦100."); return; }\n          if (flexible && !isNg && input < 0.5) { setError("Enter an amount of at least $0.50."); return; }\n          if (phone.trim().length < 6) { setError("Enter a valid phone number."); return; }\n          setAuthorizationOpen(true);\n        }} disabled={!biometricReady || activeVars.loading || !selected || !currentVariationsHasCode(activeVarsData?.items, variation) || !(price > 0) || phone.trim().length < 6 || (flexible && isNg && input < 100) || (flexible && !isNg && input < 0.5)} />
+        <Button title="Buy now" onPress={() => {
+          setError(null);
+          if (flexible && isNg && input < 100) { setError("Enter an amount of at least ₦100."); return; }
+          if (flexible && !isNg && input < 0.5) { setError("Enter an amount of at least $0.50."); return; }
+          if (phone.trim().length < 6) { setError("Enter a valid phone number."); return; }
+          setAuthorizationOpen(true);
+        }} disabled={!biometricReady || activeVars.loading || !selected || !currentVariationsHasCode(activeVarsData?.items, variation) || !(price > 0) || phone.trim().length < 6 || (flexible && isNg && input < 100) || (flexible && !isNg && input < 0.5)} />
       </View>
       <PaymentAuthorizationModal visible={authorizationOpen} biometricEnabled={biometricEnabled} usePin={usePin} busy={busy} pin={pin} onPinChange={setPin} onBiometric={buy} onConfirmPin={buy} onUsePin={() => setUsePin(true)} onBackToBiometrics={() => { setUsePin(false); setPin(""); setError(null); }} onClose={() => { setAuthorizationOpen(false); setUsePin(false); setPin(""); setError(null); }} error={error} title="Authorize purchase" />
       </View>
