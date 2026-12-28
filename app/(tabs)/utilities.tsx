@@ -19,8 +19,8 @@ type VariationResponse = { rate: number; items: Variation[]; country: string; pr
 // format. Convert local numbers (for example 080... in Nigeria) to 23480...
 // while leaving numbers that already include the country prefix unchanged.
 function normalizeVtpassPhone(value: string, prefix?: string) {
-  const digits = value.replace(/\\D/g, "");
-  const countryDigits = (prefix ?? "").replace(/\\D/g, "");
+  const digits = value.replace(/\D/g, "");
+  const countryDigits = (prefix ?? "").replace(/\D/g, "");
   if (!digits || !countryDigits) return digits;
   if (digits.startsWith(countryDigits)) return digits;
   if (digits.startsWith("0")) return countryDigits + digits.slice(1);
