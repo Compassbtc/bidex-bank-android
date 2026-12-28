@@ -188,7 +188,7 @@ export default function Utilities() {
       <Select label="Network / provider" loading={activeOps.loading} value={activeTab === "airtime" ? airtimeSelectedOp : op} onChange={(v) => { if (activeTab === "airtime") setAirtimeOperator(v); else setOp(v); setVariation(""); setAmount(""); setError(null); }} modalTopOffset={16} listTopOffset={48} options={(activeOps.data ?? []).map((o) => ({ value: o.id, label: o.name }))} />
       <Select label="Plan" loading={activeVars.loading} value={variation} onChange={(value) => { setVariation(value); setError(null); }} modalTopOffset={activeTab === "airtime" ? 16 : 0} listTopOffset={activeTab === "airtime" ? 16 : 0}
         options={plans.map((p) => ({ value: p.code, label: p.name, hint: p.fixed ? usd(p.usd) : undefined }))} />
-      {flexible && <Field label={isNg ? "Amount (NGN)" : "Amount (USD)"} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" />}
+      {flexible && <Field label={isNg ? "Amount (NGN)" : "Amount (USD)"} value={amount} onChangeText={(value) => { setAmount(value); setError(null); }} keyboardType="decimal-pad" />}
       <Field label={`Phone number${prefix ? ` (+${prefix})` : ""}`} value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
       {selected && price > 0 && (
         <Card><View style={s.row}><Text style={s.muted}>You pay</Text><Text style={s.h2}>{usd(price)}</Text></View></Card>
