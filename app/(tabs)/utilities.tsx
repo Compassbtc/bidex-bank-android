@@ -99,7 +99,7 @@ export default function Utilities() {
   const isNg = country === "NG";
   const ngnRate = activeVarsData?.rate ?? 0;
   const input = Math.max(0, Number(amount) || 0);
-  const baseUsd = flexible ? (isNg ? (input > 0 && ngnRate > 0 ? Math.round((input / ngnRate) * 100) / 100 : 0) : input) : selected?.baseUsd ?? 0;
+  const baseUsd = flexible ? (isNg ? (input > 0 && ngnRate > 0 ? Math.ceil((input / ngnRate) * 100) / 100 : 0) : input) : selected?.baseUsd ?? 0;
   const price = selected ? vtPrice(baseUsd, selected.markupPercent) : 0;
   const typeName = types.data?.find((t) => t.id === (activeTab === "airtime" ? airtimeTypeId : type))?.name ?? "Top up";
   const opName = activeOps.data?.find((o) => o.id === (activeTab === "airtime" ? airtimeSelectedOp : op))?.name ?? "";
@@ -117,12 +117,20 @@ export default function Utilities() {
       setError("Please wait for the current provider's valid amounts to load, then choose an amount again.");
       return;
     }
+    if (flexible && isNg && input < 100) {
+      setError("Enter an amount of at least ₦100.");
+      return;
+    }
+    if (flexible && !isNg && input < 0.5) {
+      setError("Enter an amount of at least $0.50.");
+      return;
+    }
     setBusy(true); setError(null);
     try {
       const requestId = uuid();
       const purchase = {
         requestId, country, productType: purchaseType, productName: typeName.slice(0, 60), operator: purchaseOperator, operatorName: opName.slice(0, 80),
-        variation: currentVariation.code, phone: phone.trim(), ...(flexible ? { amountUsd: baseUsd } : {}), expectedUsd: price,
+        variation: currentVariation.code, phone: phone.trim(), ...(flexible ? (isNg ? { amountNgn: input } : { amountUsd: baseUsd }) : {}), expectedUsd: price,
       };
       let r: { ok: boolean; error?: string; pins?: string; authorizationId?: string };
       if (biometricEnabled && !usePin) {
