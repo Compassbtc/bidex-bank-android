@@ -5,6 +5,7 @@ import * as SecureStore from "expo-secure-store";
 import { Alert, Pressable, ScrollView, Switch, Text, View } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { supabase } from "@/lib/supabase";
+import { emailChangeAction } from "@/lib/api";
 import { Button, Card, ErrorText, Field, s } from "@/components/ui";
 import { nativeBiometricStatus, registerNativePaymentDevice, revokeNativePaymentDevice, deleteNativePaymentKey } from "@/lib/native-payment";
 import { clearBiometricLoginCredentials, setLockEnabled } from "@/lib/biometric";
@@ -178,6 +179,9 @@ function ChangeEmail() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [currentEmail, setCurrentEmail] = useState("");
+  const [confirmationCode, setConfirmationCode] = useState("");
+  const [awaitingCode, setAwaitingCode] = useState(false);
+  const [info, setInfo] = useState<string | null>(null);
   const biometricEnabled = useSecurityBiometrics();
   const [authorizationOpen, setAuthorizationOpen] = useState(false);
   const [authorizationBusy, setAuthorizationBusy] = useState(false);
@@ -250,29 +254,42 @@ function ChangeEmail() {
     setBusy(true);
     try {
       const next = email.trim().toLowerCase();
-      const { data: taken, error: takenError } = await supabase.rpc("email_taken", { _email: next });
-      if (takenError) throw takenError;
-      if (taken) throw new Error("That email is already in use.");
-      const { data: userData, error: userError } = await supabase.auth.getUser();
-      if (userError || !userData.user) throw new Error("Please sign in again.");
-      const { error: authError } = await supabase.auth.updateUser(
-        { email: next },
-        { emailRedirectTo: "bidex://auth/email-confirmation" },
-      );
-      if (authError) throw authError;
-      // Do not change profiles.email here: Supabase must first verify the
-      // new address. The confirmed address is synchronized on the next
-      // authenticated refresh in loadCurrentEmail().
-      setEmail("");
+      const result = await emailChangeAction({ action: "send", email: next });
+      setAwaitingCode(true);
+      setConfirmationCode("");
+      setInfo(result.message ?? "A confirmation code was sent to your new email address.");
       setAuthorizationOpen(false);
-      Alert.alert(
-        "Confirmation email sent",
-        "Check your new email address and open the confirmation link. Your BIDEX email will change after confirmation.",
-      );
+      Alert.alert("Confirmation code sent", "Enter the 6-digit code sent to your new email address. Your current email will remain unchanged until the code is verified.");
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
       setAuthorizationError(e instanceof Error ? e.message : String(e));
     } finally { setBusy(false); }
+  }
+
+  async function verifyEmailCode() {
+    setBusy(true);
+    setError(null);
+    try {
+      const next = email.trim().toLowerCase();
+      const result = await emailChangeAction({ action: "verify", email: next, code: confirmationCode.trim() });
+      const { error: refreshError } = await supabase.auth.refreshSession();
+      if (refreshError) throw refreshError;
+      setCurrentEmail(result.email ?? next);
+      setEmail("");
+      setConfirmationCode("");
+      setAwaitingCode(false);
+      setInfo(null);
+      Alert.alert("Email updated", "Your new email address has been verified and saved.");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally { setBusy(false); }
+  }
+
+  function requestAnotherCode() {
+    setAuthorizationError(null);
+    setAuthorizationPin("");
+    setUsePin(false);
+    setAuthorizationOpen(true);
   }
 
   async function withBiometrics() {
@@ -298,9 +315,21 @@ function ChangeEmail() {
         </View>
         <Text style={s.label}>Current email</Text>
         <Text style={{ color: "#64748B", paddingVertical: 10 }}>{currentEmail || "Loading..."}</Text>
-        <Field label="New email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" />
-        <ErrorText>{error}</ErrorText>
-        <Button title="Update email" onPress={save} loading={busy} disabled={!email.trim()} />
+        {awaitingCode ? (
+          <>
+            <Text style={s.muted}>{info ?? `Enter the 6-digit code sent to ${email}.`}</Text>
+            <Field label="6-digit confirmation code" value={confirmationCode} onChangeText={(value) => setConfirmationCode(value.replace(/\\D/g, "").slice(0, 6))} keyboardType="number-pad" maxLength={6} autoComplete="one-time-code" />
+            <ErrorText>{error}</ErrorText>
+            <Button title="Verify new email" onPress={verifyEmailCode} loading={busy} disabled={confirmationCode.length !== 6} />
+            <Button title="Send another code" variant="outline" onPress={requestAnotherCode} disabled={busy} />
+          </>
+        ) : (
+          <>
+            <Field label="New email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" />
+            <ErrorText>{error}</ErrorText>
+            <Button title="Update email" onPress={save} loading={busy} disabled={!email.trim()} />
+          </>
+        )}
       </Card>
       <PaymentAuthorizationModal visible={authorizationOpen} biometricEnabled={biometricEnabled} usePin={usePin} busy={authorizationBusy || busy} pin={authorizationPin} onPinChange={setAuthorizationPin} onBiometric={withBiometrics} onConfirmPin={withPin} onUsePin={() => setUsePin(true)} onBackToBiometrics={() => setUsePin(false)} onClose={() => { if (!authorizationBusy && !busy) setAuthorizationOpen(false); }} error={authorizationError} title="Confirm security change" />
     </>
