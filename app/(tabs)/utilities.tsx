@@ -15,17 +15,9 @@ type Variation = { code: string; name: string; ngn: number; usd: number; baseUsd
 type VariationResponse = { rate: number; items: Variation[]; country: string; productType: number; operator: string };
 
 
-// VTpass international airtime expects the recipient number in country-code
-// format. Convert local numbers (for example 080... in Nigeria) to 23480...
-// while leaving numbers that already include the country prefix unchanged.
-function normalizeVtpassPhone(value: string, prefix?: string) {
-  const digits = value.replace(/\D/g, "");
-  const countryDigits = (prefix ?? "").replace(/\D/g, "");
-  if (!digits || !countryDigits) return digits;
-  if (digits.startsWith(countryDigits)) return digits;
-  if (digits.startsWith("0")) return countryDigits + digits.slice(1);
-  if (digits.length <= 10) return countryDigits + digits;
-  return digits;
+// Keep the subscriber number in the local format expected by the selected VTpass operator.
+function normalizeVtpassPhone(value: string) {
+  return value.replace(/\D/g, "");
 }
 
 function currentVariationsHasCode(items: Variation[] | undefined, code: string) {
@@ -147,7 +139,7 @@ export default function Utilities() {
       const requestId = uuid();
       const purchase = {
         requestId, country, productType: purchaseType, productName: typeName.slice(0, 60), operator: purchaseOperator, operatorName: opName.slice(0, 80),
-        variation: currentVariation.code, phone: normalizeVtpassPhone(phone.trim(), prefix), ...(flexible ? (isNg ? { amountNgn: input } : { amountUsd: baseUsd }) : {}), expectedUsd: price,
+        variation: currentVariation.code, phone: normalizeVtpassPhone(phone.trim()), ...(flexible ? (isNg ? { amountNgn: input } : { amountUsd: baseUsd }) : {}), expectedUsd: price,
       };
       let r: { ok: boolean; error?: string; pins?: string; authorizationId?: string };
       if (biometricEnabled && !usePin) {
