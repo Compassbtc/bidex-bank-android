@@ -179,8 +179,6 @@ function ChangeEmail() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [currentEmail, setCurrentEmail] = useState("");
-  const [awaitingConfirmation, setAwaitingConfirmation] = useState(false);
-  const [info, setInfo] = useState<string | null>(null);
   const biometricEnabled = useSecurityBiometrics();
   const [authorizationOpen, setAuthorizationOpen] = useState(false);
   const [authorizationBusy, setAuthorizationBusy] = useState(false);
@@ -219,9 +217,7 @@ function ChangeEmail() {
       }
       setCurrentEmail(confirmedEmail);
       if (email.trim() && confirmedEmail.toLowerCase() === email.trim().toLowerCase()) {
-        setAwaitingConfirmation(false);
         setEmail("");
-        setInfo(null);
       }
     } catch {
       const { data } = await supabase.auth.getUser();
@@ -259,10 +255,8 @@ function ChangeEmail() {
     try {
       const next = email.trim().toLowerCase();
       const result = await emailChangeAction({ action: "send", email: next });
-      setAwaitingConfirmation(true);
-      setInfo(result.message ?? "A confirmation link was sent to your new email address.");
       setAuthorizationOpen(false);
-      Alert.alert("Confirmation email sent", "Open the confirmation link sent to your new email address. Your current email will remain unchanged until you confirm.");
+      Alert.alert("Confirmation email sent", "Open the confirmation link sent to your new email address to complete the change.");
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
       setAuthorizationError(e instanceof Error ? e.message : String(e));
@@ -300,19 +294,9 @@ function ChangeEmail() {
         </View>
         <Text style={s.label}>Current email</Text>
         <Text style={{ color: "#64748B", paddingVertical: 10 }}>{currentEmail || "Loading..."}</Text>
-        {awaitingConfirmation ? (
-          <>
-            <Text style={s.muted}>{info ?? `Open the confirmation link sent to ${email}.`}</Text>
-            <ErrorText>{error}</ErrorText>
-            <Button title="Send another confirmation email" variant="outline" onPress={requestAnotherEmail} disabled={busy} />
-          </>
-        ) : (
-          <>
-            <Field label="New email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" />
-            <ErrorText>{error}</ErrorText>
-            <Button title="Update email" onPress={save} loading={busy} disabled={!email.trim()} />
-          </>
-        )}
+        <Field label="New email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" />
+        <ErrorText>{error}</ErrorText>
+        <Button title="Update email" onPress={save} loading={busy} disabled={!email.trim()} />
       </Card>
       <PaymentAuthorizationModal visible={authorizationOpen} biometricEnabled={biometricEnabled} usePin={usePin} busy={authorizationBusy || busy} pin={authorizationPin} onPinChange={setAuthorizationPin} onBiometric={withBiometrics} onConfirmPin={withPin} onUsePin={() => setUsePin(true)} onBackToBiometrics={() => setUsePin(false)} onClose={() => { if (!authorizationBusy && !busy) setAuthorizationOpen(false); }} error={authorizationError} title="Confirm security change" />
     </>
