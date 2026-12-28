@@ -318,7 +318,7 @@ function ChangeEmail() {
         {awaitingCode ? (
           <>
             <Text style={s.muted}>{info ?? `Enter the 6-digit code sent to ${email}.`}</Text>
-            <Field label="6-digit confirmation code" value={confirmationCode} onChangeText={(value) => setConfirmationCode(value.replace(/\\D/g, "").slice(0, 6))} keyboardType="number-pad" maxLength={6} autoComplete="one-time-code" />
+            <Field label="6-digit confirmation code" value={confirmationCode} onChangeText={(value) => setConfirmationCode(value.replace(/\D/g, "").slice(0, 6))} keyboardType="number-pad" maxLength={6} autoComplete="one-time-code" />
             <ErrorText>{error}</ErrorText>
             <Button title="Verify new email" onPress={verifyEmailCode} loading={busy} disabled={confirmationCode.length !== 6} />
             <Button title="Send another code" variant="outline" onPress={requestAnotherCode} disabled={busy} />
