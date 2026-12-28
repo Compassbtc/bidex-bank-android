@@ -202,8 +202,9 @@ function Gate() {
     if (loading) return;
     const inAuth = segments[0] === "(auth)";
     const isResetPassword = segments[0] === "reset-password";
+    const isEmailConfirmation = segments[0] === "auth" && segments[1] === "email-confirmation";
     const dashboardReady = Boolean(session?.user.id && preloadedUserId === session.user.id);
-    if (!session && !inAuth && !isResetPassword) router.replace("/(auth)/sign-in");
+    if (!session && !inAuth && !isResetPassword && !isEmailConfirmation) router.replace("/(auth)/sign-in");
     if (session && dashboardReady && inAuth) router.replace("/(tabs)");
   }, [session, loading, preloadedUserId, segments, router]);
 
@@ -213,6 +214,7 @@ function Gate() {
       <Stack.Screen name="(auth)" options={{ headerShown: false }} />
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="reset-password" options={{ title: "Recover access", headerShown: false }} />
+      <Stack.Screen name="auth/email-confirmation" options={{ title: "Email confirmation", headerShown: false }} />
       <Stack.Screen name="withdraw" options={{ title: "Withdraw to bank" }} />
       <Stack.Screen name="security" options={{ title: "Security" }} />
       <Stack.Screen name="socials" options={{ title: "Socials & support" }} />
