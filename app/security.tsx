@@ -195,16 +195,26 @@ function ChangeEmail() {
         return;
       }
 
-      // The profiles row is the email shown across BIDEX account screens.
-      // Supabase Auth can continue returning the previous address while an
-      // email-confirmation change is pending, so prefer the saved profile.
-      const { data: profile, error: profileError } = await supabase
-        .from("profiles")
-        .select("email")
-        .eq("id", user.id)
-        .maybeSingle();
-      if (profileError) throw profileError;
-      setCurrentEmail(profile?.email?.trim() || user.email || "");
+      // Supabase Auth keeps the old address until the new address is
+      // confirmed. Only then synchronize the confirmed address to profiles.
+      const confirmedEmail = user.email?.trim() || "";
+      const emailIsConfirmed = Boolean(user.email_confirmed_at);
+      if (emailIsConfirmed && confirmedEmail) {
+        const { data: profile, error: profileError } = await supabase
+          .from("profiles")
+          .select("email")
+          .eq("id", user.id)
+          .maybeSingle();
+        if (profileError) throw profileError;
+        if (profile?.email?.trim().toLowerCase() !== confirmedEmail.toLowerCase()) {
+          const { error: syncError } = await supabase
+            .from("profiles")
+            .update({ email: confirmedEmail })
+            .eq("id", user.id);
+          if (syncError) throw syncError;
+        }
+      }
+      setCurrentEmail(confirmedEmail);
     } catch {
       const { data } = await supabase.auth.getUser();
       setCurrentEmail(data.user?.email ?? "");
@@ -247,12 +257,15 @@ function ChangeEmail() {
       if (userError || !userData.user) throw new Error("Please sign in again.");
       const { error: authError } = await supabase.auth.updateUser({ email: next });
       if (authError) throw authError;
-      const { error: profileError } = await supabase.from("profiles").update({ email: next }).eq("id", userData.user.id);
-      if (profileError) throw profileError;
-      setCurrentEmail(next);
+      // Do not change profiles.email here: Supabase must first verify the
+      // new address. The confirmed address is synchronized on the next
+      // authenticated refresh in loadCurrentEmail().
       setEmail("");
       setAuthorizationOpen(false);
-      Alert.alert("Email updated", "Check your inbox if email confirmation is required.");
+      Alert.alert(
+        "Confirmation email sent",
+        "Check your new email address and open the confirmation link. Your BIDEX email will change after confirmation.",
+      );
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
       setAuthorizationError(e instanceof Error ? e.message : String(e));
