@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { useFocusEffect } from "expo-router";
 import * as LocalAuthentication from "expo-local-authentication";
 import * as SecureStore from "expo-secure-store";
 import { Alert, Pressable, ScrollView, Switch, Text, View } from "react-native";
@@ -184,9 +185,45 @@ function ChangeEmail() {
   const [usePin, setUsePin] = useState(false);
   const [authorizationError, setAuthorizationError] = useState<string | null>(null);
 
-  useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => setCurrentEmail(data.user?.email ?? ""));
+  const loadCurrentEmail = useCallback(async () => {
+    try {
+      const { data: authData, error: authError } = await supabase.auth.getUser();
+      if (authError) throw authError;
+      const user = authData.user;
+      if (!user) {
+        setCurrentEmail("");
+        return;
+      }
+
+      // The profiles row is the email shown across BIDEX account screens.
+      // Supabase Auth can continue returning the previous address while an
+      // email-confirmation change is pending, so prefer the saved profile.
+      const { data: profile, error: profileError } = await supabase
+        .from("profiles")
+        .select("email")
+        .eq("id", user.id)
+        .maybeSingle();
+      if (profileError) throw profileError;
+      setCurrentEmail(profile?.email?.trim() || user.email || "");
+    } catch {
+      const { data } = await supabase.auth.getUser();
+      setCurrentEmail(data.user?.email ?? "");
+    }
   }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      void loadCurrentEmail();
+      return undefined;
+    }, [loadCurrentEmail]),
+  );
+
+  useEffect(() => {
+    const { data } = supabase.auth.onAuthStateChange(() => {
+      void loadCurrentEmail();
+    });
+    return () => data.subscription.unsubscribe();
+  }, [loadCurrentEmail]);
 
   async function save() {
     const next = email.trim().toLowerCase();
