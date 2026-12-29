@@ -24,7 +24,7 @@ export default function ResetPassword() {
     if (!password && !pin) { setError("Set a new password, a new PIN, or both."); return; }
     if (password && password.length < 6) { setError("Password must contain at least 6 characters."); return; }
     if (password && password !== confirmPassword) { setError("Passwords do not match."); return; }
-    if (pin && !/^\\d{4}$/.test(pin)) { setError("PIN must be exactly 4 digits."); return; }
+    if (pin && !/^\d{4}$/.test(pin)) { setError("PIN must be exactly 4 digits."); return; }
     if (pin && pin !== confirmPin) { setError("PINs do not match."); return; }
 
     setBusy(true);
