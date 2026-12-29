@@ -111,12 +111,12 @@ export default function Utilities() {
   useEffect(() => { if (!variation && plans.length === 1) setVariation(plans[0].code); }, [plans, variation]);
 
   const isNg = country === "NG";
-  // Airtime is amount-based in every country: use the provider's flexible
-  // VTpass variation internally, without asking the customer to select a plan.
-  const amountBasedAirtime = activeTab === "airtime";
-  const selected = amountBasedAirtime ? plans.find((v) => !v.fixed) : plans.find((v) => v.code === variation);
-  const effectiveVariationCode = amountBasedAirtime ? (selected?.code ?? "") : variation;
-  const flexible = amountBasedAirtime || Boolean(selected && !selected.fixed);
+  // Nigerian airtime is amount-based: use the provider's flexible VTpass
+  // variation internally, without asking the customer to select a plan.
+  const nigeriaAirtime = activeTab === "airtime" && isNg;
+  const selected = nigeriaAirtime ? plans.find((v) => !v.fixed) : plans.find((v) => v.code === variation);
+  const effectiveVariationCode = nigeriaAirtime ? (selected?.code ?? "") : variation;
+  const flexible = nigeriaAirtime || Boolean(selected && !selected.fixed);
   const ngnRate = activeVarsData?.rate ?? 0;
   // Nigerian airtime is entered and charged in whole naira. Keep the client quote
   // identical to the integer amount sent to the server.
@@ -209,9 +209,9 @@ export default function Utilities() {
       {(types.loading || activeOps.loading) && <Text style={s.muted}>Loading services…</Text>}
       <ErrorText>{types.error ?? activeOps.error ?? activeVars.error}</ErrorText>
       <Select label="Network / provider" loading={activeOps.loading} value={activeTab === "airtime" ? airtimeSelectedOp : op} onChange={(v) => { if (activeTab === "airtime") setAirtimeOperator(v); else setOp(v); setVariation(""); setAmount(""); setError(null); }} modalTopOffset={16} listTopOffset={48} options={(activeOps.data ?? []).map((o) => ({ value: o.id, label: o.name }))} />
-      {activeTab !== "airtime" && <Select label="Plan" loading={activeVars.loading} value={variation} onChange={(value) => { setVariation(value); setError(null); }} modalTopOffset={activeTab === "airtime" ? 16 : 0} listTopOffset={activeTab === "airtime" ? 16 : 0}
+      {!nigeriaAirtime && <Select label="Plan" loading={activeVars.loading} value={variation} onChange={(value) => { setVariation(value); setError(null); }} modalTopOffset={activeTab === "airtime" ? 16 : 0} listTopOffset={activeTab === "airtime" ? 16 : 0}
         options={plans.map((p) => ({ value: p.code, label: p.name, hint: p.fixed ? usd(p.usd) : undefined }))} />}
-      {(activeTab === "airtime" || flexible) && <Field label={isNg ? "Amount (NGN)" : "Amount (USD)"} value={amount} onChangeText={(value) => { setAmount(isNg ? value.replace(/[^0-9]/g, "") : value.replace(/[^0-9.]/g, "")); setError(null); }} keyboardType="decimal-pad" />}
+      {(nigeriaAirtime || flexible) && <Field label={isNg ? "Amount (NGN)" : "Amount (USD)"} value={amount} onChangeText={(value) => { setAmount(isNg ? value.replace(/[^0-9]/g, "") : value.replace(/[^0-9.]/g, "")); setError(null); }} keyboardType="decimal-pad" />}
       <Field label={`Phone number${prefix ? ` (+${prefix})` : ""}`} value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
       {selected && price > 0 && (
         <Card><View style={s.row}><Text style={s.muted}>You pay</Text><Text style={s.h2}>{usd(price)}</Text></View></Card>
