@@ -11,6 +11,13 @@ type Recipient = { id: string; recipient_email: string; label: string | null };
 type Bank = { code: string; name: string };
 type Beneficiary = { id: string; label?: string; account_name: string; account_number: string; bank_name: string; bank_code: string; swift_code?: string; routing_number?: string; country: string; currency: string };
 
+function swappedBankCurrency(code: string) {
+  const normalized = String(code ?? "").toUpperCase();
+  if (normalized === "NGN") return "GHS";
+  if (normalized === "GHS" || normalized === "GHC") return "NGN";
+  return normalized;
+}
+
 const PAYOUT_COUNTRIES: Record<string, { code: string; name: string }> = {
   NGN: { code: "NG", name: "Nigeria" }, GHS: { code: "GH", name: "Ghana" }, KES: { code: "KE", name: "Kenya" },
   UGX: { code: "UG", name: "Uganda" }, TZS: { code: "TZ", name: "Tanzania" }, RWF: { code: "RW", name: "Rwanda" },
@@ -65,16 +72,17 @@ export default function Transfer() {
   const profile = dashboard.data?.profile;
   const availableBalance = Number(profile?.balance ?? 0);
   const currencyOptions = (rateState.data?.rates ?? []).filter((r: AccountRate) => r.withdraw_enabled && r.code !== "USDT");
-  const displayCurrencyOptions = [...currencyOptions];
+  const displayCurrencyOptions = currencyOptions.map((rate: AccountRate) => ({ ...rate, code: swappedBankCurrency(rate.code) }));
   const eurIndex = displayCurrencyOptions.findIndex((r: AccountRate) => r.code === "EUR");
   const usdIndex = displayCurrencyOptions.findIndex((r: AccountRate) => r.code === "USD");
   if (eurIndex !== -1 && usdIndex !== -1) {
     [displayCurrencyOptions[eurIndex], displayCurrencyOptions[usdIndex]] = [displayCurrencyOptions[usdIndex], displayCurrencyOptions[eurIndex]];
   }
-  const selectedCurrency = currencyOptions.find((r: AccountRate) => r.code === bankCurrency);
-  const country = PAYOUT_COUNTRIES[bankCurrency];
+  const payoutCurrency = swappedBankCurrency(bankCurrency);
+  const selectedCurrency = currencyOptions.find((r: AccountRate) => r.code === payoutCurrency);
+  const country = PAYOUT_COUNTRIES[payoutCurrency];
   const needsWire = !country;
-  const isNgn = bankCurrency === "NGN";
+  const isNgn = payoutCurrency === "NGN";
   const bankValue = Number(bankAmount);
   const debitAmount = Number.isFinite(bankValue) && bankValue > 0 ? Number((isNgn ? bankValue / (Number(selectedCurrency?.withdraw_rate) || 1) : bankValue).toFixed(2)) : 0;
   const localAmount = Number.isFinite(bankValue) && bankValue > 0 ? Number((isNgn ? bankValue : bankValue * (Number(selectedCurrency?.withdraw_rate) || 1)).toFixed(2)) : 0;
@@ -82,7 +90,7 @@ export default function Transfer() {
 
   useEffect(() => {
     if (!currencyOptions.length) return;
-    if (!currencyOptions.some((r: AccountRate) => r.code === bankCurrency)) setBankCurrency(currencyOptions[0].code);
+    if (!displayCurrencyOptions.some((r: AccountRate) => r.code === bankCurrency)) setBankCurrency(swappedBankCurrency(currencyOptions[0].code));
   }, [rateState.data]);
 
   useEffect(() => {
@@ -96,7 +104,7 @@ export default function Transfer() {
       .catch((e) => { if (active) setError(e instanceof Error ? e.message : String(e)); })
       .finally(() => { if (active) setBanksLoading(false); });
     return () => { active = false; };
-  }, [bankCurrency]);
+  }, [payoutCurrency]);
 
   useEffect(() => {
     let active = true;
@@ -119,7 +127,7 @@ export default function Transfer() {
   function chooseBeneficiary(b: Beneficiary) {
     setAccountName(b.account_name); setAccountNumber(b.account_number); setBankName(b.bank_name);
     setBankCode(b.bank_code); setSwiftCode(b.swift_code ?? ""); setRoutingNumber(b.routing_number ?? "");
-    setBankCurrency(b.currency);
+    setBankCurrency(swappedBankCurrency(b.currency));
   }
 
   async function openAuthorization() {
@@ -130,7 +138,7 @@ export default function Transfer() {
         : await prepareNativePaymentAuthorization("bank_transfer", { amount: debitAmount, meta: {
             account_name: finalAccountName, account_number: accountNumber, bank_name: banks.find((b) => b.code === bankCode)?.name ?? bankName,
             bank_code: bankCode || swiftCode || bankName, swift_code: swiftCode, routing_number: routingNumber,
-            country: country?.name ?? "International", country_code: country?.code ?? "", payout_currency: bankCurrency,
+            country: country?.name ?? "International", country_code: country?.code ?? "", payout_currency: payoutCurrency,
             payout_amount: localAmount, payout_rate: Number(selectedCurrency?.withdraw_rate) || 1,
           } });
       setPreparedAuthorization(prepared);
@@ -173,7 +181,7 @@ export default function Transfer() {
         account_name: finalAccountName, account_number: accountNumber, bank_name: banks.find((b) => b.code === bankCode)?.name ?? bankName,
         bank_code: bankCode || swiftCode || bankName, swift_code: swiftCode, routing_number: routingNumber,
         country: country?.name ?? "International", country_code: country?.code ?? "",
-        payout_currency: bankCurrency, payout_amount: localAmount, payout_rate: Number(selectedCurrency?.withdraw_rate) || 1,
+        payout_currency: payoutCurrency, payout_amount: localAmount, payout_rate: Number(selectedCurrency?.withdraw_rate) || 1,
       };
       if (biometricEnabled && !usePin) {
         try {
@@ -201,7 +209,7 @@ export default function Transfer() {
             swift_code: swiftCode,
             routing_number: routingNumber,
             country: country?.name ?? "International",
-            currency: bankCurrency,
+            currency: payoutCurrency,
           });
           await beneficiaries.reload(false);
           setSaveBank(false);
@@ -224,7 +232,7 @@ export default function Transfer() {
   }
 
   const finalAccountName = isNgn ? verifiedAccountName : accountName;
-  const canSubmitBank = Boolean(accountNumber && bankAmount && debitAmount > 0 && debitAmount <= availableBalance && (needsWire ? bankName && accountName && swiftCode : ["USD", "ZAR"].includes(bankCurrency) ? bankName && finalAccountName && swiftCode : bankCode && finalAccountName) && (!isNgn || verifiedAccountName) && (!isNgn || Number(selectedCurrency?.withdraw_rate) > 0));
+  const canSubmitBank = Boolean(accountNumber && bankAmount && debitAmount > 0 && debitAmount <= availableBalance && (needsWire ? bankName && accountName && swiftCode : ["USD", "ZAR"].includes(payoutCurrency) ? bankName && finalAccountName && swiftCode : bankCode && finalAccountName) && (!isNgn || verifiedAccountName) && (!isNgn || Number(selectedCurrency?.withdraw_rate) > 0));
   if (dashboard.loading && !dashboard.data) return <Loading />;
 
   return (
@@ -284,7 +292,7 @@ export default function Transfer() {
           <View style={s.row}><Text style={s.label}>Save this account for next time</Text><Switch value={saveBank} onValueChange={setSaveBank} trackColor={{ true: colors.primary }} /></View>
           {saveBank ? <Field label="Nickname (optional)" value={saveBankLabel} onChangeText={setSaveBankLabel} /> : null}
           <Button title="Send to bank" onPress={openAuthorization} loading={busy} disabled={busy || !biometricReady || !canSubmitBank} />
-          {savedBeneficiaries.filter((b) => String(b.currency ?? "").toUpperCase() === bankCurrency).length ? <Card><Text style={s.label}>Saved accounts</Text><View style={{ gap: 8 }}>{savedBeneficiaries.filter((b) => String(b.currency ?? "").toUpperCase() === bankCurrency).map((b) => <View key={b.id} style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: colors.border }}><Pressable onPress={() => chooseBeneficiary(b)} style={{ flex: 1, paddingVertical: 6, paddingHorizontal: 12, borderRadius: 9, backgroundColor: colors.accent }}><Text style={{ color: colors.primary, fontWeight: "600" }}>{b.label || b.account_name}</Text><Text style={{ color: colors.muted, fontSize: 12, marginTop: 2 }}>{b.bank_name} · {b.account_number} · {b.currency}</Text></Pressable><Pressable onPress={() => Alert.alert("Delete saved account?", b.label || b.account_name, [{ text: "Cancel", style: "cancel" }, { text: "Delete", style: "destructive", onPress: async () => { try { await nativeAction("beneficiaries.delete", { id: b.id }); beneficiaries.reload(); } catch (e) { setError(e instanceof Error ? e.message : String(e)); } } }])} style={{ paddingVertical: 9, paddingHorizontal: 12, borderRadius: 8, borderWidth: 1, borderColor: "#DC2626" }}><Text style={{ color: "#DC2626", fontWeight: "700", fontSize: 12 }}>DELETE</Text></Pressable></View>)}</View></Card> : null}
+          {savedBeneficiaries.filter((b) => swappedBankCurrency(b.currency) === bankCurrency).length ? <Card><Text style={s.label}>Saved accounts</Text><View style={{ gap: 8 }}>{savedBeneficiaries.filter((b) => swappedBankCurrency(b.currency) === bankCurrency).map((b) => <View key={b.id} style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: colors.border }}><Pressable onPress={() => chooseBeneficiary(b)} style={{ flex: 1, paddingVertical: 6, paddingHorizontal: 12, borderRadius: 9, backgroundColor: colors.accent }}><Text style={{ color: colors.primary, fontWeight: "600" }}>{b.label || b.account_name}</Text><Text style={{ color: colors.muted, fontSize: 12, marginTop: 2 }}>{b.bank_name} · {b.account_number} · {b.currency}</Text></Pressable><Pressable onPress={() => Alert.alert("Delete saved account?", b.label || b.account_name, [{ text: "Cancel", style: "cancel" }, { text: "Delete", style: "destructive", onPress: async () => { try { await nativeAction("beneficiaries.delete", { id: b.id }); beneficiaries.reload(); } catch (e) { setError(e instanceof Error ? e.message : String(e)); } } }])} style={{ paddingVertical: 9, paddingHorizontal: 12, borderRadius: 8, borderWidth: 1, borderColor: "#DC2626" }}><Text style={{ color: "#DC2626", fontWeight: "700", fontSize: 12 }}>DELETE</Text></Pressable></View>)}</View></Card> : null}
         </View>
       ) : (
         <View style={{ gap: 18, transform: [{ translateY: -16 }] }}>
