@@ -5,7 +5,7 @@ import { useEffect } from "react";
 import { WebView } from "react-native-webview";
 import { depositAction, getDepositSetup } from "@/lib/api";
 import { useAsync } from "@/lib/useAsync";
-import { Button, Card, ErrorText, Field, Loading, s } from "@/components/ui";
+import { Button, Card, ErrorText, Field, Loading, s, useAppErrorAlert } from "@/components/ui";
 import { colors, usd } from "@/lib/theme";
 
 const BIDEX_TOKEN_CONTRACT = "3DZkJb2jCSLkqXBZJvVGohzXg6CNeRq7mMfq2pADzQsZ";
@@ -14,6 +14,7 @@ const BIDEX_TOKEN_CONTRACT = "3DZkJb2jCSLkqXBZJvVGohzXg6CNeRq7mMfq2pADzQsZ";
 //  - NGN: user types Naira; USD credited = naira / rate; no fee.
 //  - Other currencies: user types USD; fee added; pay = (usd + fee) * rate.
 export default function Deposit() {
+  const showError = useAppErrorAlert();
   const { data, error, loading } = useAsync(getDepositSetup);
   const [currency, setCurrency] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<"fiat" | "crypto">("fiat");
@@ -318,7 +319,7 @@ export default function Deposit() {
                     <Text style={s.muted}>{String(label)}</Text>
                     <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
                       <Text selectable style={{ color: colors.text, fontSize: 16, fontWeight: "700", flex: 1 }}>{String(detail ?? "")}</Text>
-                      {label === "Account Number" && <Pressable onPress={() => { void (async () => { try { const Clipboard = await import("expo-clipboard"); await Clipboard.setStringAsync(String(detail), { android: { isSensitive: true } }); } catch { Alert.alert("Copy unavailable", "Please copy the account number manually."); } })(); }} style={{ borderWidth: 1, borderColor: colors.primary, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 6 }}><Text style={{ color: colors.primary, fontWeight: "700" }}>Copy</Text></Pressable>}
+                      {label === "Account Number" && <Pressable onPress={() => { void (async () => { try { const Clipboard = await import("expo-clipboard"); await Clipboard.setStringAsync(String(detail), { android: { isSensitive: true } }); } catch { showError("Copy unavailable", "Please copy the account number manually."); } })(); }} style={{ borderWidth: 1, borderColor: colors.primary, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 6 }}><Text style={{ color: colors.primary, fontWeight: "700" }}>Copy</Text></Pressable>}
                     </View>
                   </View>
                 ))}
@@ -371,7 +372,7 @@ export default function Deposit() {
                   <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
                     <Text selectable style={{ color: colors.text, fontSize: 16, fontWeight: "700", flex: 1 }}>{String(value)}</Text>
                     {label === "Account Number" && (
-                      <Pressable accessibilityRole="button" onPress={() => { void (async () => { try { const Clipboard = await import("expo-clipboard"); await Clipboard.setStringAsync(String(value), { android: { isSensitive: true } }); } catch { Alert.alert("Update required", "Please install the latest BIDEX app to use automatic copying."); } })(); }} style={{ borderWidth: 1, borderColor: colors.primary, backgroundColor: "#FFFFFF", borderRadius: 8, paddingHorizontal: 14, paddingVertical: 5 }}>
+                      <Pressable accessibilityRole="button" onPress={() => { void (async () => { try { const Clipboard = await import("expo-clipboard"); await Clipboard.setStringAsync(String(value), { android: { isSensitive: true } }); } catch { showError("Update required", "Please install the latest BIDEX app to use automatic copying."); } })(); }} style={{ borderWidth: 1, borderColor: colors.primary, backgroundColor: "#FFFFFF", borderRadius: 8, paddingHorizontal: 14, paddingVertical: 5 }}>
                         <Text style={{ color: colors.primary, fontWeight: "700" }}>Copy</Text>
                       </Pressable>
                     )}
