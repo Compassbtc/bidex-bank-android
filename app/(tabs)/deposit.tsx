@@ -301,7 +301,9 @@ export default function Deposit() {
         </View>
       </Card>
 
+      <View style={{ transform: [{ translateY: 20 }] }}>
         <Field label={isNgn ? "Amount (NGN)" : "Amount to receive (USD)"} value={value} onChangeText={setValue} keyboardType="decimal-pad" />
+      </View>
       </View>
       <View style={{ transform: [{ translateY: 24 }] }}><Card style={{ borderWidth: 1, borderColor: colors.border, gap: 12 }}>
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}><Text style={[s.muted, { flex: 1, flexShrink: 1 }]}>You receive</Text><Text style={[s.label, { flexShrink: 0, textAlign: "right", fontSize: 16 }]}>{usd(quote.creditUsd)}</Text></View>
