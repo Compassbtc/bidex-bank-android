@@ -63,7 +63,7 @@ export default function SignUp() {
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
       <ScrollView contentContainerStyle={s.screen} keyboardShouldPersistTaps="handled">
         <AuthHeader />
-        <View style={{ gap: step === "code" ? 8 : 16, transform: [{ translateY: -20 }] }}>
+        <View style={{ gap: 16, transform: [{ translateY: -20 }] }}>
         {step === "details" ? (
           <>
             <Field label="Full name" value={fullName} onChangeText={setFullName} autoComplete="name" />
@@ -82,11 +82,13 @@ export default function SignUp() {
           </>
         ) : (
           <>
-            <Text style={[s.muted, { marginBottom: 8 }]}>{info} Enter the 6-digit code sent to {email}.</Text>
+            <Text style={s.muted}>{info} Enter the 6-digit code sent to {email}.</Text>
             <Field label="Verification code" value={code} onChangeText={setCode} keyboardType="number-pad" maxLength={6} autoComplete="one-time-code" />
             <ErrorText>{error}</ErrorText>
             <Button title="Verify and create account" onPress={verify} loading={busy} disabled={code.length !== 6} />
-            <Button title="Resend code" variant="outline" onPress={sendCode} disabled={busy} />
+            <View style={{ marginTop: -8 }}>
+              <Button title="Resend code" variant="outline" onPress={sendCode} disabled={busy} />
+            </View>
           </>
         )}
         </View>
