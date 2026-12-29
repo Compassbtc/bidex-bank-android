@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="300" viewBox="0 0 1000 300">
+  <rect width="1000" height="300" fill="#FFFFFF"/>
+  <text x="500" y="218"
+        text-anchor="middle"
+        fill="#005A2B"
+        font-family="Arial, Helvetica, sans-serif"
+        font-size="220"
+        font-weight="900"
+        letter-spacing="22">BIDEX</text>
+</svg>
