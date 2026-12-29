@@ -6,7 +6,7 @@ import { Alert, Pressable, ScrollView, Switch, Text, View } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { supabase } from "@/lib/supabase";
 import { emailChangeAction } from "@/lib/api";
-import { Button, Card, ErrorText, Field, s } from "@/components/ui";
+import { Button, Card, ErrorText, Field, s, showAppError } from "@/components/ui";
 import { nativeBiometricStatus, registerNativePaymentDevice, revokeNativePaymentDevice, deleteNativePaymentKey } from "@/lib/native-payment";
 import { clearBiometricLoginCredentials, setLockEnabled } from "@/lib/biometric";
 import PaymentAuthorizationModal from "@/components/PaymentAuthorizationModal";
@@ -118,7 +118,7 @@ function FingerprintSetting() {
         await SecureStore.setItemAsync("bidex_biometrics_enabled", "false");
       }
     } catch (e) {
-      Alert.alert("Enable Biometrics", e instanceof Error ? e.message : String(e));
+      showAppError("Enable Biometrics", e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
     }
