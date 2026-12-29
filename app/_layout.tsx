@@ -154,24 +154,38 @@ function Gate() {
       const access_token = hashParams.get("access_token") ?? params.get("access_token");
       const refresh_token = hashParams.get("refresh_token") ?? params.get("refresh_token");
       const token_hash = params.get("token_hash");
-      const type = params.get("type") ?? "recovery";
+      const type = params.get("type") ?? hashParams.get("type") ?? "recovery";
 
       try {
+        let recoverySessionReady = false;
         if (code) {
-          const { error } = await supabase.auth.exchangeCodeForSession(code);
+          const { data, error } = await supabase.auth.exchangeCodeForSession(code);
           if (error) console.warn("Could not exchange recovery code:", error.message);
+          recoverySessionReady = !error && Boolean(data.session);
         } else if (access_token && refresh_token) {
-          const { error } = await supabase.auth.setSession({ access_token, refresh_token });
+          const { data, error } = await supabase.auth.setSession({ access_token, refresh_token });
           if (error) console.warn("Could not restore recovery session:", error.message);
+          recoverySessionReady = !error && Boolean(data.session);
         } else if (token_hash && type === "recovery") {
-          const { error } = await supabase.auth.verifyOtp({ token_hash, type: "recovery" });
+          const { data, error } = await supabase.auth.verifyOtp({ token_hash, type: "recovery" });
           if (error) console.warn("Could not verify recovery token:", error.message);
+          recoverySessionReady = !error && Boolean(data.session);
+        } else {
+          const { data, error } = await supabase.auth.getSession();
+          recoverySessionReady = !error && Boolean(data.session);
+        }
+
+        // Explicitly navigate on both cold-start and already-open app links.
+        // Expo Router may otherwise leave the user on the existing homepage
+        // when Android delivers a warm-start Linking "url" event.
+        if (recoverySessionReady && active) {
+          router.replace("/reset-password");
+        } else {
+          console.warn("Recovery link did not establish a valid recovery session.");
         }
       } catch (error) {
         console.warn("Recovery link processing failed:", error);
       }
-      // Do not let the normal auth gate redirect to the homepage/login before
-      // the recovery callback has had a chance to restore its session.
     };
 
     Linking.getInitialURL().then(async (url) => {
@@ -188,7 +202,7 @@ function Gate() {
       active = false;
       subscription.remove();
     };
-  }, []);
+  }, [router]);
 
   useEffect(() => {
     if (loading) return;
