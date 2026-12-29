@@ -94,10 +94,20 @@ export default function Utilities() {
     const items = activeVarsData?.items ?? [];
     const flex = items.find((v) => !v.fixed);
     const fixed = items.filter((v) => v.fixed);
+    if (activeTab === "airtime" && country === "NG") {
+      // Present the same Nigerian airtime denominations for every network.
+      // Keep the provider's real VTpass variation codes for successful fulfilment.
+      const denominations = [100,  200, 300, 500, 1000, 1500];
+      const commonFixed = denominations.flatMap((naira) => {
+        const match = fixed.find((item) => Math.round(item.ngn) === naira);
+        return match ? [{ ...match, name: String(naira) }] : [];
+      });
+      return flex ? [...commonFixed, { ...flex, name: "Enter an amount" }] : commonFixed;
+    }
     if (!flex) return fixed;
     const flexiblePlan = { ...flex, name: "Enter an amount" };
     return activeTab === "airtime" ? [...fixed, flexiblePlan] : [flexiblePlan, ...fixed];
-  }, [activeVarsData, activeTab]);
+  }, [activeVarsData, activeTab, country]);
   useEffect(() => { if (!variation && plans.length === 1) setVariation(plans[0].code); }, [plans, variation]);
 
   const selected = plans.find((v) => v.code === variation);
