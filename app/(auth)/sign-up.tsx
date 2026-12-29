@@ -63,7 +63,7 @@ export default function SignUp() {
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
       <ScrollView contentContainerStyle={s.screen} keyboardShouldPersistTaps="handled">
         <AuthHeader />
-        <View style={{ gap: 16, transform: [{ translateY: -20 }] }}>
+        <View style={{ gap: step === "code" ? 8 : 16, transform: [{ translateY: -20 }] }}>
         {step === "details" ? (
           <>
             <Field label="Full name" value={fullName} onChangeText={setFullName} autoComplete="name" />
