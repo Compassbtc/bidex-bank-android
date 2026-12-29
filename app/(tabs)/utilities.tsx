@@ -110,9 +110,13 @@ export default function Utilities() {
   }, [activeVarsData, activeTab, country]);
   useEffect(() => { if (!variation && plans.length === 1) setVariation(plans[0].code); }, [plans, variation]);
 
-  const selected = plans.find((v) => v.code === variation);
-  const flexible = Boolean(selected && !selected.fixed);
   const isNg = country === "NG";
+  // Nigerian airtime is amount-based: use the provider's flexible VTpass
+  // variation internally, without asking the customer to select a plan.
+  const nigeriaAirtime = activeTab === "airtime" && isNg;
+  const selected = nigeriaAirtime ? plans.find((v) => !v.fixed) : plans.find((v) => v.code === variation);
+  const effectiveVariationCode = nigeriaAirtime ? (selected?.code ?? "") : variation;
+  const flexible = nigeriaAirtime || Boolean(selected && !selected.fixed);
   const ngnRate = activeVarsData?.rate ?? 0;
   // Nigerian airtime is entered and charged in whole naira. Keep the client quote
   // identical to the integer amount sent to the server.
@@ -128,7 +132,7 @@ export default function Utilities() {
     const purchaseType = activeTab === "airtime" ? airtimeTypeId : type;
     const purchaseOperator = activeTab === "airtime" ? airtimeSelectedOp : op;
     const currentVariations = activeVarsData?.items ?? [];
-    const currentVariation = currentVariations.find((item) => item.code === variation);
+    const currentVariation = currentVariations.find((item) => item.code === effectiveVariationCode);
     if (
       purchaseType === null || !purchaseOperator || !selected ||
       activeVars.loading || !activeVarsData || !currentVariation
@@ -205,9 +209,9 @@ export default function Utilities() {
       {(types.loading || activeOps.loading) && <Text style={s.muted}>Loading services…</Text>}
       <ErrorText>{types.error ?? activeOps.error ?? activeVars.error}</ErrorText>
       <Select label="Network / provider" loading={activeOps.loading} value={activeTab === "airtime" ? airtimeSelectedOp : op} onChange={(v) => { if (activeTab === "airtime") setAirtimeOperator(v); else setOp(v); setVariation(""); setAmount(""); setError(null); }} modalTopOffset={16} listTopOffset={48} options={(activeOps.data ?? []).map((o) => ({ value: o.id, label: o.name }))} />
-      <Select label="Plan" loading={activeVars.loading} value={variation} onChange={(value) => { setVariation(value); setError(null); }} modalTopOffset={activeTab === "airtime" ? 16 : 0} listTopOffset={activeTab === "airtime" ? 16 : 0}
-        options={plans.map((p) => ({ value: p.code, label: p.name, hint: p.fixed ? usd(p.usd) : undefined }))} />
-      {flexible && <Field label={isNg ? "Amount (NGN)" : "Amount (USD)"} value={amount} onChangeText={(value) => { setAmount(isNg ? value.replace(/[^0-9]/g, "") : value.replace(/[^0-9.]/g, "")); setError(null); }} keyboardType="decimal-pad" />}
+      {!nigeriaAirtime && <Select label="Plan" loading={activeVars.loading} value={variation} onChange={(value) => { setVariation(value); setError(null); }} modalTopOffset={activeTab === "airtime" ? 16 : 0} listTopOffset={activeTab === "airtime" ? 16 : 0}
+        options={plans.map((p) => ({ value: p.code, label: p.name, hint: p.fixed ? usd(p.usd) : undefined }))} />}
+      {(nigeriaAirtime || flexible) && <Field label={isNg ? "Amount (NGN)" : "Amount (USD)"} value={amount} onChangeText={(value) => { setAmount(isNg ? value.replace(/[^0-9]/g, "") : value.replace(/[^0-9.]/g, "")); setError(null); }} keyboardType="decimal-pad" />}
       <Field label={`Phone number${prefix ? ` (+${prefix})` : ""}`} value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
       {selected && price > 0 && (
         <Card><View style={s.row}><Text style={s.muted}>You pay</Text><Text style={s.h2}>{usd(price)}</Text></View></Card>
@@ -220,7 +224,7 @@ export default function Utilities() {
           if (flexible && !isNg && input < 0.5) { setError("Enter an amount of at least $0.50."); return; }
           if (phone.trim().length < 6) { setError("Enter a valid phone number."); return; }
           setAuthorizationOpen(true);
-        }} disabled={!biometricReady || activeVars.loading || !selected || !currentVariationsHasCode(activeVarsData?.items, variation) || !(price > 0) || phone.trim().length < 6 || (flexible && isNg && input < 100) || (flexible && !isNg && input < 0.5)} />
+        }} disabled={!biometricReady || activeVars.loading || !selected || !currentVariationsHasCode(activeVarsData?.items, effectiveVariationCode) || !(price > 0) || phone.trim().length < 6 || (flexible && isNg && input < 100) || (flexible && !isNg && input < 0.5)} />
       </View>
       <PaymentAuthorizationModal visible={authorizationOpen} biometricEnabled={biometricEnabled} usePin={usePin} busy={busy} pin={pin} onPinChange={setPin} onBiometric={buy} onConfirmPin={buy} onUsePin={() => setUsePin(true)} onBackToBiometrics={() => { setUsePin(false); setPin(""); setError(null); }} onClose={() => { setAuthorizationOpen(false); setUsePin(false); setPin(""); setError(null); }} error={error} title="Authorize purchase" />
       </View>
