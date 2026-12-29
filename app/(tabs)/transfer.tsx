@@ -13,18 +13,12 @@ type Beneficiary = { id: string; label?: string; account_name: string; account_n
 
 function displayBankCurrency(code: string) {
   const normalized = String(code ?? "").toUpperCase();
-  if (normalized === "EUR") return "GHC";
-  if (normalized === "NGN") return "EUR";
-  if (normalized === "GHS" || normalized === "GHC") return "NGN";
-  return normalized;
+  return normalized === "GHS" ? "GHC" : normalized;
 }
 
 function actualPayoutCurrency(displayCode: string) {
   const normalized = String(displayCode ?? "").toUpperCase();
-  if (normalized === "GHC") return "EUR";
-  if (normalized === "EUR") return "NGN";
-  if (normalized === "NGN") return "GHS";
-  return normalized;
+  return normalized === "GHC" ? "GHS" : normalized;
 }
 
 const PAYOUT_COUNTRIES: Record<string, { code: string; name: string }> = {
@@ -81,12 +75,18 @@ export default function Transfer() {
   const profile = dashboard.data?.profile;
   const availableBalance = Number(profile?.balance ?? 0);
   const currencyOptions = (rateState.data?.rates ?? []).filter((r: AccountRate) => r.withdraw_enabled && r.code !== "USDT");
-  const displayCurrencyOptions = currencyOptions.map((rate: AccountRate) => ({ ...rate, code: displayBankCurrency(rate.code) }));
-  const eurIndex = displayCurrencyOptions.findIndex((r: AccountRate) => r.code === "EUR");
-  const usdIndex = displayCurrencyOptions.findIndex((r: AccountRate) => r.code === "USD");
-  if (eurIndex !== -1 && usdIndex !== -1) {
-    [displayCurrencyOptions[eurIndex], displayCurrencyOptions[usdIndex]] = [displayCurrencyOptions[usdIndex], displayCurrencyOptions[eurIndex]];
-  }
+  const mappedCurrencyOptions = currencyOptions.map((rate: AccountRate) => ({ ...rate, code: displayBankCurrency(rate.code) }));
+  const priorityCurrencies = ["NGN", "EUR", "GHC"];
+  const priorityOptions = priorityCurrencies
+    .map((code) => mappedCurrencyOptions.find((rate: AccountRate) => rate.code === code))
+    .filter((rate): rate is AccountRate => Boolean(rate));
+  const priorityCodes = new Set(priorityOptions.map((rate: AccountRate) => rate.code));
+  const remainingOptions = mappedCurrencyOptions.filter((rate: AccountRate) => !priorityCodes.has(rate.code));
+  const displayCurrencyOptions = [
+    ...remainingOptions.slice(0, 2),
+    ...priorityOptions,
+    ...remainingOptions.slice(2),
+  ];
   const payoutCurrency = actualPayoutCurrency(bankCurrency);
   const selectedCurrency = currencyOptions.find((r: AccountRate) => r.code === payoutCurrency);
   const country = PAYOUT_COUNTRIES[payoutCurrency];
