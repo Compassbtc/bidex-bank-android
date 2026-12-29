@@ -74,7 +74,7 @@ export async function enableBiometricLogin(email: string, password: string) {
     await SecureStore.setItemAsync(accountStorageKey("credentials", userId), JSON.stringify({ email: email.trim(), password }));
     await SecureStore.setItemAsync(LOGIN_ACCOUNT_KEY, userId);
   } catch (setupError) {
-    await supabase.from("profiles").update({ biometrics_enabled: false }).eq("id", userId).catch(() => undefined);
+    try { await supabase.from("profiles").update({ biometrics_enabled: false }).eq("id", userId); } catch { /* Keep cleanup best-effort. */ }
     await revokeNativePaymentDevice().catch(() => undefined);
     await deleteNativePaymentKey().catch(() => undefined);
     throw setupError;
