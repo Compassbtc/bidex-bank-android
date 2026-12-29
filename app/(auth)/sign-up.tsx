@@ -82,7 +82,7 @@ export default function SignUp() {
           </>
         ) : (
           <>
-            <Text style={s.muted}>{info} Enter the 6-digit code sent to {email}.</Text>
+            <Text style={[s.muted, { marginBottom: 8 }]}>{info} Enter the 6-digit code sent to {email}.</Text>
             <Field label="Verification code" value={code} onChangeText={setCode} keyboardType="number-pad" maxLength={6} autoComplete="one-time-code" />
             <ErrorText>{error}</ErrorText>
             <Button title="Verify and create account" onPress={verify} loading={busy} disabled={code.length !== 6} />
