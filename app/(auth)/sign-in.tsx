@@ -1,16 +1,17 @@
 import { useState } from "react";
 import { useEffect } from "react";
-import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from "react-native";
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from "react-native";
 import { Link } from "expo-router";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { supabase } from "@/lib/supabase";
-import { Button, ErrorText, Field, s } from "@/components/ui";
+import { Button, ErrorText, Field, s, useAppErrorAlert } from "@/components/ui";
 import { colors } from "@/lib/theme";
 import { AuthHeader } from "@/components/AuthHeader";
 import { biometricLogin, canBiometricLogin, enableBiometricLogin, hasBiometricLoginCredentials, isBiometricLoginEnabled, setActiveBiometricAccount } from "@/lib/biometric";
 
 export default function SignIn() {
+  const showError = useAppErrorAlert();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -35,11 +36,11 @@ export default function SignIn() {
         if (!alreadyEnabled || !credentialsReady) {
           Alert.alert("Enable biometrics?", "Set up your own fingerprint or face authorization for this BIDEX account.", [
             { text: "Not now", style: "cancel" },
-            { text: "Enable", onPress: async () => { try { await enableBiometricLogin(email.trim(), password); setFingerprintEnabled(true); } catch (e) { Alert.alert("Biometric setup", e instanceof Error ? e.message : String(e)); } } },
+            { text: "Enable", onPress: async () => { try { await enableBiometricLogin(email.trim(), password); setFingerprintEnabled(true); } catch (e) { showError("Biometric setup", e instanceof Error ? e.message : String(e)); } } },
           ]);
         }
       } catch (e) {
-        Alert.alert("Biometric status", e instanceof Error ? e.message : String(e));
+        showError("Biometric status", e instanceof Error ? e.message : String(e));
       }
     }
     setBusy(false);
