@@ -26,8 +26,6 @@
         "expo-splash-screen",
         {
           "backgroundColor": "#FFFFFF",
-          "image": "./assets/bidex-splash-image.png",
-          "imageWidth": 220,
           "resizeMode": "contain"
         }
       ],
