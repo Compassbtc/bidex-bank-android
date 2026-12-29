@@ -227,12 +227,13 @@ function Gate() {
     };
   }, [session?.user.id, loading]);
 
-  // Hide the operating-system splash as soon as this React screen is mounted.
-  // The native BIDEX wordmark below remains visible while authentication and
-  // dashboard data are being prepared.
+  // Keep the native Android BIDEX splash visible from the instant the app
+  // opens until authentication and the initial dashboard preload are ready.
+  const splashReady = !loading && recoveryLinkReady && routeRestored &&
+    (!session?.user.id || preloadedUserId === session.user.id);
   useEffect(() => {
-    void SplashScreen.hideAsync().catch(() => {});
-  }, []);
+    if (splashReady) void SplashScreen.hideAsync().catch(() => {});
+  }, [splashReady]);
 
   // Do not persist navigation routes. While the process remains alive,
   // Expo Router keeps the current screen and its in-memory form state.
