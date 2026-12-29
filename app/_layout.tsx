@@ -1,6 +1,7 @@
 import React, { useEffect } from "react";
 import { Linking } from "react-native";
-import { Stack, useRouter, useSegments } from "expo-router";
+import { Stack, useRouter, useSegments, usePathname } from "expo-router";
+import * as SecureStore from "expo-secure-store";
 import { StatusBar } from "expo-status-bar";
 import * as SplashScreen from "expo-splash-screen";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -134,7 +135,9 @@ const offlineStyles = StyleSheet.create({
 function Gate() {
   const { session, loading } = useAuth();
   const segments = useSegments();
+  const pathname = usePathname();
   const router = useRouter();
+  const [routeRestored, setRouteRestored] = React.useState(false);
   const [preloadedUserId, setPreloadedUserId] = React.useState<string | null>(null);
 
   useEffect(() => {
@@ -198,15 +201,52 @@ function Gate() {
     }
   }, [loading, session?.user.id, preloadedUserId]);
 
+  // Restore the last visited route after a process restart. This also keeps
+  // the selected sign-in/sign-up/verification screen when the app is resumed
+  // after Android has reclaimed its background process.
   useEffect(() => {
-    if (loading) return;
+    if (loading || routeRestored) return;
+    const dashboardReady = !session?.user.id || preloadedUserId === session.user.id;
+    if (!dashboardReady) return;
+    let active = true;
+    void (async () => {
+      let savedPath: string | null = null;
+      try { savedPath = await SecureStore.getItemAsync("bidex.last.route"); } catch {}
+      if (!active) return;
+      const savedIsAuth = Boolean(savedPath?.startsWith("/(auth)/"));
+      const savedIsRecovery = savedPath === "/reset-password" || savedPath === "/auth/email-confirmation";
+      const savedIsProtected = Boolean(savedPath && !savedIsAuth && !savedIsRecovery && savedPath.startsWith("/"));
+      if (session && savedIsProtected) {
+        if (savedPath !== pathname) router.replace(savedPath as never);
+      } else if (!session && (savedIsAuth || savedIsRecovery)) {
+        if (savedPath !== pathname) router.replace(savedPath as never);
+      } else if (!session) {
+        router.replace("/(auth)/sign-in");
+      } else {
+        router.replace("/(tabs)");
+      }
+      setRouteRestored(true);
+    })();
+    return () => { active = false; };
+  }, [session, loading, preloadedUserId, routeRestored, pathname, router]);
+
+  // Persist route changes so Android can reopen the same page if it recreates
+  // the app process while the app is in the background.
+  useEffect(() => {
+    if (!routeRestored || !pathname || pathname === "/") return;
+    if (!pathname.startsWith("/")) return;
+    SecureStore.setItemAsync("bidex.last.route", pathname).catch(() => {});
+  }, [pathname, routeRestored]);
+
+  useEffect(() => {
+    if (loading || !routeRestored) return;
     const inAuth = segments[0] === "(auth)";
     const isResetPassword = segments[0] === "reset-password";
     const isEmailConfirmation = segments[0] === "auth" && segments[1] === "email-confirmation";
     const dashboardReady = Boolean(session?.user.id && preloadedUserId === session.user.id);
     if (!session && !inAuth && !isResetPassword && !isEmailConfirmation) router.replace("/(auth)/sign-in");
     if (session && dashboardReady && inAuth) router.replace("/(tabs)");
-  }, [session, loading, preloadedUserId, segments, router]);
+  }, [session, loading, preloadedUserId, segments, router, routeRestored]);
 
   if (loading || (session && preloadedUserId !== session.user.id)) return null;
   return (
