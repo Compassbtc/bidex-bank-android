@@ -328,7 +328,7 @@ export default function Deposit() {
             <ErrorText>{formError}</ErrorText>
           </Card>
         </View>
-      ) : (      <View style={{ transform: [{ translateY: 20 }] }}>
+      ) : (<>      <View style={{ transform: [{ translateY: 20 }] }}>
         <Field label={isNgn ? "Amount (NGN)" : "Amount to receive (USD)"} value={value} onChangeText={setValue} keyboardType="decimal-pad" />
       </View>
       <View style={{ transform: [{ translateY: 24 }] }}><Card style={{ borderWidth: 1, borderColor: colors.border, gap: 12 }}>
@@ -340,7 +340,7 @@ export default function Deposit() {
       <ErrorText>{formError}</ErrorText>
       <View style={{ transform: [{ translateY: 60 }] }}>
         <Button title="Continue to payment" onPress={start} loading={busy} disabled={!valid || !selected} />
-      </View>)}
+      </View></>)}
       </View>
       </View>
       <Modal visible={Boolean(ngnDetails)} transparent animationType="slide" statusBarTranslucent onRequestClose={cancelNgnCheckout}>
