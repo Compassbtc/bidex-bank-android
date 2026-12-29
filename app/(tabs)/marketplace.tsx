@@ -3,7 +3,7 @@ import { Alert, Pressable, ScrollView, Text, View } from "react-native";
 import { assertOk, nativeAction } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
 import { useAsync } from "@/lib/useAsync";
-import { Button, Card, ErrorText, s } from "@/components/ui";
+import { Button, Card, ErrorText, s, showAppError } from "@/components/ui";
 import { Empty, Select } from "@/components/pickers";
 import PaymentAuthorizationModal from "@/components/PaymentAuthorizationModal";
 import { colors, usd } from "@/lib/theme";
@@ -55,7 +55,6 @@ const formatPhone = (value: string | null) => {
 };
 
 export default function Marketplace() {
-  const showError = useAppErrorAlert();
   const [tab, setTab] = useState("media");
   return (
     <ScrollView contentContainerStyle={[s.screen, { transform: [{ translateY: -12 }] }]} keyboardShouldPersistTaps="handled">
@@ -157,7 +156,7 @@ function MediaStore() {
       const credentials = deliveryText(result.delivery).join("\n\n");
       Alert.alert(order.service_name, credentials || `Status: ${result.status ?? order.status}`);
       orders.reload();
-    } catch (e) { showError("Couldn't refresh order", e instanceof Error ? e.message : String(e)); }
+    } catch (e) { showAppError("Couldn't refresh order", e instanceof Error ? e.message : String(e)); }
   }
 
   return (
@@ -301,7 +300,7 @@ function VirtualNumbers() {
       if (result.code || result.sms) setCode(result);
       active.reload(); history.reload();
       if (!result.code && !result.sms && result.state !== "cancelled") Alert.alert("Still waiting", "No verification code has arrived yet.");
-    } catch (e) { showError("Couldn't check status", e instanceof Error ? e.message : String(e)); }
+    } catch (e) { showAppError("Couldn't check status", e instanceof Error ? e.message : String(e)); }
     finally { setBusy(false); }
   }
 
@@ -312,7 +311,7 @@ function VirtualNumbers() {
       assertOk(await nativeAction<{ error?: string | null }>("marketplace.sms.cancel", { orderId: active.data.id }));
       setCode(null); active.reload(); history.reload();
       Alert.alert("Cancelled", "The number was cancelled and the payment refunded.");
-    } catch (e) { showError("Couldn't cancel", e instanceof Error ? e.message : String(e)); }
+    } catch (e) { showAppError("Couldn't cancel", e instanceof Error ? e.message : String(e)); }
     finally { setBusy(false); }
   }
 
