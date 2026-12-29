@@ -211,7 +211,7 @@ function Gate() {
     if (!dashboardReady) return;
 
     const isResetPassword = segments[0] === "reset-password";
-    const isEmailConfirmation = segments[0] === "auth" && segments[1] === "email-confirmation";
+    const isEmailConfirmation = segments.join("/") === "auth/email-confirmation";
 
     if (session && !isResetPassword && !isEmailConfirmation) {
       if (pathname !== "/(tabs)" && segments[0] !== "(tabs)") {
