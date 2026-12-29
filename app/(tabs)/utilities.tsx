@@ -31,6 +31,28 @@ function vtPrice(baseUsd: number, markupPercent: number) {
   return Math.round((base + markup) * 100) / 100;
 }
 
+
+// VTpass occasionally returns transient gateway/availability errors. Retry
+// Airtime catalogue reads before presenting an unavailable state to the user.
+async function airtimeCatalogueRequest<T>(action: string, data: Record<string, unknown>): Promise<T> {
+  let lastError: unknown;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      return await nativeAction<T>(action, data);
+    } catch (error) {
+      lastError = error;
+      const status = error && typeof error === "object" && "status" in error
+        ? Number((error as { status?: unknown }).status)
+        : 0;
+      const message = error instanceof Error ? error.message : String(error);
+      const transient = status >= 500 || status === 0 || /temporar|unavailable|network|timeout|fetch failed|try again/i.test(message);
+      if (!transient || attempt === 2) break;
+      await new Promise((resolve) => setTimeout(resolve, 600 * (attempt + 1)));
+    }
+  }
+  throw lastError instanceof Error ? lastError : new Error(String(lastError ?? "VTpass catalogue is unavailable."));
+}
+
 // Airtime, data and bill payments via VTpass (utility.* actions).
 export default function Utilities() {
   const [activeTab, setActiveTab] = useState<"data" | "airtime">("data");
@@ -62,13 +84,13 @@ export default function Utilities() {
 
   // Preload Airtime providers and plans in the background as soon as product types arrive.
   const airtimeTypeId = types.data?.find((t) => /airtime|top.?up|recharge/i.test(t.name))?.id ?? null;
-  const airtimeOps = useAsync(async () => (airtimeTypeId === null ? [] : nativeAction<Operator[]>("utility.operators", { country, productType: airtimeTypeId })), [country, airtimeTypeId]);
+  const airtimeOps = useAsync(async () => (airtimeTypeId === null ? [] : airtimeCatalogueRequest<Operator[]>("utility.operators", { country, productType: airtimeTypeId })), [country, airtimeTypeId]);
   const airtimeDefaultOp = airtimeOps.data?.find((o) => /mtn/i.test(o.name))?.id ?? airtimeOps.data?.[0]?.id ?? "";
   useEffect(() => { if (airtimeOperator && !airtimeOps.data?.some((o) => o.id === airtimeOperator)) setAirtimeOperator(""); }, [airtimeOps.data, airtimeOperator]);
   const airtimeSelectedOp = airtimeOperator || airtimeDefaultOp;
   const airtimeVars = useAsync(async () => {
     if (airtimeTypeId === null || !airtimeSelectedOp) return null;
-    const result = await nativeAction<{ rate: number; items: Variation[] }>("utility.variations", { operator: airtimeSelectedOp, productType: airtimeTypeId, country });
+    const result = await airtimeCatalogueRequest<{ rate: number; items: Variation[] }>("utility.variations", { operator: airtimeSelectedOp, productType: airtimeTypeId, country });
     return { ...result, country, productType: airtimeTypeId, operator: airtimeSelectedOp } satisfies VariationResponse;
   }, [country, airtimeTypeId, airtimeSelectedOp]);
 
