@@ -135,7 +135,6 @@ function Gate() {
   const { session, loading } = useAuth();
   const segments = useSegments();
   const pathname = usePathname();
-  const routeKey = segments.length ? `/${segments.join("/")}` : pathname;
   const router = useRouter();
   const [routeRestored, setRouteRestored] = React.useState(false);
   const [preloadedUserId, setPreloadedUserId] = React.useState<string | null>(null);
