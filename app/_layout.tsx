@@ -139,23 +139,55 @@ function Gate() {
   const routeKey = segments.length ? `/${segments.join("/")}` : pathname;
   const router = useRouter();
   const [routeRestored, setRouteRestored] = React.useState(false);
+  const [recoveryLinkReady, setRecoveryLinkReady] = React.useState(false);
   const [preloadedUserId, setPreloadedUserId] = React.useState<string | null>(null);
 
   useEffect(() => {
+    let active = true;
     const handleRecoveryUrl = async (url: string | null) => {
       if (!url || !url.startsWith("bidex://reset-password")) return;
+      const query = url.split("?")[1]?.split("#")[0] ?? "";
       const fragment = url.split("#")[1] ?? "";
-      const params = new URLSearchParams(fragment);
-      const access_token = params.get("access_token");
-      const refresh_token = params.get("refresh_token");
-      if (access_token && refresh_token) {
-        const { error } = await supabase.auth.setSession({ access_token, refresh_token });
-        if (error) console.warn("Could not restore recovery session:", error.message);
+      const params = new URLSearchParams(query);
+      const hashParams = new URLSearchParams(fragment);
+      const code = params.get("code");
+      const access_token = hashParams.get("access_token") ?? params.get("access_token");
+      const refresh_token = hashParams.get("refresh_token") ?? params.get("refresh_token");
+      const token_hash = params.get("token_hash");
+      const type = params.get("type") ?? "recovery";
+
+      try {
+        if (code) {
+          const { error } = await supabase.auth.exchangeCodeForSession(code);
+          if (error) console.warn("Could not exchange recovery code:", error.message);
+        } else if (access_token && refresh_token) {
+          const { error } = await supabase.auth.setSession({ access_token, refresh_token });
+          if (error) console.warn("Could not restore recovery session:", error.message);
+        } else if (token_hash && type === "recovery") {
+          const { error } = await supabase.auth.verifyOtp({ token_hash, type: "recovery" });
+          if (error) console.warn("Could not verify recovery token:", error.message);
+        }
+      } catch (error) {
+        console.warn("Recovery link processing failed:", error);
       }
+      // Do not let the normal auth gate redirect to the homepage/login before
+      // the recovery callback has had a chance to restore its session.
     };
-    Linking.getInitialURL().then((url) => handleRecoveryUrl(url ?? null));
-    const subscription = Linking.addEventListener("url", ({ url }) => { void handleRecoveryUrl(url); });
-    return () => subscription.remove();
+
+    Linking.getInitialURL().then(async (url) => {
+      await handleRecoveryUrl(url ?? null);
+      if (active) setRecoveryLinkReady(true);
+    }).catch(() => {
+      if (active) setRecoveryLinkReady(true);
+    });
+
+    const subscription = Linking.addEventListener("url", ({ url }) => {
+      void handleRecoveryUrl(url);
+    });
+    return () => {
+      active = false;
+      subscription.remove();
+    };
   }, []);
 
   useEffect(() => {
@@ -206,7 +238,7 @@ function Gate() {
   // Expo Router keeps the current screen and its in-memory form state.
   // After a cold process start, authenticated users begin at the homepage.
   useEffect(() => {
-    if (loading || routeRestored) return;
+    if (loading || !recoveryLinkReady || routeRestored) return;
     const dashboardReady = !session?.user.id || preloadedUserId === session.user.id;
     if (!dashboardReady) return;
 
@@ -225,19 +257,19 @@ function Gate() {
     }
 
     setRouteRestored(true);
-  }, [session, loading, preloadedUserId, routeRestored, pathname, segments, router]);
+  }, [session, loading, recoveryLinkReady, preloadedUserId, routeRestored, pathname, segments, router]);
 
   useEffect(() => {
-    if (loading || !routeRestored) return;
+    if (loading || !recoveryLinkReady || !routeRestored) return;
     const inAuth = segments[0] === "(auth)";
     const isResetPassword = segments[0] === "reset-password";
     const isEmailConfirmation = segments[0] === "auth" && segments[1] === "email-confirmation";
     const dashboardReady = Boolean(session?.user.id && preloadedUserId === session.user.id);
     if (!session && !inAuth && !isResetPassword && !isEmailConfirmation) router.replace("/(auth)/sign-in");
     if (session && dashboardReady && inAuth) router.replace("/(tabs)");
-  }, [session, loading, preloadedUserId, segments, router, routeRestored]);
+  }, [session, loading, recoveryLinkReady, preloadedUserId, segments, router, routeRestored]);
 
-  if (loading || (session && preloadedUserId !== session.user.id) || !routeRestored) {
+  if (loading || !recoveryLinkReady || (session && preloadedUserId !== session.user.id) || !routeRestored) {
     return (
       <View style={{ flex: 1, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" }}>
         <Text
