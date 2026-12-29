@@ -11,10 +11,17 @@ type Recipient = { id: string; recipient_email: string; label: string | null };
 type Bank = { code: string; name: string };
 type Beneficiary = { id: string; label?: string; account_name: string; account_number: string; bank_name: string; bank_code: string; swift_code?: string; routing_number?: string; country: string; currency: string };
 
-function swappedBankCurrency(code: string) {
+function displayBankCurrency(code: string) {
   const normalized = String(code ?? "").toUpperCase();
-  if (normalized === "NGN") return "GHS";
+  if (normalized === "NGN") return "GHC";
   if (normalized === "GHS" || normalized === "GHC") return "NGN";
+  return normalized;
+}
+
+function actualPayoutCurrency(displayCode: string) {
+  const normalized = String(displayCode ?? "").toUpperCase();
+  if (normalized === "GHC") return "NGN";
+  if (normalized === "NGN") return "GHS";
   return normalized;
 }
 
@@ -72,13 +79,13 @@ export default function Transfer() {
   const profile = dashboard.data?.profile;
   const availableBalance = Number(profile?.balance ?? 0);
   const currencyOptions = (rateState.data?.rates ?? []).filter((r: AccountRate) => r.withdraw_enabled && r.code !== "USDT");
-  const displayCurrencyOptions = currencyOptions.map((rate: AccountRate) => ({ ...rate, code: swappedBankCurrency(rate.code) }));
+  const displayCurrencyOptions = currencyOptions.map((rate: AccountRate) => ({ ...rate, code: displayBankCurrency(rate.code) }));
   const eurIndex = displayCurrencyOptions.findIndex((r: AccountRate) => r.code === "EUR");
   const usdIndex = displayCurrencyOptions.findIndex((r: AccountRate) => r.code === "USD");
   if (eurIndex !== -1 && usdIndex !== -1) {
     [displayCurrencyOptions[eurIndex], displayCurrencyOptions[usdIndex]] = [displayCurrencyOptions[usdIndex], displayCurrencyOptions[eurIndex]];
   }
-  const payoutCurrency = swappedBankCurrency(bankCurrency);
+  const payoutCurrency = actualPayoutCurrency(bankCurrency);
   const selectedCurrency = currencyOptions.find((r: AccountRate) => r.code === payoutCurrency);
   const country = PAYOUT_COUNTRIES[payoutCurrency];
   const needsWire = !country;
@@ -90,7 +97,7 @@ export default function Transfer() {
 
   useEffect(() => {
     if (!currencyOptions.length) return;
-    if (!displayCurrencyOptions.some((r: AccountRate) => r.code === bankCurrency)) setBankCurrency(swappedBankCurrency(currencyOptions[0].code));
+    if (!displayCurrencyOptions.some((r: AccountRate) => r.code === bankCurrency)) setBankCurrency(displayBankCurrency(currencyOptions[0].code));
   }, [rateState.data]);
 
   useEffect(() => {
@@ -127,7 +134,7 @@ export default function Transfer() {
   function chooseBeneficiary(b: Beneficiary) {
     setAccountName(b.account_name); setAccountNumber(b.account_number); setBankName(b.bank_name);
     setBankCode(b.bank_code); setSwiftCode(b.swift_code ?? ""); setRoutingNumber(b.routing_number ?? "");
-    setBankCurrency(swappedBankCurrency(b.currency));
+    setBankCurrency(displayBankCurrency(b.currency));
   }
 
   async function openAuthorization() {
@@ -292,7 +299,7 @@ export default function Transfer() {
           <View style={s.row}><Text style={s.label}>Save this account for next time</Text><Switch value={saveBank} onValueChange={setSaveBank} trackColor={{ true: colors.primary }} /></View>
           {saveBank ? <Field label="Nickname (optional)" value={saveBankLabel} onChangeText={setSaveBankLabel} /> : null}
           <Button title="Send to bank" onPress={openAuthorization} loading={busy} disabled={busy || !biometricReady || !canSubmitBank} />
-          {savedBeneficiaries.filter((b) => swappedBankCurrency(b.currency) === bankCurrency).length ? <Card><Text style={s.label}>Saved accounts</Text><View style={{ gap: 8 }}>{savedBeneficiaries.filter((b) => swappedBankCurrency(b.currency) === bankCurrency).map((b) => <View key={b.id} style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: colors.border }}><Pressable onPress={() => chooseBeneficiary(b)} style={{ flex: 1, paddingVertical: 6, paddingHorizontal: 12, borderRadius: 9, backgroundColor: colors.accent }}><Text style={{ color: colors.primary, fontWeight: "600" }}>{b.label || b.account_name}</Text><Text style={{ color: colors.muted, fontSize: 12, marginTop: 2 }}>{b.bank_name} · {b.account_number} · {b.currency}</Text></Pressable><Pressable onPress={() => Alert.alert("Delete saved account?", b.label || b.account_name, [{ text: "Cancel", style: "cancel" }, { text: "Delete", style: "destructive", onPress: async () => { try { await nativeAction("beneficiaries.delete", { id: b.id }); beneficiaries.reload(); } catch (e) { setError(e instanceof Error ? e.message : String(e)); } } }])} style={{ paddingVertical: 9, paddingHorizontal: 12, borderRadius: 8, borderWidth: 1, borderColor: "#DC2626" }}><Text style={{ color: "#DC2626", fontWeight: "700", fontSize: 12 }}>DELETE</Text></Pressable></View>)}</View></Card> : null}
+          {savedBeneficiaries.filter((b) => displayBankCurrency(b.currency) === bankCurrency).length ? <Card><Text style={s.label}>Saved accounts</Text><View style={{ gap: 8 }}>{savedBeneficiaries.filter((b) => displayBankCurrency(b.currency) === bankCurrency).map((b) => <View key={b.id} style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: colors.border }}><Pressable onPress={() => chooseBeneficiary(b)} style={{ flex: 1, paddingVertical: 6, paddingHorizontal: 12, borderRadius: 9, backgroundColor: colors.accent }}><Text style={{ color: colors.primary, fontWeight: "600" }}>{b.label || b.account_name}</Text><Text style={{ color: colors.muted, fontSize: 12, marginTop: 2 }}>{b.bank_name} · {b.account_number} · {b.currency}</Text></Pressable><Pressable onPress={() => Alert.alert("Delete saved account?", b.label || b.account_name, [{ text: "Cancel", style: "cancel" }, { text: "Delete", style: "destructive", onPress: async () => { try { await nativeAction("beneficiaries.delete", { id: b.id }); beneficiaries.reload(); } catch (e) { setError(e instanceof Error ? e.message : String(e)); } } }])} style={{ paddingVertical: 9, paddingHorizontal: 12, borderRadius: 8, borderWidth: 1, borderColor: "#DC2626" }}><Text style={{ color: "#DC2626", fontWeight: "700", fontSize: 12 }}>DELETE</Text></Pressable></View>)}</View></Card> : null}
         </View>
       ) : (
         <View style={{ gap: 18, transform: [{ translateY: -16 }] }}>
