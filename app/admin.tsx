@@ -221,7 +221,7 @@ function Transactions({ txs, users, reload, loading }: { txs: Tx[]; users: User[
       Alert.alert("Success", `Status set to ${status}`);
       reload();
     } catch (e) {
-      Alert.alert("Action failed", (e as Error).message);
+      showAppError("Action failed", (e as Error).message);
     } finally {
       setBusy(false);
     }
@@ -236,7 +236,7 @@ function Transactions({ txs, users, reload, loading }: { txs: Tx[]; users: User[
       Alert.alert("Success", "Transaction deleted");
       reload();
     } catch (e) {
-      Alert.alert("Action failed", (e as Error).message);
+      showAppError("Action failed", (e as Error).message);
     } finally {
       setBusy(false);
     }
