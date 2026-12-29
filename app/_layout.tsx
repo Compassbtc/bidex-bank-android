@@ -292,10 +292,10 @@ function Gate() {
           style={{
             color: "#14532D",
             fontFamily: "sans-serif-black",
-            fontSize: 68,
+            fontSize: 96,
             fontWeight: "900",
-            lineHeight: 84,
-            letterSpacing: 1.5,
+            lineHeight: 112,
+            letterSpacing: 2,
             includeFontPadding: true,
             textAlign: "center",
           }}
