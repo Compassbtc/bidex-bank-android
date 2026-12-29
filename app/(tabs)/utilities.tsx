@@ -233,6 +233,9 @@ export default function Utilities() {
       <Select label="Network / provider" loading={activeOps.loading} value={activeTab === "airtime" ? airtimeSelectedOp : op} onChange={(v) => { if (activeTab === "airtime") setAirtimeOperator(v); else setOp(v); setVariation(""); setAmount(""); setError(null); }} modalTopOffset={16} listTopOffset={48} options={(activeOps.data ?? []).map((o) => ({ value: o.id, label: o.name }))} />
       {!nigeriaAirtime && <Select label="Plan" loading={activeVars.loading} value={variation} onChange={(value) => { setVariation(value); setError(null); }} modalTopOffset={activeTab === "airtime" ? 16 : 0} listTopOffset={activeTab === "airtime" ? 16 : 0}
         options={plans.map((p) => ({ value: p.code, label: p.name, hint: p.fixed ? usd(p.usd) : undefined }))} />}
+      {activeTab === "airtime" && Boolean(activeVars.error) && (
+        <Button title="Retry loading airtime options" onPress={() => activeVars.reload()} disabled={activeVars.loading} />
+      )}
       {(nigeriaAirtime || flexible) && <Field label={isNg ? "Amount (NGN)" : "Amount (USD)"} value={amount} onChangeText={(value) => { setAmount(isNg ? value.replace(/[^0-9]/g, "") : value.replace(/[^0-9.]/g, "")); setError(null); }} keyboardType="decimal-pad" />}
       <Field label={`Phone number${prefix ? ` (+${prefix})` : ""}`} value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
       {selected && price > 0 && (
