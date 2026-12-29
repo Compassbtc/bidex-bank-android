@@ -38,13 +38,12 @@ function RateEditorRow({ rate, onSaved, isAdmin }: { rate: AccountRate; onSaved:
     setWithdraw(String(rate.withdraw_rate));
     setDepositEnabled(rate.deposit_enabled);
     setWithdrawEnabled(rate.withdraw_enabled);
-  }, [rate]);
+  }, [rate.code, rate.name, rate.symbol, rate.deposit_rate, rate.withdraw_rate, rate.deposit_enabled, rate.withdraw_enabled]);
 
   const save = async () => {
     const depositRate = Number(deposit);
     const withdrawRate = Number(withdraw);
     if (!name.trim() || !symbol.trim() || !Number.isFinite(depositRate) || depositRate <= 0 || !Number.isFinite(withdrawRate) || withdrawRate <= 0) {
-      Alert.alert("Check currency details", "Enter a name, symbol, and deposit and transfer rates greater than zero.");
       return;
     }
     setBusy(true);
@@ -166,7 +165,6 @@ function AddCurrencyForm({ onSaved, initialCode = "" }: { onSaved: () => void; i
     const depositRate = Number(deposit);
     const withdrawRate = Number(withdraw);
     if (!/^[A-Z0-9]{2,8}$/.test(currencyCode) || !name.trim() || !symbol.trim() || !Number.isFinite(depositRate) || depositRate <= 0 || !Number.isFinite(withdrawRate) || withdrawRate <= 0) {
-      Alert.alert("Check currency details", "Enter a valid currency code, name, symbol, and rates greater than zero.");
       return;
     }
     setBusy(true);
