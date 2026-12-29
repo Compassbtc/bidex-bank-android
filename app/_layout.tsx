@@ -195,19 +195,20 @@ function Gate() {
     };
   }, [session?.user.id, loading]);
 
-  // Show the app as soon as authentication is ready. Dashboard data continues
-  // loading in the background and must never hold the native splash screen open.
   useEffect(() => {
-    if (!loading) {
+    const dashboardReady = !session?.user.id || preloadedUserId === session.user.id;
+    if (!loading && dashboardReady) {
       void SplashScreen.hideAsync().catch(() => {});
     }
-  }, [loading]);
+  }, [loading, session?.user.id, preloadedUserId]);
 
   // Restore the last visited route after a process restart. This also keeps
   // the selected sign-in/sign-up/verification screen when the app is resumed
   // after Android has reclaimed its background process.
   useEffect(() => {
     if (loading || routeRestored) return;
+    const dashboardReady = !session?.user.id || preloadedUserId === session.user.id;
+    if (!dashboardReady) return;
     let active = true;
     void (async () => {
       let savedPath: string | null = null;
@@ -242,11 +243,12 @@ function Gate() {
     const inAuth = segments[0] === "(auth)";
     const isResetPassword = segments[0] === "reset-password";
     const isEmailConfirmation = segments[0] === "auth" && segments[1] === "email-confirmation";
+    const dashboardReady = Boolean(session?.user.id && preloadedUserId === session.user.id);
     if (!session && !inAuth && !isResetPassword && !isEmailConfirmation) router.replace("/(auth)/sign-in");
-    if (session && inAuth) router.replace("/(tabs)");
-  }, [session, loading, segments, router, routeRestored]);
+    if (session && dashboardReady && inAuth) router.replace("/(tabs)");
+  }, [session, loading, preloadedUserId, segments, router, routeRestored]);
 
-  if (loading) return null;
+  if (loading || (session && preloadedUserId !== session.user.id)) return null;
   return (
     <Stack screenOptions={{ headerTintColor: colors.primary, headerShadowVisible: false }}>
       <Stack.Screen name="(auth)" options={{ headerShown: false }} />
