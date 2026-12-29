@@ -4,7 +4,7 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { adminAction, adminGet } from "@/lib/api";
 import { useAsync } from "@/lib/useAsync";
-import { Button, Card, ErrorText, Field, Loading, s, showAppError } from "@/components/ui";
+import { Button, Card, ErrorText, Field, Loading, s } from "@/components/ui";
 import { Empty, Select } from "@/components/pickers";
 import { colors, usd } from "@/lib/theme";
 
@@ -16,7 +16,7 @@ type Removed = { id: string; provider: string; service_code: string; service_nam
 type Data = { users: User[]; transactions: Tx[]; investments: Inv[]; rates: Rate[]; settings: Record<string, any> | null; removedServices: Removed[] };
 
 const run = async (fn: () => Promise<unknown>, done: () => void, okMsg?: string) => {
-  try { await fn(); if (okMsg) Alert.alert(okMsg); done(); } catch (e) { showAppError("Action failed", (e as Error).message); }
+  try { await fn(); if (okMsg) Alert.alert(okMsg); done(); } catch (e) { Alert.alert("Action failed", (e as Error).message); }
 };
 const confirm = (title: string, body: string, onYes: () => void) =>
   Alert.alert(title, body, [{ text: "Cancel", style: "cancel" }, { text: "Confirm", style: "destructive", onPress: onYes }]);
@@ -221,7 +221,7 @@ function Transactions({ txs, users, reload, loading }: { txs: Tx[]; users: User[
       Alert.alert("Success", `Status set to ${status}`);
       reload();
     } catch (e) {
-      showAppError("Action failed", (e as Error).message);
+      Alert.alert("Action failed", (e as Error).message);
     } finally {
       setBusy(false);
     }
@@ -236,7 +236,7 @@ function Transactions({ txs, users, reload, loading }: { txs: Tx[]; users: User[
       Alert.alert("Success", "Transaction deleted");
       reload();
     } catch (e) {
-      showAppError("Action failed", (e as Error).message);
+      Alert.alert("Action failed", (e as Error).message);
     } finally {
       setBusy(false);
     }
@@ -335,7 +335,7 @@ function RateCard({ initial, preset, reload }: { initial: Rate; preset?: boolean
     const deposit = Number(r.deposit_rate);
     const withdraw = Number(r.withdraw_rate);
     if (!code || !r.name.trim() || !r.symbol.trim() || !Number.isFinite(deposit) || !Number.isFinite(withdraw) || deposit <= 0 || withdraw <= 0) {
-      showAppError("Check currency details", "Enter a currency code, name, symbol and rates greater than zero.");
+      Alert.alert("Check currency details", "Enter a currency code, name, symbol and rates greater than zero.");
       return;
     }
     setBusy(true);
@@ -403,7 +403,7 @@ function Settings({ settings, reload }: { settings: Record<string, any> | null; 
         const n = Number(value);
         const max = key.includes("percent") ? 1000 : 100000;
         if (String(value ?? "").trim() === "" || !Number.isFinite(n) || n < 0 || n > max) {
-          showAppError("Invalid value", `Enter a value between 0 and ${max} for ${nice(key)}.`);
+          Alert.alert("Invalid value", `Enter a value between 0 and ${max} for ${nice(key)}.`);
           return;
         }
         patch[key] = n;
@@ -486,7 +486,7 @@ function Services({ removed, reload }: { removed: Removed[]; reload: () => void 
   const [name, setName] = useState("");
   async function refresh() {
     setBusy(true);
-    try { setResults((await adminAction<{ results: { name: string; ok: boolean; message: string }[] }>("refresh_services")).results); } catch (e) { showAppError("Refresh failed", (e as Error).message); }
+    try { setResults((await adminAction<{ results: { name: string; ok: boolean; message: string }[] }>("refresh_services")).results); } catch (e) { Alert.alert("Refresh failed", (e as Error).message); }
     setBusy(false);
   }
   return (
