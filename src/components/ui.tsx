@@ -1,3 +1,4 @@
+import React, { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View, type TextInputProps, type ViewStyle } from "react-native";
 import { colors } from "@/lib/theme";
 
@@ -23,7 +24,16 @@ export function Field({ label, ...props }: TextInputProps & { label: string }) {
   );
 }
 
-export const ErrorText = ({ children }: { children?: string | null }) => (children ? <Text style={{ color: colors.danger }}>{children}</Text> : null);
+export function ErrorText({ children }: { children?: string | null }) {
+  const [visibleMessage, setVisibleMessage] = useState(children ?? null);
+  useEffect(() => {
+    setVisibleMessage(children ?? null);
+    if (!children) return;
+    const timeout = setTimeout(() => setVisibleMessage(null), 10000);
+    return () => clearTimeout(timeout);
+  }, [children]);
+  return visibleMessage ? <Text style={{ color: colors.danger }}>{visibleMessage}</Text> : null;
+}
 export const Loading = () => <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}><ActivityIndicator color={colors.primary} size="large" /></View>;
 export const Card = ({ children, style }: { children: React.ReactNode; style?: ViewStyle }) => <View style={[s.card, style]}>{children}</View>;
 
