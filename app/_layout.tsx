@@ -141,11 +141,21 @@ function Gate() {
   const [routeRestored, setRouteRestored] = React.useState(false);
   const [recoveryLinkReady, setRecoveryLinkReady] = React.useState(false);
   const [preloadedUserId, setPreloadedUserId] = React.useState<string | null>(null);
+  const recoveryLinkPending = React.useRef(false);
 
   useEffect(() => {
     let active = true;
     const handleRecoveryUrl = async (url: string | null) => {
       if (!url || !url.startsWith("bidex://reset-password")) return;
+
+      // Claim the navigation before exchanging the one-time Supabase code.
+      // Otherwise the normal authenticated-session gate can briefly route to
+      // the dashboard on the first click while the recovery session is saved.
+      recoveryLinkPending.current = true;
+      setRecoveryLinkReady(false);
+      setRouteRestored(false);
+      router.replace("/reset-password");
+
       const query = url.split("?")[1]?.split("#")[0] ?? "";
       const fragment = url.split("#")[1] ?? "";
       const params = new URLSearchParams(query);
@@ -185,12 +195,20 @@ function Gate() {
         }
       } catch (error) {
         console.warn("Recovery link processing failed:", error);
+      } finally {
+        if (active) {
+          recoveryLinkPending.current = false;
+          setRecoveryLinkReady(true);
+        }
       }
     };
 
     Linking.getInitialURL().then(async (url) => {
-      await handleRecoveryUrl(url ?? null);
-      if (active) setRecoveryLinkReady(true);
+      if (url?.startsWith("bidex://reset-password")) {
+        await handleRecoveryUrl(url);
+      } else if (active) {
+        setRecoveryLinkReady(true);
+      }
     }).catch(() => {
       if (active) setRecoveryLinkReady(true);
     });
@@ -253,7 +271,7 @@ function Gate() {
   // Expo Router keeps the current screen and its in-memory form state.
   // After a cold process start, authenticated users begin at the homepage.
   useEffect(() => {
-    if (loading || !recoveryLinkReady || routeRestored) return;
+    if (loading || !recoveryLinkReady || routeRestored || recoveryLinkPending.current) return;
     const dashboardReady = !session?.user.id || preloadedUserId === session.user.id;
     if (!dashboardReady) return;
 
