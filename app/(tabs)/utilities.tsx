@@ -100,11 +100,11 @@ export default function Utilities() {
   // from the background, so Data and Airtime choices stay current.
   useEffect(() => {
     const refreshCatalogues = () => {
-      void types.reload();
-      void ops.reload();
-      void vars.reload();
-      void airtimeOps.reload();
-      void airtimeVars.reload();
+      void types.reload(false);
+      void ops.reload(false);
+      void vars.reload(false);
+      void airtimeOps.reload(false);
+      void airtimeVars.reload(false);
     };
     const subscription = AppState.addEventListener("change", (state) => {
       if (state === "active") refreshCatalogues();
