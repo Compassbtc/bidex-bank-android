@@ -314,7 +314,6 @@ export default function Deposit() {
         <Button title="Continue to payment" onPress={start} loading={busy} disabled={!valid || !selected} />
       </View>
       </View>
-      </View>
       <Modal visible={Boolean(ngnDetails)} transparent animationType="slide" statusBarTranslucent onRequestClose={cancelNgnCheckout}>
         <View style={{ flex: 1, justifyContent: "center", backgroundColor: "rgba(0,0,0,0.62)", padding: 16 }}>
           <View style={{ maxHeight: "90%", borderRadius: 18, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, padding: 18 }}>
