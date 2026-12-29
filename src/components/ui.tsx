@@ -53,6 +53,8 @@ export const s = StyleSheet.create({
 
 type AppErrorAlertContextValue = { showError: (title: string, message: string) => void };
 const AppErrorAlertContext = createContext<AppErrorAlertContextValue | null>(null);
+let appErrorHandler: ((title: string, message: string) => void) | null = null;
+export function showAppError(title: string, message: string) { appErrorHandler?.(title, message); }
 
 export function AppErrorAlertProvider({ children }: { children: React.ReactNode }) {
   const [alert, setAlert] = useState<{ title: string; message: string } | null>(null);
@@ -62,6 +64,7 @@ export function AppErrorAlertProvider({ children }: { children: React.ReactNode 
     return () => clearTimeout(timeout);
   }, [alert]);
   const showError = (title: string, message: string) => setAlert({ title, message });
+  useEffect(() => { appErrorHandler = showError; return () => { appErrorHandler = null; }; }, []);
   return (
     <AppErrorAlertContext.Provider value={{ showError }}>
       {children}
