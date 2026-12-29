@@ -34,7 +34,7 @@ function vtPrice(baseUsd: number, markupPercent: number) {
 
 // VTpass occasionally returns transient gateway/availability errors. Retry
 // Airtime catalogue reads before presenting an unavailable state to the user.
-async function airtimeCatalogueRequest<T>(action: string, data: Record<string, unknown>): Promise<T> {
+async function utilityCatalogueRequest<T>(action: string, data: Record<string, unknown>): Promise<T> {
   let lastError: unknown;
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
@@ -74,23 +74,23 @@ export default function Utilities() {
   useEffect(() => { isNativePaymentEnabled().then(setBiometricEnabled).catch(() => setBiometricEnabled(false)).finally(() => setBiometricReady(true)); }, []);
 
   const countries = useAsync(() => nativeAction<Country[]>("utility.countries"));
-  const types = useAsync(() => nativeAction<PType[]>("utility.product-types", { country }), [country]);
-  const ops = useAsync(async () => (type === null ? [] : nativeAction<Operator[]>("utility.operators", { country, productType: type })), [country, type]);
+  const types = useAsync(() => utilityCatalogueRequest<PType[]>("utility.product-types", { country }), [country]);
+  const ops = useAsync(async () => (type === null ? [] : utilityCatalogueRequest<Operator[]>("utility.operators", { country, productType: type })), [country, type]);
   const vars = useAsync(async () => {
     if (type === null || !op) return null;
-    const result = await nativeAction<{ rate: number; items: Variation[] }>("utility.variations", { operator: op, productType: type, country });
+    const result = await utilityCatalogueRequest<{ rate: number; items: Variation[] }>("utility.variations", { operator: op, productType: type, country });
     return { ...result, country, productType: type, operator: op } satisfies VariationResponse;
   }, [country, type, op]);
 
   // Preload Airtime providers and plans in the background as soon as product types arrive.
   const airtimeTypeId = types.data?.find((t) => /airtime|top.?up|recharge/i.test(t.name))?.id ?? null;
-  const airtimeOps = useAsync(async () => (airtimeTypeId === null ? [] : airtimeCatalogueRequest<Operator[]>("utility.operators", { country, productType: airtimeTypeId })), [country, airtimeTypeId]);
+  const airtimeOps = useAsync(async () => (airtimeTypeId === null ? [] : utilityCatalogueRequest<Operator[]>("utility.operators", { country, productType: airtimeTypeId })), [country, airtimeTypeId]);
   const airtimeDefaultOp = airtimeOps.data?.find((o) => /mtn/i.test(o.name))?.id ?? airtimeOps.data?.[0]?.id ?? "";
   useEffect(() => { if (airtimeOperator && !airtimeOps.data?.some((o) => o.id === airtimeOperator)) setAirtimeOperator(""); }, [airtimeOps.data, airtimeOperator]);
   const airtimeSelectedOp = airtimeOperator || airtimeDefaultOp;
   const airtimeVars = useAsync(async () => {
     if (airtimeTypeId === null || !airtimeSelectedOp) return null;
-    const result = await airtimeCatalogueRequest<{ rate: number; items: Variation[] }>("utility.variations", { operator: airtimeSelectedOp, productType: airtimeTypeId, country });
+    const result = await utilityCatalogueRequest<{ rate: number; items: Variation[] }>("utility.variations", { operator: airtimeSelectedOp, productType: airtimeTypeId, country });
     return { ...result, country, productType: airtimeTypeId, operator: airtimeSelectedOp } satisfies VariationResponse;
   }, [country, airtimeTypeId, airtimeSelectedOp]);
 
@@ -233,8 +233,16 @@ export default function Utilities() {
       <Select label="Network / provider" loading={activeOps.loading} value={activeTab === "airtime" ? airtimeSelectedOp : op} onChange={(v) => { if (activeTab === "airtime") setAirtimeOperator(v); else setOp(v); setVariation(""); setAmount(""); setError(null); }} modalTopOffset={16} listTopOffset={48} options={(activeOps.data ?? []).map((o) => ({ value: o.id, label: o.name }))} />
       {!nigeriaAirtime && <Select label="Plan" loading={activeVars.loading} value={variation} onChange={(value) => { setVariation(value); setError(null); }} modalTopOffset={activeTab === "airtime" ? 16 : 0} listTopOffset={activeTab === "airtime" ? 16 : 0}
         options={plans.map((p) => ({ value: p.code, label: p.name, hint: p.fixed ? usd(p.usd) : undefined }))} />}
-      {activeTab === "airtime" && Boolean(activeVars.error) && (
-        <Button title="Retry loading airtime options" onPress={() => activeVars.reload()} disabled={activeVars.loading} />
+      {Boolean(types.error || activeOps.error || activeVars.error) && (
+        <Button
+          title={activeVars.error ? "Retry loading plans" : activeOps.error ? "Retry loading networks" : "Retry loading services"}
+          onPress={() => {
+            if (types.error) void types.reload();
+            if (activeOps.error) void activeOps.reload();
+            if (activeVars.error) void activeVars.reload();
+          }}
+          disabled={types.loading || activeOps.loading || activeVars.loading}
+        />
       )}
       {(nigeriaAirtime || flexible) && <Field label={isNg ? "Amount (NGN)" : "Amount (USD)"} value={amount} onChangeText={(value) => { setAmount(isNg ? value.replace(/[^0-9]/g, "") : value.replace(/[^0-9.]/g, "")); setError(null); }} keyboardType="decimal-pad" />}
       <Field label={`Phone number${prefix ? ` (+${prefix})` : ""}`} value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
