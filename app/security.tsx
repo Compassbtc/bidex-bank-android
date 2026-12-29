@@ -215,6 +215,15 @@ function ChangeEmail() {
           if (syncError) throw syncError;
         }
       }
+      if (emailIsConfirmed && confirmedEmail) {
+        const safeId = user.id.replace(/[^A-Za-z0-9._-]/g, "_");
+        const key = `bidex.biometric-login-credentials-${safeId}`;
+        const saved = await SecureStore.getItemAsync(key);
+        if (saved) {
+          const credentials = JSON.parse(saved) as { email: string; password: string };
+          await SecureStore.setItemAsync(key, JSON.stringify({ ...credentials, email: confirmedEmail.toLowerCase() }));
+        }
+      }
       setCurrentEmail(confirmedEmail);
       if (email.trim() && confirmedEmail.toLowerCase() === email.trim().toLowerCase()) {
         setEmail("");
