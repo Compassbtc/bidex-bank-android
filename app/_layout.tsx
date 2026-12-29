@@ -6,6 +6,7 @@ import * as SplashScreen from "expo-splash-screen";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AuthProvider, useAuth } from "@/lib/auth";
 import { colors } from "@/lib/theme";
+import { AppErrorAlertProvider } from "@/components/ui";
 import { supabase } from "@/lib/supabase";
 import { prefetchDashboard, prefetchMemberSince } from "@/lib/api";
 import { prefetchFootballLivescore } from "@/components/FootballLivescore";
@@ -256,8 +257,10 @@ export default function Root() {
   return (
     <SafeAreaProvider>
       <AuthProvider>
-        <StatusBar style="dark" />
-        <OfflineGuard><Gate /></OfflineGuard>
+        <AppErrorAlertProvider>
+          <StatusBar style="dark" />
+          <OfflineGuard><Gate /></OfflineGuard>
+        </AppErrorAlertProvider>
       </AuthProvider>
     </SafeAreaProvider>
   );
