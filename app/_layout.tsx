@@ -197,7 +197,8 @@ function Gate() {
         console.warn("Recovery link processing failed:", error);
       } finally {
         if (active) {
-          recoveryLinkPending.current = false;
+          // Keep the dashboard gate locked until Expo Router confirms that
+          // the recovery screen is the active route.
           setRecoveryLinkReady(true);
         }
       }
@@ -266,6 +267,15 @@ function Gate() {
   useEffect(() => {
     if (splashReady) void SplashScreen.hideAsync().catch(() => {});
   }, [splashReady]);
+
+  // Release the recovery navigation lock only after the reset form is
+  // confirmed as the active route. This prevents a session-update render
+  // from winning the race and sending the first click to the dashboard.
+  useEffect(() => {
+    if (segments[0] === "reset-password") {
+      recoveryLinkPending.current = false;
+    }
+  }, [segments]);
 
   // Do not persist navigation routes. While the process remains alive,
   // Expo Router keeps the current screen and its in-memory form state.
