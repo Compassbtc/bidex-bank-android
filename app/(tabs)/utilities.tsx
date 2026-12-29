@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Alert, Pressable, ScrollView, Text, View } from "react-native";
+import { Alert, AppState, Pressable, ScrollView, Text, View } from "react-native";
 import { nativeAction, uuid } from "@/lib/api";
 import { useAsync } from "@/lib/useAsync";
 import { Button, Card, ErrorText, Field, s } from "@/components/ui";
@@ -76,8 +76,10 @@ export default function Utilities() {
   const countries = useAsync(() => nativeAction<Country[]>("utility.countries"));
   const types = useAsync(() => utilityCatalogueRequest<PType[]>("utility.product-types", { country }), [country]);
   const ops = useAsync(async () => (type === null ? [] : utilityCatalogueRequest<Operator[]>("utility.operators", { country, productType: type })), [country, type]);
+  const isNigeriaDataType = country === "NG" && type === 4;
+  const validNigeriaDataOperatorIds = ["1", "20", "19", "18"];
   const vars = useAsync(async () => {
-    if (type === null || !op) return null;
+    if (type === null || !op || (isNigeriaDataType && !validNigeriaDataOperatorIds.includes(op))) return null;
     const result = await utilityCatalogueRequest<{ rate: number; items: Variation[] }>("utility.variations", { operator: op, productType: type, country });
     return { ...result, country, productType: type, operator: op } satisfies VariationResponse;
   }, [country, type, op]);
@@ -93,6 +95,26 @@ export default function Utilities() {
     const result = await utilityCatalogueRequest<{ rate: number; items: Variation[] }>("utility.variations", { operator: airtimeSelectedOp, productType: airtimeTypeId, country });
     return { ...result, country, productType: airtimeTypeId, operator: airtimeSelectedOp } satisfies VariationResponse;
   }, [country, airtimeTypeId, airtimeSelectedOp]);
+
+  // Refresh both catalogues while the screen is open and when the app returns
+  // from the background, so Data and Airtime choices stay current.
+  useEffect(() => {
+    const refreshCatalogues = () => {
+      void types.reload();
+      void ops.reload();
+      void vars.reload();
+      void airtimeOps.reload();
+      void airtimeVars.reload();
+    };
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") refreshCatalogues();
+    });
+    const interval = setInterval(refreshCatalogues, 60_000);
+    return () => {
+      subscription.remove();
+      clearInterval(interval);
+    };
+  }, [types.reload, ops.reload, vars.reload, airtimeOps.reload, airtimeVars.reload]);
 
   const availableTypes = (types.data ?? []).filter((t) => !/mobile\s*pin|voucher/i.test(t.name));
   useEffect(() => {
@@ -110,7 +132,18 @@ export default function Utilities() {
   const activeVarsData = activeTab === "airtime"
     ? (airtimeVars.data?.country === country && airtimeVars.data?.productType === airtimeTypeId && airtimeVars.data?.operator === airtimeSelectedOp ? airtimeVars.data : null)
     : (vars.data?.country === country && vars.data?.productType === type && vars.data?.operator === op ? vars.data : null);
-  useEffect(() => { if (!op && activeOps.data?.length) setOp((activeOps.data.find((o) => /mtn/i.test(o.name)) ?? activeOps.data[0]).id); }, [activeOps.data, op]);
+  useEffect(() => {
+    const list = activeOps.data ?? [];
+    if (!list.length) return;
+    const validList = country === "NG" && activeTab === "data"
+      ? list.filter((item) => validNigeriaDataOperatorIds.includes(item.id))
+      : list;
+    if (!validList.length) return;
+    if (!validList.some((item) => item.id === op)) {
+      setOp((validList.find((item) => /mtn/i.test(item.name)) ?? validList[0]).id);
+      setVariation("");
+    }
+  }, [activeOps.data, activeTab, country, op]);
 
   const plans = useMemo(() => {
     const items = activeVarsData?.items ?? [];
@@ -228,8 +261,8 @@ export default function Utilities() {
       <View style={{ transform: [{ translateY: -16 }], gap: 16 }}>
       <Select label="Country" loading={countries.loading} value={country} onChange={(c) => { setCountry(c); setType(null); setOp(""); setVariation(""); }}
         options={(countries.data ?? [{ code: "NG", name: "Nigeria" }]).map((c) => ({ value: c.code, label: c.name }))} />
-      {(types.loading || activeOps.loading) && <Text style={s.muted}>Loading services…</Text>}
-      <ErrorText>{types.error ?? activeOps.error ?? activeVars.error}</ErrorText>
+      {(types.loading || activeOps.loading || activeVars.loading) && <Text style={s.muted}>{activeOps.loading ? "Loading networks…" : "Loading services…"}</Text>}
+      <ErrorText>{types.error ?? activeOps.error ?? (!activeVars.loading ? activeVars.error : null)}</ErrorText>
       <Select label="Network / provider" loading={activeOps.loading} value={activeTab === "airtime" ? airtimeSelectedOp : op} onChange={(v) => { if (activeTab === "airtime") setAirtimeOperator(v); else setOp(v); setVariation(""); setAmount(""); setError(null); }} modalTopOffset={16} listTopOffset={48} options={(activeOps.data ?? []).map((o) => ({ value: o.id, label: o.name }))} />
       {!nigeriaAirtime && <Select label="Plan" loading={activeVars.loading} value={variation} onChange={(value) => { setVariation(value); setError(null); }} modalTopOffset={activeTab === "airtime" ? 16 : 0} listTopOffset={activeTab === "airtime" ? 16 : 0}
         options={plans.map((p) => ({ value: p.code, label: p.name, hint: p.fixed ? usd(p.usd) : undefined }))} />}
