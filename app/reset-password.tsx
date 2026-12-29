@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Alert, Pressable, ScrollView, Text, View } from "react-native";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { supabase } from "@/lib/supabase";
@@ -43,8 +44,8 @@ export default function ResetPassword() {
   }
 
   const eye = (visible: boolean, toggle: () => void, label: string) => (
-    <Pressable onPress={toggle} accessibilityRole="button" accessibilityLabel={visible ? "Hide " + label : "Show " + label} style={{ position: "absolute", right: 14, top: 35, padding: 8 }}>
-      <Text style={{ fontSize: 20, color: "#777" }}>{visible ? "◉" : "◎"}</Text>
+    <Pressable onPress={toggle} accessibilityRole="button" accessibilityLabel={visible ? "Hide " + label : "Show " + label} style={{ position: "absolute", right: 10, top: 35, padding: 8 }}>
+      <MaterialCommunityIcons name={visible ? "eye" : "eye-off"} size={23} color="#4B4B4B" />
     </Pressable>
   );
 
