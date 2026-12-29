@@ -13,14 +13,16 @@ type Beneficiary = { id: string; label?: string; account_name: string; account_n
 
 function displayBankCurrency(code: string) {
   const normalized = String(code ?? "").toUpperCase();
-  if (normalized === "NGN") return "GHC";
+  if (normalized === "EUR") return "GHC";
+  if (normalized === "NGN") return "EUR";
   if (normalized === "GHS" || normalized === "GHC") return "NGN";
   return normalized;
 }
 
 function actualPayoutCurrency(displayCode: string) {
   const normalized = String(displayCode ?? "").toUpperCase();
-  if (normalized === "GHC") return "NGN";
+  if (normalized === "GHC") return "EUR";
+  if (normalized === "EUR") return "NGN";
   if (normalized === "NGN") return "GHS";
   return normalized;
 }
