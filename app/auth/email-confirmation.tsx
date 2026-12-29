@@ -102,7 +102,7 @@ export default function EmailConfirmation() {
       }
     }, 2500);
 
-    void Linking.getInitialURL().then((url) => handleUrl(url)).catch(() => {});
+    void Linking.getInitialURL().then((url) => { if (url) handleUrl(url); }).catch(() => {});
     const subscription = Linking.addEventListener("url", ({ url }) => { void handleUrl(url); });
     return () => {
       active = false;
