@@ -85,10 +85,10 @@ export default function SignUp() {
             <Text style={s.muted}>{info} Enter the 6-digit code sent to {email}.</Text>
             <Field label="Verification code" value={code} onChangeText={setCode} keyboardType="number-pad" maxLength={6} autoComplete="one-time-code" />
             <ErrorText>{error}</ErrorText>
-            <View style={{ marginTop: 8 }}>
+            <View style={{ marginTop: 16 }}>
               <Button title="Verify and create account" onPress={verify} loading={busy} disabled={code.length !== 6} />
             </View>
-            <View style={{ marginTop: 8 }}>
+            <View style={{ marginTop: 24 }}>
               <Button title="Resend code" variant="outline" onPress={sendCode} disabled={busy} />
             </View>
           </>
