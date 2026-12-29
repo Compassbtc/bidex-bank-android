@@ -18,17 +18,17 @@
       ],
       "adaptiveIcon": {
         "foregroundImage": "./assets/bidex-app-icon.png",
-        "backgroundColor": "#FFFFFF"
+        "backgroundColor": "#14532D"
       }
     },
     "plugins": [
       [
         "expo-splash-screen",
         {
-          "image": "./assets/bidex-splash-screen.jpg",
-          "imageWidth": 220,
+          "image": "./assets/bidex-splash-image.png",
+          "imageWidth": 160,
           "resizeMode": "contain",
-          "backgroundColor": "#FFFFFF"
+          "backgroundColor": "#14532D"
         }
       ],
       "expo-router",
