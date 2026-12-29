@@ -21,6 +21,8 @@ export default function Deposit() {
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [ngnDetails, setNgnDetails] = useState<Record<string, unknown> | null>(null);
+  const [ghsDetails, setGhsDetails] = useState<Record<string, unknown> | null>(null);
+  const [ghsLoading, setGhsLoading] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   const [walletAddress, setWalletAddress] = useState<string | null>(null);
   const [walletLoading, setWalletLoading] = useState(false);
@@ -31,7 +33,7 @@ export default function Deposit() {
   const paymentCheckLock = useRef(false);
 
 
-  const currencyOrder = ["USD", "GBP", "NGN", "EUR", "ZAR"];
+  const currencyOrder = ["USD", "GBP", "NGN", "EUR", "GHC", "ZAR"];
   const currencies = (data?.rates ?? [])
     .filter((r) => r.deposit_enabled && r.code !== "USDT")
     .sort((a, b) => {
@@ -42,6 +44,7 @@ export default function Deposit() {
   const isCrypto = activeTab === "crypto";
   const selected = currencies.find((c) => c.code === currency) ?? currencies[0];
   const isNgn = selected?.code === "NGN";
+  const isGhc = selected?.code === "GHC" || selected?.code === "GHS";
 
   // Load the crypto wallet as soon as Deposit mounts, in the background.
   useEffect(() => {
@@ -291,7 +294,7 @@ export default function Deposit() {
         <View style={{ flexDirection: "row", flexWrap: "nowrap", gap: 6 }}>
           {currencies.map((c) => {
             const on = c.code === selected?.code;
-            return <Pressable key={c.code} onPress={() => { setCurrency(c.code); setNgnDetails(null); setStatus(null); }} style={{ flex: 1, minWidth: 0, alignItems: "center", paddingVertical: 10, paddingHorizontal: 2, borderRadius: 10, borderWidth: 1, borderColor: on ? colors.primary : colors.border, backgroundColor: on ? colors.primary : colors.background }}><Text style={{ color: on ? "#fff" : colors.text, fontWeight: "700", fontSize: 12 }}>{c.code}</Text></Pressable>;
+            return <Pressable key={c.code} onPress={() => { setCurrency(c.code); setNgnDetails(null); setGhsDetails(null); setStatus(null); if (c.code === "GHC" || c.code === "GHS") { setGhsLoading(true); setFormError(null); depositAction<{ account: Record<string, unknown> }>("ghs_virtual_account", {}).then((r) => setGhsDetails(r.account)).catch((e) => setFormError(e instanceof Error ? e.message : String(e))).finally(() => setGhsLoading(false)); } }} style={{ flex: 1, minWidth: 0, alignItems: "center", paddingVertical: 10, paddingHorizontal: 2, borderRadius: 10, borderWidth: 1, borderColor: on ? colors.primary : colors.border, backgroundColor: on ? colors.primary : colors.background }}><Text style={{ color: on ? "#fff" : colors.text, fontWeight: "700", fontSize: 12 }}>{c.code}</Text></Pressable>;
           })}
         </View>
         <View style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 10, gap: 4 }}>
@@ -299,7 +302,33 @@ export default function Deposit() {
           <Text style={{ color: colors.text, fontSize: 14, fontWeight: "600" }}>1 USD = {rate.toLocaleString("en-US", { maximumFractionDigits: 4 })} {selected?.code ?? ""}</Text>
         </View>
       </Card>
-      <View style={{ transform: [{ translateY: 20 }] }}>
+      {isGhc ? (
+        <View style={{ transform: [{ translateY: 20 }] }}>
+          <Card style={{ gap: 14 }}>
+            <Text style={s.label}>Your permanent GHS virtual account</Text>
+            {ghsLoading ? <Text style={s.muted}>Creating or loading your Ghana virtual account…</Text> : ghsDetails ? (
+              <>
+                <Text style={s.muted}>Send Ghanaian cedis to this account. You can reuse these details for future deposits.</Text>
+                {[
+                  ["Account Number", ghsDetails.account_number],
+                  ["Bank Name", ghsDetails.bank_name],
+                  ["Account Name", ghsDetails.account_name],
+                ].map(([label, detail]) => (
+                  <View key={String(label)} style={{ borderRadius: 10, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.background, padding: 13, gap: 7 }}>
+                    <Text style={s.muted}>{String(label)}</Text>
+                    <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+                      <Text selectable style={{ color: colors.text, fontSize: 16, fontWeight: "700", flex: 1 }}>{String(detail ?? "")}</Text>
+                      {label === "Account Number" && <Pressable onPress={() => { void (async () => { try { const Clipboard = await import("expo-clipboard"); await Clipboard.setStringAsync(String(detail), { android: { isSensitive: true } }); } catch { Alert.alert("Copy unavailable", "Please copy the account number manually."); } })(); }} style={{ borderWidth: 1, borderColor: colors.primary, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 6 }}><Text style={{ color: colors.primary, fontWeight: "700" }}>Copy</Text></Pressable>}
+                    </View>
+                  </View>
+                ))}
+                <Text style={s.muted}>Your BIDEX USD balance is credited after Flutterwave confirms the bank transfer.</Text>
+              </>
+            ) : <Text style={s.muted}>Your Ghana virtual account is not available yet.</Text>}
+            <ErrorText>{formError}</ErrorText>
+          </Card>
+        </View>
+      ) : (      <View style={{ transform: [{ translateY: 20 }] }}>
         <Field label={isNgn ? "Amount (NGN)" : "Amount to receive (USD)"} value={value} onChangeText={setValue} keyboardType="decimal-pad" />
       </View>
       <View style={{ transform: [{ translateY: 24 }] }}><Card style={{ borderWidth: 1, borderColor: colors.border, gap: 12 }}>
@@ -311,7 +340,7 @@ export default function Deposit() {
       <ErrorText>{formError}</ErrorText>
       <View style={{ transform: [{ translateY: 60 }] }}>
         <Button title="Continue to payment" onPress={start} loading={busy} disabled={!valid || !selected} />
-      </View>
+      </View>)}
       </View>
       </View>
       <Modal visible={Boolean(ngnDetails)} transparent animationType="slide" statusBarTranslucent onRequestClose={cancelNgnCheckout}>
