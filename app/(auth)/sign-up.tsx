@@ -4,7 +4,7 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { signupAction } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
-import { Button, ErrorText, Field, s } from "@/components/ui";
+import { Button, ErrorText, Field, s, useAppErrorAlert } from "@/components/ui";
 import { colors } from "@/lib/theme";
 import { AuthHeader } from "@/components/AuthHeader";
 import { enableBiometricLogin, setActiveBiometricAccount } from "@/lib/biometric";
@@ -13,6 +13,7 @@ import { PinField } from "@/components/pickers";
 // Two steps, matching /api/native/v1/signup: "send" emails a 6-digit code,
 // "verify" checks it and creates the account; then we sign in.
 export default function SignUp() {
+  const showError = useAppErrorAlert();
   const [step, setStep] = useState<"details" | "code">("details");
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -53,7 +54,7 @@ export default function SignUp() {
           await enableBiometricLogin(email.trim(), password);
           Alert.alert("Biometrics enabled", "This account is now the last account available for biometric sign-in.");
         } catch (e) {
-          Alert.alert("Biometric setup", e instanceof Error ? e.message : String(e));
+          showError("Biometric setup", e instanceof Error ? e.message : String(e));
         }
       } },
     ]);
