@@ -25,10 +25,10 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/bidex-splash-image.png",
-          "imageWidth": 220,
+          "image": "./assets/bidex-splash-wordmark.svg",
+          "imageWidth": 360,
           "resizeMode": "contain",
-          "backgroundColor": "#14532D"
+          "backgroundColor": "#FFFFFF"
         }
       ],
       "expo-router",
