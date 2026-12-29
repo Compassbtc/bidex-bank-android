@@ -195,12 +195,12 @@ function Gate() {
     };
   }, [session?.user.id, loading]);
 
+  // Hide the operating-system splash as soon as this React screen is mounted.
+  // The native BIDEX wordmark below remains visible while authentication and
+  // dashboard data are being prepared.
   useEffect(() => {
-    const dashboardReady = !session?.user.id || preloadedUserId === session.user.id;
-    if (!loading && dashboardReady) {
-      void SplashScreen.hideAsync().catch(() => {});
-    }
-  }, [loading, session?.user.id, preloadedUserId]);
+    void SplashScreen.hideAsync().catch(() => {});
+  }, []);
 
   // Do not persist navigation routes. While the process remains alive,
   // Expo Router keeps the current screen and its in-memory form state.
@@ -237,7 +237,27 @@ function Gate() {
     if (session && dashboardReady && inAuth) router.replace("/(tabs)");
   }, [session, loading, preloadedUserId, segments, router, routeRestored]);
 
-  if (loading || (session && preloadedUserId !== session.user.id)) return null;
+  if (loading || (session && preloadedUserId !== session.user.id) || !routeRestored) {
+    return (
+      <View style={{ flex: 1, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" }}>
+        <Text
+          accessibilityRole="header"
+          style={{
+            color: "#14532D",
+            fontFamily: "sans-serif-black",
+            fontSize: 68,
+            fontWeight: "900",
+            lineHeight: 84,
+            letterSpacing: 1.5,
+            includeFontPadding: true,
+            textAlign: "center",
+          }}
+        >
+          BIDEX
+        </Text>
+      </View>
+    );
+  }
   return (
     <Stack screenOptions={{ headerTintColor: colors.primary, headerShadowVisible: false }}>
       <Stack.Screen name="(auth)" options={{ headerShown: false }} />
