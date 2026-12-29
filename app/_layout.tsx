@@ -136,6 +136,7 @@ function Gate() {
   const { session, loading } = useAuth();
   const segments = useSegments();
   const pathname = usePathname();
+  const routeKey = segments.length ? `/${segments.join("/")}` : pathname;
   const router = useRouter();
   const [routeRestored, setRouteRestored] = React.useState(false);
   const [preloadedUserId, setPreloadedUserId] = React.useState<string | null>(null);
@@ -217,7 +218,7 @@ function Gate() {
       const savedIsRecovery = savedPath === "/reset-password" || savedPath === "/auth/email-confirmation";
       const savedIsProtected = Boolean(savedPath && !savedIsAuth && !savedIsRecovery && savedPath.startsWith("/"));
       if (session && savedIsProtected) {
-        if (savedPath !== pathname) router.replace(savedPath as never);
+        if (savedPath !== routeKey) router.replace(savedPath as never);
       } else if (!session && (savedIsAuth || savedIsRecovery)) {
         if (savedPath !== pathname) router.replace(savedPath as never);
       } else if (!session) {
@@ -233,10 +234,9 @@ function Gate() {
   // Persist route changes so Android can reopen the same page if it recreates
   // the app process while the app is in the background.
   useEffect(() => {
-    if (!routeRestored || !pathname || pathname === "/") return;
-    if (!pathname.startsWith("/")) return;
-    SecureStore.setItemAsync("bidex.last.route", pathname).catch(() => {});
-  }, [pathname, routeRestored]);
+    if (!routeRestored || !routeKey || routeKey === "/") return;
+    SecureStore.setItemAsync("bidex.last.route", routeKey).catch(() => {});
+  }, [routeKey, routeRestored]);
 
   useEffect(() => {
     if (loading || !routeRestored) return;
