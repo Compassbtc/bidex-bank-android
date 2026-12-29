@@ -50,7 +50,7 @@ export default function SignIn() {
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView contentContainerStyle={s.screen} keyboardShouldPersistTaps="handled">
           <AuthHeader />
-          <View style={{ transform: [{ translateY: -24 }] }}>
+          <View style={{ transform: [{ translateY: -16 }] }}>
             <Field label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" />
           </View>
           <View style={{ position: "relative", justifyContent: "center", transform: [{ translateY: -20 }] }}>
@@ -62,8 +62,8 @@ export default function SignIn() {
               <MaterialCommunityIcons name="fingerprint" size={32} color="#000000" style={{ transform: [{ rotate: "90deg" }] }} />
             </Pressable>
           </View>
-          <View style={{ transform: [{ translateY: -24 }] }}><ErrorText>{error}</ErrorText></View>
-          <View style={{ marginTop: 12, gap: 12, transform: [{ translateY: -28 }] }}>
+          <View style={{ transform: [{ translateY: -20 }] }}><ErrorText>{error}</ErrorText></View>
+          <View style={{ marginTop: 12, gap: 12, transform: [{ translateY: -24 }] }}>
             <View style={{ transform: [{ translateY: 16 }] }}>
               <Button title="Sign in" onPress={submit} loading={busy} disabled={!email || !password} />
             </View>
