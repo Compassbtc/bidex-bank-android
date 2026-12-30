@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { useEffect } from "react";
+import { useCallback, useState } from "react";
+import { useFocusEffect } from "expo-router";
 import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from "react-native";
 import { Link } from "expo-router";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
@@ -19,7 +19,17 @@ export default function SignIn() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => { canBiometricLogin().then(setFingerprintEnabled).catch(() => setFingerprintEnabled(false)); }, []);
+  // Refresh the saved biometric credentials whenever the sign-in screen
+  // becomes active. Account creation may enable biometrics while this screen
+  // is still mounted, so a one-time mount check can leave the fingerprint
+  // control incorrectly disabled.
+  useFocusEffect(useCallback(() => {
+    let active = true;
+    canBiometricLogin()
+      .then((enabled) => { if (active) setFingerprintEnabled(enabled); })
+      .catch(() => { if (active) setFingerprintEnabled(false); });
+    return () => { active = false; };
+  }, []));
 
   async function submit() {
     setBusy(true); setError(null);
@@ -59,7 +69,7 @@ export default function SignIn() {
             <Pressable onPress={() => setShowPassword((v) => !v)} accessibilityRole="button" accessibilityLabel={showPassword ? "Hide password" : "Show password"} style={{ position: "absolute", right: 60, top: 35, padding: 8 }}>
               <MaterialCommunityIcons name={showPassword ? "eye" : "eye-off"} size={23} color="#4B4B4B" />
             </Pressable>
-            <Pressable onPress={async () => { setBusy(true); setError(null); try { if (!fingerprintEnabled) throw new Error("Enable biometrics for this email by signing in with your password first."); await biometricLogin(); } catch (e) { setError(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); } }} disabled={busy || !fingerprintEnabled} accessibilityRole="button" accessibilityLabel="Sign in with fingerprint" style={{ position: "absolute", right: 10, top: 31, padding: 7 }}>
+            <Pressable onPress={async () => { setBusy(true); setError(null); try { const ready = fingerprintEnabled || await canBiometricLogin(); setFingerprintEnabled(ready); if (!ready) return; await biometricLogin(); } catch (e) { setError(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); } }} disabled={busy || !fingerprintEnabled} accessibilityRole="button" accessibilityLabel="Sign in with fingerprint" style={{ position: "absolute", right: 10, top: 31, padding: 7 }}>
               <MaterialCommunityIcons name="fingerprint" size={32} color="#000000" style={{ transform: [{ rotate: "90deg" }] }} />
             </Pressable>
           </View>
