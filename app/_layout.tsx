@@ -154,7 +154,6 @@ function Gate() {
       recoveryLinkPending.current = true;
       setRecoveryLinkReady(false);
       setRouteRestored(false);
-      router.replace("/reset-password");
 
       const query = url.split("?")[1]?.split("#")[0] ?? "";
       const fragment = url.split("#")[1] ?? "";
@@ -189,6 +188,9 @@ function Gate() {
         // Expo Router may otherwise leave the user on the existing homepage
         // when Android delivers a warm-start Linking "url" event.
         if (recoverySessionReady && active) {
+          // Navigate only after the one-time recovery code has been exchanged
+          // and Supabase has persisted the recovery session. The Stack remains
+          // mounted behind the native splash while this happens.
           router.replace("/reset-password");
         } else {
           console.warn("Recovery link did not establish a valid recovery session.");
@@ -312,27 +314,9 @@ function Gate() {
     if (session && dashboardReady && inAuth) router.replace("/(tabs)");
   }, [session, loading, recoveryLinkReady, preloadedUserId, segments, router, routeRestored]);
 
-  if (loading || !recoveryLinkReady || (session && preloadedUserId !== session.user.id) || !routeRestored) {
-    return (
-      <View style={{ flex: 1, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" }}>
-        <Text
-          accessibilityRole="header"
-          style={{
-            color: "#14532D",
-            fontFamily: "sans-serif-black",
-            fontSize: 96,
-            fontWeight: "900",
-            lineHeight: 112,
-            letterSpacing: 2,
-            includeFontPadding: true,
-            textAlign: "center",
-          }}
-        >
-          BIDEX
-        </Text>
-      </View>
-    );
-  }
+  // Keep Expo Router's Stack mounted while the native splash is visible.
+  // Recovery deep links must be able to navigate before dashboard preload or
+  // normal authenticated routing completes.
   return (
     <Stack screenOptions={{ headerTintColor: colors.primary, headerShadowVisible: false }}>
       <Stack.Screen name="(auth)" options={{ headerShown: false }} />
