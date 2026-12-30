@@ -136,6 +136,7 @@ function Gate() {
   const routeKey = segments.length ? `/${segments.join("/")}` : pathname;
   const router = useRouter();
   const [routeRestored, setRouteRestored] = React.useState(false);
+  const [initialSplashComplete, setInitialSplashComplete] = React.useState(false);
   const [recoveryLinkReady, setRecoveryLinkReady] = React.useState(false);
   const [preloadedUserId, setPreloadedUserId] = React.useState<string | null>(null);
   const recoveryLinkPending = React.useRef(false);
@@ -262,7 +263,13 @@ function Gate() {
   // Keep the native Android BIDEX splash visible from the instant the app
   // opens until authentication and the initial dashboard preload are ready.
   const recoveryRouteActive = segments[0] === "reset-password";
-  const splashReady = recoveryRouteActive || (
+  // Show the BIDEX wordmark only during the first app launch. Once the
+  // initial route is ready, later sign-ins (including fingerprint login)
+  // must not bring the splash overlay back while the session changes.
+  useEffect(() => {
+    if (routeRestored) setInitialSplashComplete(true);
+  }, [routeRestored]);
+  const splashReady = initialSplashComplete || recoveryRouteActive || (
     !loading && recoveryLinkReady && routeRestored &&
     (!session?.user.id || preloadedUserId === session.user.id)
   );
