@@ -40,7 +40,7 @@ export default function ForgotPassword() {
               <Field label="Email address" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" />
             </View>
             <ErrorText>{error}</ErrorText>
-            <Button title={busy ? "Sending…" : "SEND RECOVERY LINK"} onPress={submit} loading={busy} disabled={!email.trim()} />
+            <Button title={busy ? "Sending…" : "SEND RECOVERY LINK"} onPress={submit} loading={busy} disabled={busy || !email.trim()} />
           </View>
         )}
         <Link href="/(auth)/sign-in" style={{ color: colors.text, textAlign: "center", fontSize: 17, fontWeight: "600", marginTop: 28, padding: 8, transform: [{ translateY: 24 }] }}>BACK TO LOGIN</Link>
