@@ -264,8 +264,11 @@ function Gate() {
 
   // Keep the native Android BIDEX splash visible from the instant the app
   // opens until authentication and the initial dashboard preload are ready.
-  const splashReady = !loading && recoveryLinkReady && routeRestored &&
-    (!session?.user.id || preloadedUserId === session.user.id);
+  const recoveryRouteActive = segments[0] === "reset-password";
+  const splashReady = recoveryRouteActive || (
+    !loading && recoveryLinkReady && routeRestored &&
+    (!session?.user.id || preloadedUserId === session.user.id)
+  );
   useEffect(() => {
     if (splashReady) void SplashScreen.hideAsync().catch(() => {});
   }, [splashReady]);
