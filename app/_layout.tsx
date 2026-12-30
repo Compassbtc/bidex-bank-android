@@ -1,8 +1,8 @@
+import { SplashScreen } from "./splash";
 import React, { useEffect } from "react";
 import { Linking } from "react-native";
 import { Stack, useRouter, useSegments, usePathname } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import * as SplashScreen from "expo-splash-screen";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AuthProvider, useAuth } from "@/lib/auth";
 import { colors } from "@/lib/theme";
@@ -11,9 +11,6 @@ import { supabase } from "@/lib/supabase";
 import { prefetchDashboard, prefetchMemberSince } from "@/lib/api";
 import { prefetchFootballLivescore } from "@/components/FootballLivescore";
 import { AppState, Modal, Pressable, Text, View, StyleSheet } from "react-native";
-
-
-void SplashScreen.preventAutoHideAsync().catch(() => {});
 
 const INTERNET_CHECK_URL = "https://web.bidexmobileapp.com/favicon.png";
 
