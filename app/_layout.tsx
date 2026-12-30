@@ -284,11 +284,18 @@ function Gate() {
   // After a cold process start, authenticated users begin at the homepage.
   useEffect(() => {
     if (loading || !recoveryLinkReady || routeRestored || recoveryLinkPending.current) return;
-    const dashboardReady = !session?.user.id || preloadedUserId === session.user.id;
-    if (!dashboardReady) return;
-
     const isResetPassword = segments[0] === "reset-password";
     const isEmailConfirmation = segments.join("/") === "auth/email-confirmation";
+
+    // Recovery does not depend on dashboard data. Let the reset form render
+    // as soon as the recovery session is ready instead of waiting for preload.
+    if (isResetPassword) {
+      setRouteRestored(true);
+      return;
+    }
+
+    const dashboardReady = !session?.user.id || preloadedUserId === session.user.id;
+    if (!dashboardReady) return;
 
     if (session && !isResetPassword && !isEmailConfirmation) {
       if (pathname !== "/(tabs)" && segments[0] !== "(tabs)") {
