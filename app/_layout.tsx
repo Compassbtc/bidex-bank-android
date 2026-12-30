@@ -329,22 +329,14 @@ function Gate() {
   // normal authenticated routing completes.
   return (
     <View style={{ flex: 1 }}>
-      <Stack screenOptions={{ headerTintColor: colors.primary, headerShadowVisible: false }}>
-        <Stack.Screen name="(auth)" options={{ headerShown: false }} />
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="reset-password" options={{ title: "Recover access", headerShown: false }} />
-        <Stack.Screen name="auth/email-confirmation" options={{ title: "Email confirmation", headerShown: false }} />
-        <Stack.Screen name="withdraw" options={{ title: "Withdraw to bank" }} />
-        <Stack.Screen name="security" options={{ title: "Security" }} />
-        <Stack.Screen name="socials" options={{ title: "Socials & support" }} />
-        <Stack.Screen name="admin" options={{ title: "Admin console" }} />
-      </Stack>
       {!splashReady && (
         <View
           accessibilityLabel="BIDEX"
           accessibilityRole="progressbar"
           style={{
             position: "absolute",
+            zIndex: 9999,
+            elevation: 9999,
             top: 0,
             right: 0,
             bottom: 0,
@@ -371,6 +363,16 @@ function Gate() {
           </Text>
         </View>
       )}
+      <Stack screenOptions={{ headerTintColor: colors.primary, headerShadowVisible: false }}>
+        <Stack.Screen name="(auth)" options={{ headerShown: false }} />
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="reset-password" options={{ title: "Recover access", headerShown: false }} />
+        <Stack.Screen name="auth/email-confirmation" options={{ title: "Email confirmation", headerShown: false }} />
+        <Stack.Screen name="withdraw" options={{ title: "Withdraw to bank" }} />
+        <Stack.Screen name="security" options={{ title: "Security" }} />
+        <Stack.Screen name="socials" options={{ title: "Socials & support" }} />
+        <Stack.Screen name="admin" options={{ title: "Admin console" }} />
+      </Stack>
     </View>
   );
 }
