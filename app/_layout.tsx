@@ -266,9 +266,12 @@ function Gate() {
     !loading && recoveryLinkReady && routeRestored &&
     (!session?.user.id || preloadedUserId === session.user.id)
   );
+  // Hand off from Android's native launch screen as soon as this React
+  // layout is mounted. The BIDEX wordmark below remains visible until the
+  // app has completed its initial routing and required data preparation.
   useEffect(() => {
-    if (splashReady) void SplashScreen.hideAsync().catch(() => {});
-  }, [splashReady]);
+    void SplashScreen.hideAsync().catch(() => {});
+  }, []);
 
   // Release the recovery navigation lock only after the reset form is
   // confirmed as the active route. This prevents a session-update render
@@ -325,16 +328,50 @@ function Gate() {
   // Recovery deep links must be able to navigate before dashboard preload or
   // normal authenticated routing completes.
   return (
-    <Stack screenOptions={{ headerTintColor: colors.primary, headerShadowVisible: false }}>
-      <Stack.Screen name="(auth)" options={{ headerShown: false }} />
-      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-      <Stack.Screen name="reset-password" options={{ title: "Recover access", headerShown: false }} />
-      <Stack.Screen name="auth/email-confirmation" options={{ title: "Email confirmation", headerShown: false }} />
-      <Stack.Screen name="withdraw" options={{ title: "Withdraw to bank" }} />
-      <Stack.Screen name="security" options={{ title: "Security" }} />
-      <Stack.Screen name="socials" options={{ title: "Socials & support" }} />
-      <Stack.Screen name="admin" options={{ title: "Admin console" }} />
-    </Stack>
+    <View style={{ flex: 1 }}>
+      <Stack screenOptions={{ headerTintColor: colors.primary, headerShadowVisible: false }}>
+        <Stack.Screen name="(auth)" options={{ headerShown: false }} />
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="reset-password" options={{ title: "Recover access", headerShown: false }} />
+        <Stack.Screen name="auth/email-confirmation" options={{ title: "Email confirmation", headerShown: false }} />
+        <Stack.Screen name="withdraw" options={{ title: "Withdraw to bank" }} />
+        <Stack.Screen name="security" options={{ title: "Security" }} />
+        <Stack.Screen name="socials" options={{ title: "Socials & support" }} />
+        <Stack.Screen name="admin" options={{ title: "Admin console" }} />
+      </Stack>
+      {!splashReady && (
+        <View
+          accessibilityLabel="BIDEX"
+          accessibilityRole="progressbar"
+          style={{
+            position: "absolute",
+            top: 0,
+            right: 0,
+            bottom: 0,
+            left: 0,
+            backgroundColor: "#FFFFFF",
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          <Text
+            accessibilityRole="header"
+            style={{
+              color: "#14532D",
+              fontFamily: "sans-serif-black",
+              fontSize: 96,
+              fontWeight: "900",
+              lineHeight: 112,
+              letterSpacing: 2,
+              includeFontPadding: true,
+              textAlign: "center",
+            }}
+          >
+            BIDEX
+          </Text>
+        </View>
+      )}
+    </View>
   );
 }
 
