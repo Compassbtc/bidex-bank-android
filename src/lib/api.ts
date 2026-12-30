@@ -246,7 +246,29 @@ export const getDepositSetup = () => request<DepositSetup>("/api/native/v1/depos
 export const depositAction = <T = any>(action: string, data: Record<string, unknown>) => request<T>("/api/native/v1/deposit", { method: "POST", body: JSON.stringify({ action, ...data }) });
 export const signupAction = (body: Record<string, unknown>) => request<{ ok: true; message?: string; userId?: string }>("/api/native/v1/signup", { method: "POST", body: JSON.stringify(body) }, false);
 export const emailChangeAction = (body: Record<string, unknown>) => request<{ ok: true; email?: string; message?: string }>("/api/native/v1/email-change", { method: "POST", body: JSON.stringify(body) });
-export const recoveryAction = (email: string) => request<{ success: true }>("/api/native/v1/recovery", { method: "POST", body: JSON.stringify({ email }) }, false);
+export async function recoveryAction(email: string): Promise<{ success: true }> {
+  // Reuse one request ID for every retry. The server passes it to Resend as
+  // the idempotency key, so a lost response cannot send duplicate emails.
+  const requestId = uuid();
+  let lastError: unknown;
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      return await request<{ success: true }>("/api/native/v1/recovery", {
+        method: "POST",
+        body: JSON.stringify({ email, requestId }),
+      }, false);
+    } catch (error) {
+      lastError = error;
+      const status = error && typeof error === "object" && "status" in error
+        ? Number((error as { status?: unknown }).status)
+        : 0;
+      const retryable = status === 0 || status >= 500;
+      if (!retryable || attempt === 3) throw error;
+      await new Promise((resolve) => setTimeout(resolve, attempt * 800));
+    }
+  }
+  throw lastError instanceof Error ? lastError : new Error("Could not send the recovery email. Please try again.");
+}
 export const adminGet = async <T = any>(): Promise<T> => {
   // The admin API performs the server-side admin-role check and returns the
   // complete, paginated transaction history alongside users and settings.
