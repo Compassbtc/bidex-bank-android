@@ -71,14 +71,16 @@ export async function enableBiometricLogin(email: string, password: string) {
   const userId = data.session?.user?.id;
   if (!userId) throw new Error("Please sign in first.");
 
-  // Register the biometric-protected key before updating the profile. This
-  // brings the Android biometric prompt forward instead of making the user
-  // wait for an additional profile read and write first.
+  // Enable the account-level setting first because the registration
+  // endpoint checks profiles.biometrics_enabled before accepting a device.
+  // The previous order caused new accounts to receive the misleading
+  // "Enable biometric authorization in BIDEX security settings first" error.
+  // If device registration fails, the catch block below rolls this setting back.
   try {
-    await registerNativePaymentDevice();
     const { error: profileError } = await supabase.from("profiles")
       .update({ biometrics_enabled: true }).eq("id", userId);
     if (profileError) throw profileError;
+    await registerNativePaymentDevice();
     await setLockEnabled(true, false);
     await SecureStore.setItemAsync(accountStorageKey("credentials", userId), JSON.stringify({ email: email.trim(), password }));
     await SecureStore.setItemAsync(LOGIN_ACCOUNT_KEY, userId);
