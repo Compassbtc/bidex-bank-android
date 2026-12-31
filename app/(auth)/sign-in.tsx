@@ -8,7 +8,7 @@ import { supabase } from "@/lib/supabase";
 import { Button, ErrorText, Field, s, useAppErrorAlert } from "@/components/ui";
 import { colors } from "@/lib/theme";
 import { AuthHeader } from "@/components/AuthHeader";
-import { biometricLogin, canBiometricLogin, enableBiometricLogin, hasBiometricLoginCredentials, isBiometricLoginEnabled, setActiveBiometricAccount } from "@/lib/biometric";
+import { biometricLogin, canBiometricLogin, enableBiometricLogin, hasBiometricLoginCredentials, isBiometricLoginEnabled, saveBiometricLoginCredentials, setActiveBiometricAccount } from "@/lib/biometric";
 
 export default function SignIn() {
   const showError = useAppErrorAlert();
@@ -42,8 +42,15 @@ export default function SignIn() {
         await setActiveBiometricAccount(signedIn.user.id);
         const alreadyEnabled = await isBiometricLoginEnabled(signedIn.user.id);
         const credentialsReady = await hasBiometricLoginCredentials(signedIn.user.id);
-        setFingerprintEnabled(alreadyEnabled && credentialsReady);
-        if (!alreadyEnabled || !credentialsReady) {
+        if (alreadyEnabled && !credentialsReady) {
+          // The user has already enabled biometrics for this account in
+          // Security. A successful password sign-in can safely complete the
+          // missing per-account login credential link without asking them to
+          // enable the setting a second time.
+          await saveBiometricLoginCredentials(email.trim(), password, signedIn.user.id);
+        }
+        setFingerprintEnabled(alreadyEnabled);
+        if (!alreadyEnabled) {
           Alert.alert("Enable biometrics?", "Set up your own fingerprint or face authorization for this BIDEX account.", [
             { text: "Not now", style: "cancel" },
             { text: "Enable", onPress: async () => { try { await enableBiometricLogin(email.trim(), password); setFingerprintEnabled(true); } catch (e) { showError("Biometric setup", e instanceof Error ? e.message : String(e)); } } },
