@@ -52,6 +52,15 @@ export async function setActiveBiometricAccount(userId: string) {
   if (userId) await SecureStore.setItemAsync(LOGIN_ACCOUNT_KEY, userId);
 }
 
+export async function saveBiometricLoginCredentials(email: string, password: string, userId: string) {
+  if (!email.trim() || !password || !userId) throw new Error("Sign in with your email and password to connect biometric login.");
+  await SecureStore.setItemAsync(
+    accountStorageKey("credentials", userId),
+    JSON.stringify({ email: email.trim().toLowerCase(), password }),
+  );
+  await setActiveBiometricAccount(userId);
+}
+
 export async function enableBiometricLogin(email: string, password: string) {
   const { hardware, enrolled } = await biometricSupport();
   if (!hardware || !enrolled) throw new Error("Set up fingerprint or face unlock on your phone first.");
