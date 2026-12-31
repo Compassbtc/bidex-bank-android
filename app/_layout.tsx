@@ -376,7 +376,7 @@ function Gate() {
             accessibilityRole="header"
             style={{
               color: "#14532D",
-              fontFamily: "sans-serif-black",
+              fontFamily: "sans-serif-rounded",
               fontSize: 96,
               fontWeight: "900",
               lineHeight: 112,
