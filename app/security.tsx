@@ -8,7 +8,7 @@ import { supabase } from "@/lib/supabase";
 import { emailChangeAction } from "@/lib/api";
 import { Button, Card, ErrorText, Field, s, showAppError } from "@/components/ui";
 import { nativeBiometricStatus, registerNativePaymentDevice, revokeNativePaymentDevice, deleteNativePaymentKey } from "@/lib/native-payment";
-import { clearBiometricLoginCredentials, setLockEnabled } from "@/lib/biometric";
+import { clearBiometricLoginCredentials, setActiveBiometricAccount, setLockEnabled } from "@/lib/biometric";
 import PaymentAuthorizationModal from "@/components/PaymentAuthorizationModal";
 
 export default function Security() {
@@ -33,18 +33,6 @@ function FingerprintSetting() {
     let active = true;
 
     async function loadBiometricSetting() {
-      // Restore the last known setting locally first so the switch is ready
-      // immediately when the Security page opens.
-      try {
-        const cached = await SecureStore.getItemAsync("bidex_biometrics_enabled");
-        if (active && cached !== null) {
-          setEnabled(cached === "true");
-          setReady(true);
-        }
-      } catch {
-        // Fall back to the account setting below.
-      }
-
       try {
         const { data: authData, error: authError } = await supabase.auth.getUser();
         if (authError) throw authError;
@@ -57,6 +45,13 @@ function FingerprintSetting() {
           return;
         }
 
+        const cacheKey = `bidex_biometrics_enabled_${userId.replace(/[^A-Za-z0-9._-]/g, "_")}`;
+        const cached = await SecureStore.getItemAsync(cacheKey);
+        if (active && cached !== null) {
+          setEnabled(cached === "true");
+          setReady(true);
+        }
+
         const { data, error } = await supabase
           .from("profiles")
           .select("biometrics_enabled")
@@ -67,7 +62,7 @@ function FingerprintSetting() {
         if (active) {
           setEnabled(saved);
           setReady(true);
-          await SecureStore.setItemAsync("bidex_biometrics_enabled", String(saved));
+          await SecureStore.setItemAsync(cacheKey, String(saved));
         }
       } catch {
         if (active) setReady(true);
@@ -102,8 +97,10 @@ function FingerprintSetting() {
           await deleteNativePaymentKey().catch(() => undefined);
           throw registrationError;
         }
+        await setActiveBiometricAccount(userData.user.id);
         setEnabled(true);
-        await SecureStore.setItemAsync("bidex_biometrics_enabled", "true");
+        const cacheKey = `bidex_biometrics_enabled_${userData.user.id.replace(/[^A-Za-z0-9._-]/g, "_")}`;
+        await SecureStore.setItemAsync(cacheKey, "true");
       } else {
         await revokeNativePaymentDevice().catch(() => undefined);
         await deleteNativePaymentKey();
@@ -115,7 +112,8 @@ function FingerprintSetting() {
         if (error) throw error;
         await clearBiometricLoginCredentials(userData.user.id);
         setEnabled(false);
-        await SecureStore.setItemAsync("bidex_biometrics_enabled", "false");
+        const cacheKey = `bidex_biometrics_enabled_${userData.user.id.replace(/[^A-Za-z0-9._-]/g, "_")}`;
+        await SecureStore.setItemAsync(cacheKey, "false");
       }
     } catch (e) {
       showAppError("Enable Biometrics", e instanceof Error ? e.message : String(e));
