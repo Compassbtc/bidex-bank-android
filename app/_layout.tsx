@@ -330,7 +330,7 @@ function Gate() {
     if (loading || !recoveryLinkReady || !routeRestored) return;
     const inAuth = segments[0] === "(auth)";
     const isResetPassword = segments[0] === "reset-password";
-    const isEmailConfirmation = segments[0] === "auth" && segments[1] === "email-confirmation";
+    const isEmailConfirmation = segments.join("/") === "auth/email-confirmation";
     const dashboardReady = Boolean(session?.user.id && preloadedUserId === session.user.id);
     if (!session && !inAuth && !isResetPassword && !isEmailConfirmation) router.replace("/(auth)/sign-in");
     if (session && dashboardReady && inAuth) router.replace("/(tabs)");
