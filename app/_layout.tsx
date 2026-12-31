@@ -270,7 +270,7 @@ function Gate() {
   // until Expo Router has completed navigation to the signed-out auth screen.
   const isEmailConfirmationRoute = segments.join("/") === "auth/email-confirmation";
   const routeMatchesSession = recoveryRouteActive || isEmailConfirmationRoute ||
-    (session ? segments[0] === "(tabs)" : segments[0] === "(auth)");
+    (session ? (segments[0] === "(tabs)" || segments[0] === "admin") : segments[0] === "(auth)");
   const splashReady = recoveryRouteActive || (
     !loading && recoveryLinkReady && routeRestored && routeMatchesSession &&
     (!session?.user.id || preloadedUserId === session.user.id)
