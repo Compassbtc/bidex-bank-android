@@ -12,6 +12,9 @@ import { prefetchDashboard, prefetchMemberSince } from "@/lib/api";
 import { prefetchFootballLivescore } from "@/components/FootballLivescore";
 import { AppState, Modal, Pressable, Text, View, StyleSheet } from "react-native";
 
+// Start signed-out cold launches in the auth group, never on the protected homepage.
+export const unstable_settings = { initialRouteName: "(auth)" };
+
 const INTERNET_CHECK_URL = "https://web.bidexmobileapp.com/favicon.png";
 
 function OfflineGuard({ children }: { children: React.ReactNode }) {
