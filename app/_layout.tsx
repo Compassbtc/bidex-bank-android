@@ -289,17 +289,17 @@ function Gate() {
     }
   }, [segments]);
 
-  // Do not persist navigation routes. While the process remains alive,
-  // Expo Router keeps the current screen and its in-memory form state.
-  // After a cold process start, authenticated users begin at the homepage.
+  // Keep the BIDEX splash visible until the correct first screen is active.
+  // In particular, never reveal the homepage briefly before redirecting a
+  // signed-out user to sign-in.
   useEffect(() => {
     if (loading || !recoveryLinkReady || routeRestored || recoveryLinkPending.current) return;
+
     const isResetPassword = segments[0] === "reset-password";
     const isEmailConfirmation = segments.join("/") === "auth/email-confirmation";
 
-    // Recovery does not depend on dashboard data. Let the reset form render
-    // as soon as the recovery session is ready instead of waiting for preload.
-    if (isResetPassword) {
+    // Recovery and email confirmation screens are allowed to render directly.
+    if (isResetPassword || isEmailConfirmation) {
       setRouteRestored(true);
       return;
     }
@@ -307,14 +307,19 @@ function Gate() {
     const dashboardReady = !session?.user.id || preloadedUserId === session.user.id;
     if (!dashboardReady) return;
 
-    if (session && !isResetPassword && !isEmailConfirmation) {
-      if (pathname !== "/(tabs)" && segments[0] !== "(tabs)") {
+    if (session) {
+      // Authenticated cold starts should land on the homepage. Keep the
+      // splash in place until Expo Router confirms that route is active.
+      if (segments[0] !== "(tabs)") {
         router.replace("/(tabs)");
+        return;
       }
-    } else if (!session) {
-      const inAuth = segments[0] === "(auth)";
-      if (!inAuth && !isResetPassword && !isEmailConfirmation) {
+    } else {
+      // Signed-out cold starts must land on sign-in without showing the
+      // protected homepage for even a single frame.
+      if (segments[0] !== "(auth)") {
         router.replace("/(auth)/sign-in");
+        return;
       }
     }
 
