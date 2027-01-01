@@ -139,9 +139,28 @@ function Gate() {
   const routeKey = segments.length ? `/${segments.join("/")}` : pathname;
   const router = useRouter();
   const [routeRestored, setRouteRestored] = React.useState(false);
+  const [skipSignOutSplash, setSkipSignOutSplash] = React.useState(false);
+  const hadAuthenticatedSession = React.useRef(Boolean(session));
   const [recoveryLinkReady, setRecoveryLinkReady] = React.useState(false);
   const [preloadedUserId, setPreloadedUserId] = React.useState<string | null>(null);
   const recoveryLinkPending = React.useRef(false);
+
+  // A logout is an in-app transition, not a cold launch. Keep the current
+  // screen visible while routing to sign-in instead of showing the BIDEX splash.
+  useEffect(() => {
+    if (session) {
+      hadAuthenticatedSession.current = true;
+      return;
+    }
+    if (hadAuthenticatedSession.current) setSkipSignOutSplash(true);
+  }, [session]);
+
+  useEffect(() => {
+    if (!session && segments[0] === "(auth)" && routeRestored) {
+      setSkipSignOutSplash(false);
+      hadAuthenticatedSession.current = false;
+    }
+  }, [session, segments, routeRestored]);
 
   useEffect(() => {
     let active = true;
@@ -271,7 +290,7 @@ function Gate() {
   const isEmailConfirmationRoute = segments.join("/") === "auth/email-confirmation";
   const routeMatchesSession = recoveryRouteActive || isEmailConfirmationRoute ||
     (session ? (segments[0] === "(tabs)" || segments[0] === "admin") : segments[0] === "(auth)");
-  const splashReady = recoveryRouteActive || (
+  const splashReady = skipSignOutSplash || recoveryRouteActive || (
     !loading && recoveryLinkReady && routeRestored && routeMatchesSession &&
     (!session?.user.id || preloadedUserId === session.user.id)
   );
