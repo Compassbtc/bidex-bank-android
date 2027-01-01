@@ -140,6 +140,7 @@ function Gate() {
   const router = useRouter();
   const [routeRestored, setRouteRestored] = React.useState(false);
   const [skipSignOutSplash, setSkipSignOutSplash] = React.useState(false);
+  const [skipSignInSplash, setSkipSignInSplash] = React.useState(false);
   const hadAuthenticatedSession = React.useRef(Boolean(session));
   const [recoveryLinkReady, setRecoveryLinkReady] = React.useState(false);
   const [preloadedUserId, setPreloadedUserId] = React.useState<string | null>(null);
@@ -149,11 +150,16 @@ function Gate() {
   // screen visible while routing to sign-in instead of showing the BIDEX splash.
   useEffect(() => {
     if (session) {
+      // Signing in is also an in-app transition. Keep the sign-in screen
+      // visible while the dashboard is prepared and Expo Router opens Home.
+      if (!hadAuthenticatedSession.current && segments[0] === "(auth)") {
+        setSkipSignInSplash(true);
+      }
       hadAuthenticatedSession.current = true;
       return;
     }
     if (hadAuthenticatedSession.current) setSkipSignOutSplash(true);
-  }, [session]);
+  }, [session, segments]);
 
   useEffect(() => {
     if (!session && segments[0] === "(auth)" && routeRestored) {
@@ -161,6 +167,12 @@ function Gate() {
       hadAuthenticatedSession.current = false;
     }
   }, [session, segments, routeRestored]);
+
+  useEffect(() => {
+    if (session && segments[0] === "(tabs)" && preloadedUserId === session.user.id) {
+      setSkipSignInSplash(false);
+    }
+  }, [session, segments, preloadedUserId]);
 
   useEffect(() => {
     let active = true;
@@ -290,7 +302,7 @@ function Gate() {
   const isEmailConfirmationRoute = segments.join("/") === "auth/email-confirmation";
   const routeMatchesSession = recoveryRouteActive || isEmailConfirmationRoute ||
     (session ? (segments[0] === "(tabs)" || segments[0] === "admin") : segments[0] === "(auth)");
-  const splashReady = skipSignOutSplash || recoveryRouteActive || (
+  const splashReady = skipSignOutSplash || skipSignInSplash || recoveryRouteActive || (
     !loading && recoveryLinkReady && routeRestored && routeMatchesSession &&
     (!session?.user.id || preloadedUserId === session.user.id)
   );
