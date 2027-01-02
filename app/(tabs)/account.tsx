@@ -70,6 +70,7 @@ function RatesTab() {
           const depositText = code === "USDT" && configured?.deposit_enabled === false ? "Off" : formatRate(deposit);
           const withdrawalText = code === "BIDEX" ? "$0.95"
             : code === "USDT" && configured?.withdraw_enabled === false ? "Off"
+            : code === "USDT" ? "$" + formatRate(withdrawal)
             : formatRate(withdrawal);
           return (
             <View key={code} style={{ flexDirection: "row", alignItems: "center", paddingVertical: 13, borderBottomWidth: 1, borderColor: colors.border }}>
